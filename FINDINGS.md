@@ -604,3 +604,44 @@ Bypass it: feed I2S straight to the TAS571x and configure the amp over I2C direc
 (ESP32 as the source). That guarantees sound and keeps the original amplifier and
 drivers, but loses the factory DSP tuning — the crossover/EQ would have to be
 reimplemented in the source.
+
+## WHY THE WORKING AUDIO COULD NOT BE REPRODUCED (2026-11-03)
+
+The module was **alive** during that run. Only `logs/20261103-134643-115200-dspinit.log`
+contains decoded BridgeCo property data:
+
+```
+VariableReg[92]:5==  0x4e 0x4f 0x4e 0x45 0x00       -> "NONE"
+VariableReg[93]:6==  0x46 0x41 0x4c 0x53 0x45 0x00  -> "FALSE"
+VariableReg[101]:7== 0x73 0x68 0x61 0x72 0x65 0x64  -> "shared"
+GetBCHost_NIRQPin High
+```
+
+A dead module returns 0xFF; it cannot produce ASCII "NONE"/"FALSE"/"shared".
+`GetBCHost_NIRQPin High` means PC5 was driven high **by the module**, with no pull-up
+enabled by us.
+
+| Run | `DMxxxxStatus (Reg 17)` | Module |
+|---|---|---|
+| 2 Nov, the single lucky `BCO_Init` | `[2]=21 [3]=0` | **alive** |
+| 3 Nov, the run with ~1 min of AUX audio | property strings decoded | **alive** |
+| every other run | `[2]=ff [3]=ff` | dead |
+
+### Consequence: the root cause is one level deeper
+PC5 floating is a real firmware-side blockage, but it floats **because the module is not
+running**. The underlying fault is that the module **intermittently fails to start** —
+roughly 2 successes in ~20 attempts.
+
+This also explains PD2 without needing a scope: when the module runs the DSP completes
+its handshake; when it does not, PD2 stays high forever. The DSP appears to depend on
+the module being alive, consistent with the module supplying its master clock.
+
+### Highest-value next step (cheap, still untested)
+Module power diagnostics, deferred earlier because the component side faces the mainboard:
+1. **Thermal** — 60 s powered, then touch the Wi-Fi card shield. Cold = not powering up.
+2. **Test points on the exposed face** — `TP40`, `TP22`, `TP25`, `TP26` (see
+   `images/board-01.jpg`) — any DC rail?
+3. **J200 with the module removed** — is the mainboard feeding it at all?
+
+A marginal supply, cracked joint, or dirty J200 contacts would fix everything at once and
+fits "works twice out of twenty".
