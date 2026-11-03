@@ -30,10 +30,10 @@ CFG
   else
     cat <<CFG
 adapter driver linuxgpiod
-adapter gpio tck -chip 0 $1
-adapter gpio tms -chip 0 $2
-adapter gpio tdi -chip 0 $3
-adapter gpio tdo -chip 0 $4
+adapter gpio tck $1 -chip 0
+adapter gpio tms $2 -chip 0
+adapter gpio tdi $3 -chip 0
+adapter gpio tdo $4 -chip 0
 CFG
   fi
   cat <<CFG
