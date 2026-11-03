@@ -39,10 +39,11 @@ survive in our dump regardless of the module's fate.
 | PC5 | in, **no pull-up** | module NIRQ (active low). Floats with a dead module — the original blocker. |
 | PC4 | out | module SPI chip select |
 | PA3 | out | DSP SPI chip select |
-| PB0 | out | DSP reset |
+| PD1 | out | **DSP reset** (pulsed low 10 ms, high 20 ms by 0x3588) |
+| PB0 | out | driven low at the start of DSP boot; role not yet identified |
 | PB2 / PB3 | out | driven during SPI sequencing |
 | PD3 | in, pull-up | DSP handshake, waited **HIGH** |
-| PD2 | in, pull-up | DSP handshake, waited **LOW** — stuck high with no module |
+| PD2 | in, pull-up | **DSP data-ready**, waited LOW with the DSP selected, immediately before reading its reply. Stuck high — the DSP never signals ready. |
 | PC0–PC3 | alt fn | JTAG |
 
 ## Buses
@@ -58,7 +59,10 @@ Volume is implemented **in the DSP**, not the amp: `0x8bc4` looks up a gain word
 ## Function map
 | Address | Role |
 |---|---|
-| `0x36a8` | DSP boot: PB0 low (reset), then upload both program blocks |
+| `0x36a8` | DSP boot — a **strict handshake**, see below |
+| `0x3588` | DSP reset pulse on PD1 |
+| `0x35bc` | send a 5-byte command (leading `0x80`) to the DSP |
+| `0x37dc` | send `0x81`, read 4 status bytes, compare. Returns **0 on match, 1 on failure** |
 | `0x3500` | send N words to the DSP over SPI (PA3 CS) |
 | `0x362c` | DSP SPI transaction / verify |
 | `0x388c` | handshake wait: arg 1 → PD3 HIGH, else PD2 LOW, 500 ms timeout, sticky error |
@@ -69,6 +73,29 @@ Volume is implemented **in the DSP**, not the amp: `0x8bc4` looks up a gain word
 | `0x7c08` | printf to UART0 |
 | `0x5509` | `Switch to iPod_iPhone` path |
 | `0x9440` | main init; sets the ready flag and state 8 on BCO success, clears both on failure |
+
+## DSP boot is a strict handshake (0x36a8)
+```
+1. 0x3588            reset pulse on PD1 (low 10 ms, high 20 ms)
+2. 0x35bc(0x80,...)  send command 0x80
+3. 0x37dc(0,0,0,1)   read status, expect (0,0,0,1)   <-- ABORTS IF NOT
+4. 0x3500(0x9730, 0x928)   upload program block 1
+5. 0x37dc(0,0,0,2)   read status, expect (0,0,0,2)   <-- ABORTS IF NOT
+6. 0x35bc(0x80,...)  command 0x80 again
+7. 0x37dc(0,0,0,1)   expect (0,0,0,1)
+8. 0x3500(0xa058, 0x2590)  upload program block 2
+```
+
+**Correction to an earlier note in FINDINGS.md:** it is *not* true that the program is
+transmitted regardless of whether the DSP is listening. `0x3500` does ignore its own PD3
+wait, but `0x36a8` aborts at step 3 when `0x37dc` fails. Since the DSP never responds,
+**the DSP program has never actually been uploaded** in any attempt so far.
+
+## GPIO pins written by the application
+Recovered by decoding every `GPIOPinWrite` call site (heuristic — reads the `movs`
+immediates preceding each `bl 0x4dd0`):
+
+`PB0 PB1 PB2 PB3 PB6 PC3 PC4 PC5 PC6 PC7 PD1 PD3 PD4 PD7 PE0`
 
 ## The failure chain
 ```
