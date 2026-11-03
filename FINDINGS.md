@@ -726,3 +726,36 @@ This is the second revision of the clock claim: first asserted as a conclusion f
 photo crops, then downgraded to a hypothesis when challenged, now refuted by a part on
 the unphotographed side of the board. The lesson is that "not visible in the images I
 have" was never evidence of absence.
+
+## Board back side: labelled test points (2026-11-03)
+
+Photos `images/mainboard-back-01/02.jpg`, crop `images/crops/back-signal-labels.png`.
+The solder side carries **named silkscreen test points** — a significant practical find.
+
+| Label | Meaning |
+|---|---|
+| `BR_BCLK` `BR_LRCK` `BR_SD` | BridgeCo module -> DSP I2S |
+| `AMP_MCLK` `AMP_CLK` `AMP_LRCLK` `AMP_SDIN` `AMP_MCLK1` | DSP -> amp I2S |
+| `NIR0` | module NIRQ (the PC5 line) |
+| `TXD1` `RXD1` | a second UART (with R213) |
+| `Y201` | **24.576 MHz crystal**, load caps C284/C285 |
+
+Also now legible: **U201 is a TAS5710**.
+
+`Y201` is a **passive 2-pad crystal**, so it only oscillates if the chip driving it is
+alive — almost certainly the CS48520 (the TAS5710 takes an MCLK input, it has no crystal
+oscillator). That makes it a direct probe of whether the DSP is running.
+
+### Why this matters practically
+Both audio buses are exposed on labelled vias, so **I2S can be injected without touching
+the fine-pitch J200 at all**:
+- inject at `BR_*` to feed the DSP as though from the module (keeps the factory tuning,
+  but still needs the DSP programmed)
+- inject at `AMP_*` to drive the TAS5710 directly, **bypassing the DSP entirely** —
+  the fallback plan, now a matter of soldering four labelled wires
+
+### Next measurements (scope, both trivial now)
+1. **Y201 pads** — oscillating at 24.576 MHz? If yes the DSP's oscillator is running and
+   the chip has power; if no, the DSP is not running.
+2. **`AMP_MCLK` test point** — if the DSP is emitting a master clock to the amp, it is
+   alive and the problem is narrower than feared.
