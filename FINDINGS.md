@@ -447,3 +447,53 @@ the DSP reporting not-ready, presumably because it is still in reset and unprogr
 Find and run the `DSP_reset` sequence so the CS48520 releases PD3, then re-run the
 audio path. If that works, the fix is a small firmware patch: set `0x2000005d` without
 requiring the module.
+
+## THE DSP PROGRAM IS IN THE MCU FLASH (2026-11-03)
+
+`0x36a8` is the complete DSP boot sequence:
+
+```
+000036b4  movs r1, #1
+000036b8  ldr  r0, = 0x40005000 (GPIO_PORTB)
+000036ba  bl   #0x4dd0                ; PB0 low = DSP reset
+000036e6  movw r1, #0x928             ; 2344
+000036ea  ldr  r0, = 0x00009730
+000036ec  bl   #0x3500                ; upload block 1 over SPI
+00003720  movw r1, #0x2590            ; 9616
+00003724  ldr  r0, = 0x0000a058
+00003726  bl   #0x3500                ; upload block 2
+```
+
+So the **factory DSP program and tuning live in the LM3S800's flash**, roughly
+`0x9730`-`0xc5e8` (~12 KB) — not on the module. That answers one of the original open
+questions, and it means the tuning is already preserved in `firmware/lm3s800-flash.bin`.
+
+Pin map so far:
+| Pin | Role |
+|---|---|
+| PC5 | BridgeCo module NIRQ (input, no pull-up) |
+| PC4 | module SPI chip select (output) |
+| PA3 | DSP SPI chip select (output) |
+| PB0 | DSP reset (output) |
+| PD3 | DSP ready (input, pull-up enabled) |
+
+### Calling 0x36a8 over JTAG produced the audio config path
+After a clean power cycle, with `0x2000005d`=1 and `0x20000060`=0:
+
+```
+VariableReg[92]:5==  N O N E
+VariableReg[93]:6==  F A L S E
+VariableReg[101]:7== s h a r e d
+GetBCHost_NIRQPin High
+MasterVolume=24
+Fullsound Off
+MasterVolume=24
+```
+
+`MasterVolume=24` + `Fullsound Off` are exactly the lines from the single lucky
+`BCO_Init` run on 2 November — i.e. the audio configuration path executed.
+
+State afterwards: PC5 HIGH (driven, with no pull-up enabled — the module is doing it),
+PD3 HIGH (DSP ready), PB0 HIGH (DSP out of reset), `0x2000008e`=0 (no DSP error).
+
+PC5 driving itself high supports the **intermittent module** theory over "dead module".
