@@ -390,3 +390,60 @@ success path, alongside `BCO_start_up_finished=1` and flag `0x200000e8`.
 
 Next cheap experiment: poke the state variable at `0x2000015c` over JTAG (RAM write, no
 flash change) and see which state actually brings up the DSP and amp.
+
+## The master gate: `0x2000005d` (2026-11-03)
+
+Tracing why audio writes do nothing revealed a single flag that gates **everything**:
+
+```
+; 0x8ff0 -- module SPI helper              ; 0x3500 -- DSP programming helper
+00008ff8  ldr  r0, [0x2000005d]            0000350e  ldr  r0, [0x2000005d]
+00008ffc  cbnz r0, #0x9000                 00003512  cbnz r0, #0x351a
+00008ffe  pop  {r4,r5,r6,pc}   ; no-op     00003514  movs r0, #0
+                                           00003516  pop  {...,pc}   ; no-op
+```
+
+`0x2000005d` is set to 1 **only** on the BCO success path (0x94ac) and cleared on the
+failure path (0x94c8). With the module dead it is always 0, so every DSP and amp write
+in the firmware is silently discarded. That is the real reason the amp never leaves
+shutdown — not the source selection, and not the amp itself.
+
+Correction to an earlier reading: `movs r0, #0x48 ; bl #0x8ff0` is **not** an I2C write
+to address 0x48. `0x8ff0` is the SPI helper for the module and `0x48` is a BridgeCo
+*command byte*. PC4 is the module's chip select.
+
+### DSP programming path
+`0x3500(blob, count)` sends 4-byte words over SPI with **GPIO_PORTA bit 3** as chip
+select. The blob at `0x0000ce0c` is Cirrus command format:
+
+```
+0ce0c  f0 00 00 29  00 00 00 02  f0 00 00 2a  00 00 00 01
+0ce1c  f0 00 00 29  00 00 00 04  f0 00 00 2a  00 00 00 03
+```
+
+### Second handshake: PD3 (DSP ready)
+`0x388c` waits for **GPIO_PORTD bit 3**, 500 ms timeout (0x1f4), error flag at
+`0x2000008e`. Live read of Port D:
+
+| Register | Value | Meaning |
+|---|---|---|
+| `GPIODDIR` | `0x12` | PD1/PD4 outputs, **PD3 input** |
+| `GPIODPUR` | `0xFD` | pull-up **is** enabled on PD3 |
+| `GPIODDATA` | `0xF3` | **PD3 LOW**, 6/6 samples |
+
+Unlike PC5, PD3 is low *despite* an enabled pull-up, so it is **actively driven low** —
+the DSP reporting not-ready, presumably because it is still in reset and unprogrammed.
+
+### Runtime experiments done (all RAM/register only, no flash writes)
+| Experiment | Result |
+|---|---|
+| hold PC5 pull-up | firmware advances: `BCO_Init_waitting_for_high=1`, `Wait_for_Low1=1` |
+| toggle PC5 | loops every 15 s; next gate is SPI, not GPIO |
+| poke state = 8 | `BCo SPI Crashed` at ~10 Hz — every BCO path needs a real module |
+| call 0x5509 (source switch) | runs, but all writes no-op while `0x2000005d` is 0 |
+| set `0x2000005d` = 1, call 0x5509 | DSP path **does** execute; then times out waiting on PD3 |
+
+### Next
+Find and run the `DSP_reset` sequence so the CS48520 releases PD3, then re-run the
+audio path. If that works, the fix is a small firmware patch: set `0x2000005d` without
+requiring the module.
