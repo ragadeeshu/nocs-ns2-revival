@@ -9,7 +9,7 @@ OUT=${1:-lm3s800-flash.bin}
 SIZE=${2:-0x10000}     # LM3S800 has 64 KB flash at 0x00000000
 
 echo "Dumping $SIZE bytes from 0x0 to $OUT ..."
-echo "(halts the MCU -- the speaker stops running until you power-cycle it)"
+echo "(halts the MCU, then resumes it -- the LED freezes briefly and recovers)"
 echo
 openocd -f openocd-pi-lm3s800.cfg \
   -c "init" \
@@ -17,6 +17,7 @@ openocd -f openocd-pi-lm3s800.cfg \
   -c "flash probe 0" \
   -c "flash info 0" \
   -c "dump_image $OUT 0x00000000 $SIZE" \
+  -c "resume" \
   -c "shutdown"
 
 echo
