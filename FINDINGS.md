@@ -549,3 +549,58 @@ Why does the DSP not assert PD3? Candidates:
 
 A scope on the CS48520 clock pins would settle the first, and it is the one that decides
 whether the factory-tuning plan survives at all.
+
+## The real blocker: PD2 never goes low
+
+`0x388c` waits on **two different lines** depending on its argument:
+
+| arg | waits for | mask |
+|---|---|---|
+| `r0 = 1` | **PD3 HIGH** | 0x8 |
+| `r0 != 1` | **PD2 LOW** | 0x4 |
+
+and it has a *sticky* failure at the top:
+
+```
+00003894  ldr  r0, [0x2000008e]   ; DSP error flag
+00003898  cbz  r0, #0x389e
+0000389a  movs r0, #1
+0000389c  pop  {r4, r5, r6, pc}   ; once failed, fail forever
+```
+
+Measured on a clean boot:
+
+| Line | State | Samples |
+|---|---|---|
+| PD3 (wait for HIGH) | **HIGH** — would pass | 66/66 |
+| PD2 (wait for LOW) | **HIGH — stuck** | 70/70 |
+
+PD2 is an input with its pull-up enabled, so nothing is pulling it down. The wait for
+PD2 LOW therefore times out after 500 ms, latches `0x2000008e`, and every subsequent
+wait — including the verify's PD3 waits, which would otherwise pass — returns failure
+instantly. That cascade is what drives the `DSP_reset` loop every ~6 s.
+
+**The CS48520 never responds on its handshake lines.** Pin roles so far:
+
+| Pin | Role |
+|---|---|
+| PC5 | module NIRQ (input, no pull-up) |
+| PC4 | module SPI chip select (output) |
+| PA3 | DSP SPI chip select (output) |
+| PB0 | DSP reset (output) |
+| PD3 | DSP handshake, waited HIGH (input, pull-up) |
+| PD2 | DSP handshake, waited LOW (input, pull-up) — **stuck high** |
+
+### Leading hypothesis
+The DSP may have no master clock. If the BridgeCo module supplied MCLK for the CS48520,
+a dead module means the DSP cannot run at all, which would explain silence on both
+handshake lines regardless of how often it is reset or reprogrammed.
+
+**Next diagnostic: scope the CS48520 clock pins.** This decides whether the
+keep-the-factory-tuning plan is viable at all.
+
+### Fallback if the DSP cannot be revived
+Bypass it: feed I2S straight to the TAS571x and configure the amp over I2C directly
+(ESP32 as the source). That guarantees sound and keeps the original amplifier and
+drivers, but loses the factory DSP tuning — the crossover/EQ would have to be
+reimplemented in the source.
