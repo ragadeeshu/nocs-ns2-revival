@@ -226,3 +226,35 @@ intact and needs no firmware change at all.
 - I2S clock topology at J200: was the module master or slave? Decides whether an
   injected source needs to generate BCLK/LRCLK or follow the board's.
 - Where is the DSP program stored: LM3S800 flash, or the module?
+
+## "BCO" identified — it IS the Wi-Fi module (2026-11-03)
+
+Photo `images/board-01.jpg` shows the Wi-Fi card's label:
+
+```
+Model: CR870-2N  Mfg 100
+IC: 4491A-CR8702N
+FCC ID: PPQ-CR8702N          BCO
+```
+
+**`BCO` is printed on the module.** So `BCO_Init_waitting_for_high` is the firmware
+waiting on the *module's* ready line, exactly as originally suspected — the handshake
+reading was right even though the floating-pin explanation was wrong.
+
+### What this changes
+The single successful `BCO_Init` was most likely the **module briefly coming alive**,
+not a floating input. That reframes the module from "dead" to "intermittent", and makes
+these worth checking before any firmware work:
+- Is the module getting power through J200 at all?
+- Do the module's own regulators produce their rails?
+- Does its ready line ever assert?
+
+A module that is merely unpowered (failed regulator, bad solder joint, corrosion on the
+J200 contacts) would be a far cheaper fix than patching firmware.
+
+Note the board stack: mainboard (blue) -> green daughterboard `NM-102-BB` / `BTI ML-2`
+-> Wi-Fi card `CR870-2N`, under a shield marked `V92.1000`.
+
+### Still not located
+No 6-pin JTAG-style header appears in any of the five photos. The four plated holes
+beside U211 are the UART header (`GND / RXD / TXD / 3.3V`, visible in `board-04.jpg`).
