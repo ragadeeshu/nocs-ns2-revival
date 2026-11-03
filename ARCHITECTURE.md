@@ -106,6 +106,10 @@ module dead -> PC5 floats low -> BCO_Init never passes
              -> silence from every source, AUX included
 ```
 Forcing the flag breaks the first half, and the amp does come out of shutdown — but the
-DSP still never answers on PD2/PD3, consistent with the audio master clock having been
-supplied by the module (no crystal or oscillator is visible anywhere near the audio
-section; the only clock on the board is the MCU's 7.3728 MHz, which is not an audio rate).
+DSP still never answers on PD2/PD3, so `0x36a8` aborts at its first status read and the
+DSP program is never uploaded.
+
+A **24.576 MHz** can (512 x 48 kHz) sits on the *back* of the mainboard, so the board has
+its own audio master clock and the module never supplied it. Why the DSP does not respond
+is still open: the oscillator may not be running, the DSP may not be powered, or it may
+be faulty.

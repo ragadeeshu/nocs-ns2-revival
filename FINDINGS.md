@@ -695,3 +695,34 @@ same as "the DSP is unresponsive"; the PD2 test did not discriminate.
 
 **Status: plausible hypothesis, not established.** Settling it needs a scope on the
 CS48520's clock pins, or a confirmed visual sweep of the whole board for an oscillator.
+
+## CLOCK HYPOTHESIS REFUTED (2026-11-03)
+
+A silver can on the **back** of the mainboard is marked **`24.576`** — exactly an audio
+master clock rate (512 x 48 kHz). None of the photos covered that side, which is why it
+was missed.
+
+**The board has its own audio clock. The module never supplied it.** The hypothesis that
+the DSP was unclocked because the module was dead is **wrong**, and the proposed fix
+(add an external oscillator) addressed a non-problem.
+
+This is the better outcome: the DSP should be clocked, so it ought to be revivable.
+
+### So why does the DSP not respond?
+It is out of reset (PD1 high, PORTD reads 0xff) and fails its very first status read in
+`0x36a8`. Remaining candidates, in order of cheapness to test:
+1. **The oscillator is not actually running** — dead, or gated by an enable line.
+2. **The DSP is not powered** — its supply rails were never measured.
+3. **The DSP is faulty.**
+4. The boot sequence needs something not yet replicated.
+
+Next measurements (scope + meter, both available):
+- Scope the 24.576 MHz can: is it oscillating? If it is a 2-pad crystal rather than a
+  4-pad active oscillator, it only runs if the chip driving it is alive.
+- Meter the CS48520 supply pins.
+
+### Methodology note
+This is the second revision of the clock claim: first asserted as a conclusion from two
+photo crops, then downgraded to a hypothesis when challenged, now refuted by a part on
+the unphotographed side of the board. The lesson is that "not visible in the images I
+have" was never evidence of absence.
