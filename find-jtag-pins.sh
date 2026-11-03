@@ -46,12 +46,29 @@ shutdown
 CFG
 }
 
-permute() {   # print all orderings of the 4 gpios
+# Most-likely orderings first, so a correct hit usually lands in the first few
+# attempts. This matters when running without series resistors: the risk is driving
+# a Pi output into the MCU's TDO, and fewer wrong attempts means less exposure.
+#
+# Wiring: GPIO11=pin2, GPIO25=pin3, GPIO10=pin4, GPIO9=pin5
+# Printed as: tck tms tdi tdo
+LIKELY=(
+  "25 11 9 10"   # pins 2-5 = TMS TCK TDO TDI  (ARM 10-pin order, GNDs removed)
+  "11 25 10 9"   # pins 2-5 = TCK TMS TDI TDO  (straightforward order)
+  "25 11 10 9"   # pins 2-5 = TMS TCK TDI TDO
+  "11 25 9 10"   # pins 2-5 = TCK TMS TDO TDI
+)
+
+permute() {   # print all orderings of the 4 gpios, likely ones first
   local a=("$@")
+  local seen=""
+  for p in "${LIKELY[@]}"; do echo "$p"; seen="$seen|$p"; done
   for i in 0 1 2 3; do for j in 0 1 2 3; do [ $j = $i ] && continue
     for k in 0 1 2 3; do { [ $k = $i ] || [ $k = $j ]; } && continue
       for l in 0 1 2 3; do { [ $l = $i ] || [ $l = $j ] || [ $l = $k ]; } && continue
-        echo "${a[$i]} ${a[$j]} ${a[$k]} ${a[$l]}"
+        cand="${a[$i]} ${a[$j]} ${a[$k]} ${a[$l]}"
+        case "$seen" in *"|$cand"*) continue ;; esac
+        echo "$cand"
   done; done; done; done
 }
 
