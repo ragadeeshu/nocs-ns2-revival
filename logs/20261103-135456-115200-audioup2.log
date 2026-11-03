@@ -1,0 +1,51 @@
+[  63.01] \x00\x80[  63.21] \x00[  65.30] Power On
+[  65.30] SysCtlResetCauseReason = 0x0
+[  65.30] nocs Firmware Version is vM1.0 
+[  65.30] Update Time is 2011-11-10
+[  65.30] MasterVolume=0
+[  65.30] MasterVolume=0
+[  65.41] MasterVolume=24
+[  65.41] Switch to MP3
+[  77.68] MasterVolume=24
+[  77.68] Fullsound Off
+[  77.78] MasterVolume=24
+[  77.89] DMxxxxStatus (Reg 17) [2]=ff
+[  77.89] DMxxxxStatus (Reg 17) [3]=ff
+[  83.11] DSP_reset
+[  83.63] MasterVolume=24
+[  83.63] Fullsound Off
+[  83.73] MasterVolume=24
+[  89.03] D[  89.13] SP_reset
+[  89.65] MasterVolume=24
+[  89.65] Fullsound Off
+[  89.76] MasterVolume=24
+[  94.96] DSP_reset
+[  95.47] MasterVolume=24
+[  95.57] Fullsound Off
+[  95.57] M[  95.68] asterVolume=24
+[ 100.89] DSP_reset
+[ 101.41] MasterVolume=24
+[ 101.41] Fullsound Off
+[ 101.52] MasterVolume=24
+[ 106.83] DSP_reset
+[ 107.35] MasterVolume=24
+[ 107.35] Fullsound Off
+[ 107.46] MasterVolume=24
+[ 112.77] DSP_reset
+[ 113.29] MasterVolume=24
+[ 113.29] Fullsound Off
+[ 113.39] MasterVolume=24
+[ 118.69] DSP_reset
+[ 119.21] MasterVolume=24
+[ 119.21] Fullsound Off
+[ 119.31] MasterVolume=24
+[ 124.82] DSP_reset
+[ 125.35] MasterVolume=24
+[ 125.35] Fullsound Off
+[ 125.45] MasterVolume=24
+[ 130.76] DSP_reset
+[ 131.28] MasterVolume=24
+[ 131.28] Fullsound Off
+[ 131.79] MasterVolume=24
+[ 131.79] Fullsound Off
+[ 131.90] MasterVolume=24

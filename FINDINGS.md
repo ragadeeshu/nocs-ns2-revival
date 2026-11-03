@@ -497,3 +497,55 @@ State afterwards: PC5 HIGH (driven, with no pull-up enabled — the module is do
 PD3 HIGH (DSP ready), PB0 HIGH (DSP out of reset), `0x2000008e`=0 (no DSP error).
 
 PC5 driving itself high supports the **intermittent module** theory over "dead module".
+
+## AMP IS ALIVE — audible output achieved (2026-11-03)
+
+Holding `0x2000005d` non-zero broke the vicious circle and the speaker produced its
+first sound: **a crack and a pop every ~6 seconds**, synchronous with the `DSP_reset`
+cycle. The output stage is driving the drivers — the TAS571x is out of shutdown for the
+first time. Earlier in the session brief AUX audio was also heard.
+
+### The vicious circle
+```
+0x2000005d = 0  ->  0x3500 no-ops   ->  DSP never programmed
+unprogrammed DSP ->  verify fails   ->  DSP_reset
+DSP_reset calls 0x36a8, which also no-ops, then clears the flag again
+```
+Any non-zero value satisfies every check (all are `cbz`/`cbnz`), so the flag value
+itself does not matter.
+
+### Why it still resets every ~6 s
+`0x362c` (the verify) short-circuits when the flag is clear:
+```
+00003638  ldr  r0, [0x2000005d]
+0000363c  cbnz r0, #0x3642
+0000363e  movs r0, #0          ; flag clear -> trivially "passes"
+00003642  movs r0, #1
+00003644  bl   #0x388c         ; wait for PD3, 500 ms timeout
+00003648  cbz  r0, #0x364c
+0000364a  movs r6, #1          ; timeout -> error -> DSP_reset
+```
+So the verify only began failing once we set the flag, because that is when it started
+actually talking to the DSP. **The DSP does not complete its PD3 handshake.**
+
+`0x3500` calls the same wait and **ignores the return value**, so the DSP program has
+been transmitted regardless of whether the DSP was listening. Programming was never
+actually confirmed.
+
+### Runtime experiment log (all RAM/register only)
+| Attempt | Result |
+|---|---|
+| hold flag only | `DSP_reset` loop every ~6 s; brief AUX audio earlier |
+| park MCU in spin loop after 0x36a8 | no LED, no audio — main loop is required |
+| return into firmware via LR | crashed: LR pointed into a delay function whose frame was gone |
+| hold flag + park BCO state 4 | **pops every 6 s — amp confirmed live**, no music |
+| call source switch with full context save/restore | `MasterVolume=0`, LED solid then off |
+
+### Open question that now matters most
+Why does the DSP not assert PD3? Candidates:
+- the DSP's master clock may have been supplied by the module (dead module = no clock)
+- the reset/boot sequence needs something else we have not replicated
+- the program upload is not actually landing
+
+A scope on the CS48520 clock pins would settle the first, and it is the one that decides
+whether the factory-tuning plan survives at all.
