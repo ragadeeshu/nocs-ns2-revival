@@ -317,3 +317,76 @@ movs r0, #5                  ; bl #0x9140                     ; write value
 ```
 
 If those writes can be replayed or the path forced, the factory tuning stays intact.
+
+## BREAKTHROUGH: the gate is open (2026-11-03)
+
+### PC5 is floating, not driven
+Live register reads on the running MCU (`read-gpio.sh`):
+
+| Register | Value | Meaning |
+|---|---|---|
+| `GPIOCDIR` | `0xD0` | PC4/6/7 outputs, **PC5 input** |
+| `GPIOCAFSEL` | `0x0F` | PC0-3 = JTAG |
+| `GPIOCPUR` | `0xCF` | pull-ups on PC0,1,2,3,6,7 — **none on PC5** |
+| `GPIOCDATA` | PC5 = **LOW**, 15/15 samples | the stuck line |
+
+Enabling the MCU's *internal* pull-up (`GPIOCPUR |= 0x20`) lifts PC5 cleanly HIGH and
+holds it. **Nothing is driving PC5 low — it floats.** The dead module simply never
+drives the pin, and the board has no pull-up because the design relied on the module.
+
+### The firmware advanced for the first time
+With the pull-up held on, the UART produced output never seen in ~20 prior boots:
+
+```
+[   5.80] BCO_Init_waitting_for_high=1
+[  20.78] Wait_for_Low1=1
+```
+
+Confirmed root cause, and confirmed the mechanism.
+
+### The next gate is SPI, not GPIO
+State 3 of the `BCO_Init` machine (handler 0x2f86) then does:
+
+```
+00002fc0  ldr  r0, [0x200000f0]   ; now
+00002fc4  ldr  r1, [0x20000108]   ; timestamp
+00002fcc  movw r1, #0x3a98        ; 15000 ms -> the observed 15 s loop period
+00002fdc  adr  r0, -> "Wait_for_Low1=1"
+00002fe2  bl   #0x916c            ; read a byte over SPI
+00002fee  cmp  r0, #0xff
+00002ff2  b    #0x2ed8            ; 0xFF -> restart the state machine
+```
+
+With no module the SPI read returns `0xFF` and the machine restarts every 15 s, exactly
+as observed. A pull-up cannot satisfy this; the firmware now wants a conversation.
+
+Packet shape is visible in the code: byte 0 = type (1 or 3), then 3 bytes, with
+payload length = `b3<<8 | b2`, then that many bytes. `PC4` is an MCU **output** driven
+during the exchange (`GPIOPinWrite(PORTC, 0x10, 0x10)`) — presumably host-ready or CS.
+
+### State machine map
+`tbb [pc, r0]` at 0x2ee4, state variable at **`0x2000015c`**:
+
+| State | Handler |
+|---|---|
+| 0 | 0x02ef2 |
+| 1 | 0x02f20 |
+| 2 | 0x02f3a |
+| 3 | 0x02f86 |
+| 4 | 0x02f1e |
+| 5 | 0x030b2 |
+| 6 | 0x030e2 |
+| 7 | 0x030e0 |
+| 8 | 0x030de |
+
+Main init at 0x9440 sets the state variable to 0 on the failure path and **8** on the
+success path, alongside `BCO_start_up_finished=1` and flag `0x200000e8`.
+
+### Two ways forward
+1. **Patch the firmware** so audio bring-up runs without the module. Low risk now: flash
+   is unprotected, we have a byte-exact backup, and there is a field-update bootloader.
+2. **Emulate the BridgeCo module** over SPI with the ESP32. Keeps firmware stock but
+   requires reverse-engineering the packet protocol.
+
+Next cheap experiment: poke the state variable at `0x2000015c` over JTAG (RAM write, no
+flash change) and see which state actually brings up the DSP and amp.
