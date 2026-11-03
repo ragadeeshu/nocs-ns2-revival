@@ -1,0 +1,228 @@
+# NOCS NS2 Air Monitor — UART findings
+
+Port: `/dev/cu.usbserial-0001` (CP2102), **115200 8N1**, listen-only (adapter RX -> board TXD).
+Board TXD pad on the 4-pad header next to U211 (LM3S800) is confirmed working.
+
+Only a **DC power cycle** produces a cold boot log. The front power button is a soft
+function handled by firmware and does not reproduce the full banner.
+
+## Cold boot (DC power applied) — 2026-11-02
+
+```
+Power On
+SysCtlResetCauseReason = 0x0
+nocs Firmware Version is vM1.0
+Update Time is 2011-11-10
+MasterVolume=0
+MasterVolume=0
+MasterVolume=24
+Switch to MP3
+```
+
+Leading bytes `00 c0 00` are the line settling as the rail comes up, not data.
+
+- `ResetCauseReason = 0x0` -> clean power-on; no watchdog loop, no brownout.
+- MCU sets MasterVolume=24 unaided -> it is configuring the DSP/amp over I2C by itself,
+  with no help from the AirPlay module. Good for the "keep the original brain" plan.
+- `Switch to MP3` -> firmware selects the network/AirPlay source at boot. Never AUX.
+
+## Interaction test (running firmware, no DC cycle)
+
+| Action | Log output |
+|---|---|
+| power button (1st press) | `Power Down` |
+| power button (2nd press) | `\x00`, `Power On`, `SysCtlResetCauseReason = 0x0` **then stops** |
+| setup button | `WPS key enable1` |
+| reset button, short press | `Reset1` |
+| reset button, long press | *(nothing)* |
+| AUX cable inserted | *(nothing)* |
+| AUX connected to phone, audio playing | *(nothing)* |
+| AUX unplugged | *(nothing)* |
+
+### Conclusions
+1. **No jack detect.** AUX insertion and audio are entirely invisible to the MCU.
+   Nothing in the user-accessible controls triggers a source change.
+2. **Source is stuck on MP3.** The DSP is told to listen to the dead module's input.
+   This is the leading explanation for AUX silence.
+3. **Setup button = WPS**, i.e. still bound to the Wi-Fi module.
+4. **Soft power-on boot is truncated** vs cold boot — stalls after the reset-cause
+   line. Unexplained; may share a cause with the audio problem.
+
+## UART is output-only (tested 2026-11-02)
+
+With adapter TX wired to the board's RXD pad, 13 inert probes (`CR`, `LF`, `CRLF`,
+`?`, `help`, `h`, `HELP`, `menu`, `version`, `status`, `ESC`, `Ctrl-C`, `Tab`) all
+returned **zero bytes**. The run was gated on first seeing a cold boot log, which
+arrived byte-identical at 167 bytes, so the RX path was proven good before any probe
+was sent. There is no debug console and not even character echo.
+
+Also settled: the truncated boot seen earlier is specific to the **soft** power-button
+cycle. Cold DC power-ons are reproducible and always emit the full banner.
+
+## Binary service protocol hunt (in progress, 2026-11-02)
+
+The 4-pin UART header is routed to a **service connector on the back of the cabinet**,
+3.3V included. That is a factory service/firmware-update port, which argues strongly
+for a bidirectional binary protocol even though no ASCII console exists. TI shipped a
+standard Stellaris serial bootloader that autobauds on `0x55 0x55` and replies with a
+single byte `0xCC` (ACK) or `0x33` (NAK) — invisible to ASCII probing.
+
+All four candidate states have now been tested and none responds: **there is no
+serial bootloader reachable on this port.**
+
+`stellaris_bl.py` hunts for it. It can only ever send PING (0x20) and GET_STATUS
+(0x23); DOWNLOAD, SEND_DATA, ERASE, RUN and RESET are deliberately not implemented, so
+it cannot modify flash.
+
+| State tested | Result |
+|---|---|
+| cold DC power-on, sync blasted throughout | **no bootloader.** 167 bytes, all normal boot log |
+| standby (soft power-off) | **no bootloader.** Trigger confirmed via `Power Down`, 60s of sync, zero response |
+| button held during power-on | **no bootloader.** Setup and reset both held through power-on, 493 bytes, all normal boot output |
+| MCU powered from service connector 3.3V alone | **no bootloader.** 90s+, zero bytes. The 3.3V pin appears to be an LDO *output* (board supplies 3.3V to the service tool), not a power input |
+
+Watch out: `0x33` is ASCII `'3'` and matched on the `3` in `Switch to MP3`, producing a
+false NAK hit. The detector now ignores `0x33` inside a >90%-printable chunk.
+
+### Methodology note
+Three runs were wasted on timing — the board was power-cycled outside the capture
+window, producing fake negatives. Every probe script is now **gated on a control
+signal** (`--wait-boot`, `--wait-text`): it waits to observe proof the trigger actually
+happened, and aborts rather than report a negative it cannot back up.
+
+## The audio init path — `BCO_Init` (seen once, 2026-11-02)
+
+One run, and so far only one, produced the audio subsystem actually initialising:
+
+```
+[119.36] BCO_Init_waitting_for_high=1
+[123.20] BCO_Init_wait4s=1
+[123.74] MasterVolume=24
+         Fullsound Off
+[124.24] DMxxxxStatus (Reg 17) [2]=21
+         DMxxxxStatus (Reg 17) [3]=0
+[127.59] EEPRom_clear
+         MasterVolume=24
+```
+
+Why this matters:
+- **`BCO_Init_waitting_for_high`** — firmware waits for a line to go HIGH before
+  bringing up audio, then deliberately waits 4 s. This is almost certainly the
+  handshake with the AirPlay module, i.e. the answer to "what is the MCU waiting for".
+  If that line can be driven, audio init may complete with the module absent.
+- **`DMxxxxStatus (Reg 17)`** — MCU *reads back* an audio chip register over I2C, so
+  the bus works in both directions and the chip ACKs.
+- **`Fullsound Off`** — DSP feature toggle (FullSound = Philips enhancement licensing).
+- **`EEPRom_clear`** — non-volatile settings storage exists and got wiped.
+
+### Trigger: not yet identified
+| Hypothesis | Tested | Result |
+|---|---|---|
+| long reset press on a running board | yes | nothing (8 bytes, `Reset1` only) |
+| reset held through power-on | yes | plain 167-byte boot, no `BCO_Init` |
+| boot following an abnormal/truncated boot | **not yet** | — |
+
+Ruling out reset-hold: the boot at t=132.77 in the `btnhold` run printed
+`Reset\r\nReset1` — that is the reset-held-at-power-on signature. The boot at
+t=109.0 that *preceded* `BCO_Init` had no such line, so it was a plain power-on.
+
+Current hypothesis: `BCO_Init` is a **recovery path** that runs on the boot following
+an abnormal one. In the `btnhold` run the preceding boot (t=55.8, setup held) was
+truncated — `Power On` + reset cause then nothing, the same truncation seen after a
+soft power-button cycle.
+
+## ROOT CAUSE (strong candidate, 2026-11-02)
+
+**The amp never leaves shutdown, because audio bring-up never runs.**
+
+Measured with the speaker powered and fully booted:
+
+| Point | Reading |
+|---|---|
+| main supply | ~18 V (present) |
+| 3.3 V rail | ~3.3 V (present) |
+| both speaker output terminals, to GND | **0 V** |
+
+A bridged class-D on an 18 V rail parks each output at ~Vcc/2 (~9 V) while switching
+and 0 V in shutdown. Rails are healthy, so 0 V means the TAS571x is genuinely held
+in shutdown — not unpowered.
+
+This gives one coherent explanation for the entire fault:
+
+`BCO_Init_waitting_for_high` is the firmware waiting on a handshake line before it
+initialises audio. With the AirPlay module dead that line never goes high, so audio
+bring-up never runs: DSP unconfigured, amp never unmuted, **nothing plays from any
+source**. `MasterVolume` / `Switch to MP3` print every boot because they are just
+bookkeeping; the real audio init (`BCO_Init` -> `Fullsound` -> `DMxxxxStatus`) ran
+exactly **once in eleven boots**. This also explains AUX silence independently of
+source selection.
+
+### Why it fired once and never again
+With the module unplugged the handshake input likely **floats**. A floating CMOS input
+reads high or low depending on noise and leakage, so `BCO_Init` running once was
+probably the line floating high by chance — not a gesture we failed to identify.
+Five gestures were tested (long reset press, reset held through power-on x2,
+setup held through power-on, boot-after-truncated-boot) and none reproduced it.
+
+Note the setup-held boot is itself non-deterministic: once it printed
+`Power On` + reset cause (40 bytes), another time it printed nothing at all.
+
+### Boot-prefix tells cold from soft power-on
+- cold boot (DC applied): prefix `\x00\xc0` or `\x00\x80`, then `\x00`, full banner
+- soft power-on (power button): prefix `\x00` only, prints `Power On` + reset cause
+  and **nothing else** — no banner, no `MasterVolume`, no `Switch to MP3`
+
+This is deterministic (observed 3x consecutively) and is **not** a fault. It also means
+the first boot in the `btnhold` run was a *soft* power-on, not the setup-hold assumed
+at the time, so the "boot after truncated boot" hypothesis was built on a misreading.
+
+### Floating-input theory: not supported so far
+5 further clean cold boots produced byte-identical logs and no `BCO_Init`. Running
+total ~16 boots, **1 hit**, no reproducible trigger. Five hypotheses tested and dead.
+Black-box probing of the trigger has been exhausted; further guessing has poor
+expected value.
+
+### Module presence makes NO difference (2026-11-02)
+Three cold boots — module connected with antenna attached, module unplugged from
+J200, module re-seated — produced **byte-identical** 167-byte logs.
+
+This undercuts the "handshake with the AirPlay module" reading:
+- The MCU cannot detect whether the module is present at all.
+- Whatever `BCO_Init_waitting_for_high` polls is therefore almost certainly **not**
+  the module, and not a J200 line.
+- No BCO-related output appears in any configuration across ~19 boots, which suggests
+  `BCO_Init` is **never called** on a normal boot, rather than being called and timing
+  out silently.
+
+So a pull-up on a J200 line would not have fixed this. The open question is no longer
+"why doesn't the line go high" but **"what calls `BCO_Init`, and why isn't it reached"**.
+That is a firmware question, answerable only by reading the firmware.
+
+Antenna attachment made no difference either, as expected — the gate is not RF-related.
+
+### The project now reduces to one task
+**Find out what calls `BCO_Init` and why it is never reached.** Audio bring-up is the
+only thing standing between a healthy board and working sound: the DSP never gets
+configured and the amp never leaves shutdown. The call site is in LM3S800 flash.
+
+Route: **Raspberry Pi as a bit-banged JTAG adapter** via OpenOCD — no purchase needed.
+See `openocd-pi-lm3s800.cfg` and `dump-firmware.sh` (halt + dump_image only; no erase,
+no write, no unlock).
+
+## Where this leaves us
+
+The firmware cannot be driven from outside. `Switch to MP3` at boot means the DSP is
+already configured to listen to the **module's I2S input on J200** — which reframes the
+problem usefully: rather than fight to switch the source to AUX, feed the source the
+DSP has already selected, by injecting I2S at J200. That keeps the factory tuning
+intact and needs no firmware change at all.
+
+## Open questions
+- How did the original product ever switch to AUX? Candidates: a command from the
+  AirPlay module over J200, or a path not exposed on the user controls.
+- Does the MCU actually finish configuring the DSP and **unmute** the TAS571x, or does
+  it stop short because the module never reports ready? `MasterVolume=24` suggests it
+  gets at least that far.
+- I2S clock topology at J200: was the module master or slave? Decides whether an
+  injected source needs to generate BCLK/LRCLK or follow the board's.
+- Where is the DSP program stored: LM3S800 flash, or the module?

@@ -1,0 +1,91 @@
+# SweClockers x ASUS — submission plan
+
+Source: https://projekt.sweclockers.com/asus (form: /asus/lamna-in)
+Prize: ASUS ProArt P16 (~73 000 kr). Community voting decides.
+
+## Dates
+| | |
+|---|---|
+| Challenge opened | 16 October 2026 |
+| **Submission deadline** | **30 November 2026** |
+| Voting | 1–13 December |
+| Winner announced | 17 December |
+
+Submissions stay editable until voting opens on 1 December, so submit early and keep
+refining. As of 3 November there are **27 days left**.
+
+## Track
+**"Rädda något"** — restore/rescue something old. Direct fit: a 2011 AirPlay speaker
+whose network module is dead, revived as a dumb speaker keeping the factory DSP tuning.
+
+## Form fields and limits
+| Field | Limit | Status |
+|---|---|---|
+| Rubrik (title) | 120 chars | todo |
+| I en mening (one-line) | 160 chars | todo |
+| Vad byggde du, och hur? | 8000 chars | draft from FINDINGS.md |
+| **Vad gick fel på vägen?** | 4000 chars | **strong material already — see below** |
+| Modeller och verktyg | 500 chars | Claude Opus 5 via Claude Code; OpenOCD; sigrok; pyserial |
+| Hårdvara | 300 chars | Mac + CP2102; Raspberry Pi 2 as JTAG; M5 Atom Lite ESP32; scope + DMM |
+| Tokens bearbetade lokalt | — | 0 |
+| Tokens betalda i molnet | — | `./tokens.py` (real counter, not an estimate) |
+| Bilder | 1–10, PNG/JPG/WebP/GIF, max 5 MB each | **see photo checklist** |
+| Video på YouTube | optional | consider a short demo if sound happens |
+| Länk till det du byggt | optional | public repo? |
+
+## Two rules that matter
+1. **"Arbetet ska vara gjort från 16 oktober."** Satisfied in full. The teardown and
+   chip identification were done in late October and the debugging began 2 November —
+   all inside the contest window. **No prior-work disclosure is required**, and the
+   entry can be presented as work done entirely for the contest.
+2. **"Du ska själv ha gjort projektet"** and must be able to prove it on request. The
+   logs in `logs/`, this repo's history and the token counter all serve as evidence.
+
+## Judging angle
+*"Det bästa bidraget visar hela resan, också felen."* The journey — including failures —
+is explicitly what wins. That is unusually well suited to this project, because the
+debugging has been a chain of disproved hypotheses, and we have **timestamped machine
+logs for every one of them**. Lean into that rather than presenting a clean narrative.
+
+Top three finalists must document tokens, so keep `tokens.py` output current.
+
+## Failure material already banked (for "Vad gick fel på vägen?")
+All of these are evidenced in `logs/` and `FINDINGS.md`:
+1. **Three capture runs wasted on timing** — board power-cycled outside the listening
+   window, producing fake negatives. Fixed by gating every probe on a *control signal*
+   and aborting rather than reporting an unbacked negative.
+2. **False-positive bootloader hit** — `0x33` is ASCII `'3'` and matched the `3` in
+   `Switch to MP3`. Detector now ignores `0x33` inside printable chunks.
+3. **"No console" overstated** — 13 ASCII probes proved no *ASCII* console; the owner
+   pointed out the header is a service connector, which reopened the question as a
+   *binary* protocol. Four bootloader states then tested, all negative.
+4. **Reset-hold hypothesis killed by its own control** — the `Reset`/`Reset1` signature
+   showed the gesture never registered, so the "negative" was inconclusive.
+5. **Boot-truncation red herring** — turned out soft power-on simply doesn't print the
+   banner. Not a fault at all, and it invalidated a hypothesis built on it.
+6. **The module theory died on evidence** — three boots (module present / removed /
+   re-seated) were byte-identical, proving the MCU cannot detect the module and that
+   `BCO_Init` is not waiting on it. Killed the cheap pull-up fix.
+7. **~19 boots, one unreproducible success.** `BCO_Init` ran exactly once and five
+   hypotheses failed to reproduce it.
+8. **Too many background jobs** — the owner called out that instructions were flashing
+   past; reworked to a single long-running logger read on demand.
+
+## Photo checklist (1–10 images, 5 MB each)
+Take these **as you go** — several cannot be recreated later.
+- [ ] The speaker, intact, before work (the "patient")
+- [ ] Main board overview, silkscreen legible
+- [ ] Close-up of U211 (LM3S800), U210 (CS48520), U201 (TAS571x)
+- [ ] The 4-pin UART service connector on the cabinet back
+- [ ] CP2102 wired to the board — the actual rig, wires and all
+- [ ] **Terminal screenshot of the first boot log** (`Power On` … `Switch to MP3`)
+- [ ] **Terminal screenshot of the `BCO_Init` capture** — the one-in-nineteen event
+- [ ] Meter showing 0 V on the speaker outputs (the shutdown proof)
+- [ ] The 6-pin JTAG header, and the Pi 2 wired to it
+- [ ] Final working setup / ESP32 feeding I2S, if we get there
+
+## Note on outcome
+The contest rewards the journey, not only the result. Even if the speaker never plays,
+a well-documented teardown that localises the fault to a specific firmware gate — with
+logs proving every step — is a legitimate and competitive entry. Worth submitting either
+way, and the deadline is before the project necessarily finishes.

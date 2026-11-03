@@ -1,0 +1,10 @@
+[  41.80]    2B '\\x00\\xc0'
+[  42.06]    1B '\\x00'
+[  44.12]   55B 'Power On\r\nSysCtlResetCauseReason = 0x0\r\nnocs Firmware V'
+[  44.14]   77B 'ersion is vM1.0 \r\nUpdate Time is 2011-11-10\r\nMasterVolume=0\r\nMasterVolume=0\r\n'
+[  44.23]   32B 'MasterVolume=24\r\nSwitch to MP3\r\n'
+*** NAK 0x33 at t=44.23s -- possible bootloader, following up
+    PING: ''
+    GET_STATUS: ''
+
+167 bytes received total. Sync response seen at t=44.23s.
