@@ -258,3 +258,62 @@ Note the board stack: mainboard (blue) -> green daughterboard `NM-102-BB` / `BTI
 ### Still not located
 No 6-pin JTAG-style header appears in any of the five photos. The four plated holes
 beside U211 are the UART header (`GND / RXD / TXD / 3.3V`, visible in `board-04.jpg`).
+
+## FIRMWARE DUMPED AND ANALYSED (2026-11-03)
+
+64 KB read over JTAG via Raspberry Pi 2 + OpenOCD. **Flash was not read-protected.**
+`firmware/lm3s800-flash.bin`, sha256 `a78c9354...1ae70`. Chip: LM3S800 rev C2, Sandstorm.
+
+JTAG header pin map (6-pin, pin 1 = square pad):
+`1=3.3V  2=TCK  3=TMS  4=TDI  5=TDO  6=GND`
+
+### Layout
+The first **0x1400** bytes are a bootloader. The reset handler sets VTOR to 0x1400 and
+jumps to the application there. The bootloader runs part of itself from RAM
+(`0x20000601`, `0x20000719`, `0x2000075f`) so it can erase flash — i.e. the firmware is
+field-updatable, which is what the service connector is for.
+
+### Why string-reference searching initially failed
+The code takes string addresses with **ADR** (`ADD Rd, PC, #imm`), not via literal
+pools, so the addresses never appear as 32-bit words anywhere in the image. `analyze.py`
+now searches for ADR/ADR.W as well as literal pools.
+
+### "BCo" is BridgeCo
+The module is a **BridgeCo** (DM-series) AirPlay/network audio module — hence
+`DMxxxxStatus`, `BCo SPI Crashed`, `BCo Firmware Version`, `BCo_STATUS_NEEDS_REBOOT`.
+The MCU talks to it over **SPI**, not a simple ready line. `DMxxxxStatus (Reg 17)` is a
+register read from the BridgeCo chip — **not** from the DSP or amp as previously assumed.
+
+### THE HANDSHAKE PIN IS PC5
+Two independent sites confirm it:
+
+```
+00002ef8  movs r1, #0x20                  ; mask = bit 5
+00002efa  ldr  r0, [pc, #0x340]           ; [0x0323c] = 0x40006000  (GPIO_PORTC)
+00002efc  bl   #0x4c88                    ; GPIOPinRead(PORTC, 0x20)
+00002f08  cbz  r0, #0x2f1e                ; low  -> skip
+00002f0a  adr  r0, -> "BCO_Init_waitting_for_high=1"
+```
+
+```
+00008c8c  movs r1, #0x20
+00008c8e  ldr  r0, [pc, #0x2b8]           ; [0x08f48] = 0x40006000  (GPIO_PORTC)
+00008c90  bl   #0x4c88
+00008c9c  cbz  r0, #0x8ca6
+00008c9e  adr  r0, -> "GetBCHost_NIRQPin High"  ; then returns early
+```
+
+**PC5 = BridgeCo NIRQ, active low.** High = nothing pending; low = module asserting,
+firmware then reads register 0x11 over SPI. `BCO_Init` sits inside a 9-state machine
+dispatched by `tbb [pc, r0]` at 0x2ee4.
+
+### A second audio source exists in firmware
+`Switch to iPod_iPhone` (0x05838) alongside `Switch to MP3` and `Auto Switch to AirPlay`.
+The switch routine writes registers 0xDE/0xDF/0xE1/0xE2 on a device addressed as `0x48`:
+
+```
+movs r2, #0 ; movs r1, #0xe2 ; movs r0, #0x48 ; bl #0x8ff0   ; select register
+movs r0, #5                  ; bl #0x9140                     ; write value
+```
+
+If those writes can be replayed or the path forced, the factory tuning stays intact.
