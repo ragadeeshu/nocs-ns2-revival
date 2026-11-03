@@ -113,3 +113,41 @@ A **24.576 MHz** can (512 x 48 kHz) sits on the *back* of the mainboard, so the 
 its own audio master clock and the module never supplied it. Why the DSP does not respond
 is still open: the oscillator may not be running, the DSP may not be powered, or it may
 be faulty.
+
+## Program structure (from Ghidra call graph, 2026-11-03)
+
+Built with Keil/RVCT. App reset vector → `0x14c4` → `__scatterload` (0x14cc) → `__rt_entry`
+(0x1630) → **`main` = 0x9434**.
+
+```
+main (0x9434)
+ ├─ SysCtlClockSet(0x07803b40)        0x8100
+ ├─ boot_banner_and_hw_init           0x5050   "Power On", reset cause
+ │   ├─ gpio_init_all                 0x47f0   writes PUR for ports C/D — PC5 gets no pull-up here
+ │   ├─ gpio_porte_pullups            0x51a0   buttons
+ │   ├─ settings/EEPROM init          0x3a40   (calls eeprom_clear on factory reset)
+ │   ├─ ssi_init 0x7524, uart0_init 0x8a9c, timers_init 0x86d0
+ │   └─ dsp_reset_pulse               0x3588   DSP reset is pulsed once at boot
+ ├─ prints "nocs Firmware Version is vM1.0", "Update Time is 2011-11-10"
+ ├─ BCO success/failure decision      0x9456..0x94cc  (sets g_sys_ready + state 8, or clears both)
+ └─ main loop: bco_init_state_machine 0x2eb0, buttons_porte_scan 0x5d48,
+               0x8c68, 0x8480, 0x8494, set_master_volume, settings_*, bco_send_cmd
+```
+
+Interrupts:
+| Vector | Handler | Does |
+|---|---|---|
+| SysTick | 0x84ec | ms tick (`g_ms_tick`), UART activity countdown (0x8b80) |
+| Timer0A | 0x7930 (542 B) | periodic task; only reads Port D/E — button debounce on a tick |
+| GPIO E | 0x6bec (518 B) | button edge handler |
+| GPIO B / GPIO D | 0x639c / 0x8b98 | identical: clear int, set `g_gpio_edge_flag` 1→2 (edge-wait used by handshakes) |
+| SSI0 | 0x7564 (254 B) | receives module SPI data |
+| UART0 | 0x8b10 | buffers RX into 0x20000424 — **never consumed** (dead console input) |
+| I2C0 | 0x4efc | just clears the interrupt |
+
+**There is no UART0 command parser.** `0x2000015f` is a SysTick-decremented "recently
+active" counter, not a message flag, and nothing reads the RX buffer.
+
+Bootloader (0x0–0x1400): SSI0 + flash controller (0x400fd000) + UART0 debug prints.
+Receives firmware **over SPI from the BridgeCo module** and programs flash — OTA via
+Wi-Fi. No serial bootloader exists.

@@ -759,3 +759,46 @@ the fine-pitch J200 at all**:
    the chip has power; if no, the DSP is not running.
 2. **`AMP_MCLK` test point** — if the DSP is emitting a master clock to the amp, it is
    alive and the problem is narrower than feared.
+
+## Offline firmware mapping with Ghidra (2026-11-03, speaker unavailable)
+
+Ghidra 12.2 headless (JDK 25) now analyses the dump: 238 functions, full call graph,
+string cross-references. Scripts in `ghidra_scripts/`, exports in `firmware/ghidra/`
+(`functions.tsv`, `strings-xrefs.tsv`, `fingerprints.tsv`). The native decompiler is
+not shipped for macOS and must be built locally (pending).
+
+### Closed: there is NO UART0 command protocol
+`app_UART0_Handler` (0x8b10) stores received bytes into a 50-byte buffer at
+`0x20000424` and, on the receive-timeout interrupt, sets `0x2000015f = 5`. That flag is
+read by exactly one function, `0x8b80`, which is called only from **SysTick** and merely
+decrements it to zero — a "UART recently active" countdown. **Nothing reads the buffer.**
+The application buffers UART0 input and never parses it: dead code from a dev console.
+This retroactively explains every silent probe on 2 November.
+
+### Toolchain and layout
+- Built with **Keil/RVCT** (`__scatterload` idiom at 0x14cc, `..\driverlib\` Windows paths).
+- `main` = **0x9434**. First call: `SysCtlClockSet(0x07803b40)` — the exact RCC value
+  OpenOCD reported.
+- Bootloader (0x0–0x1400) uses **SSI0 + the flash controller (0x400fd000)**: it receives
+  firmware **over SPI from the BridgeCo module** and programs flash. Field updates came via
+  Wi-Fi through the module. That is why `"FirmwareDownload/Source2"` lives in the
+  bootloader and why no UART bootloader exists.
+- `0x47f0` (646 B) is the GPIO initialisation — writes PUR for ports C and D; this is
+  where PC5 is left without a pull-up.
+
+### Identified from string xrefs / fingerprints
+| Addr | Role |
+|---|---|
+| 0x2d38 | configures module properties: `/CommunicationSettings/Shell` = `UART1` / `TELNET`, so `TXD1/RXD1` is the **module's shell** routed via the MCU |
+| 0x348c | `write cne %s = %s` |
+| 0x3bd8 | `EEPRom_clear` |
+| 0x3c38 | EQ settings (`DSC`/`DBB`) |
+| 0x4598 | FullSound on/off |
+| 0x5050 | boot banner + HW init (`Power On`, reset cause) |
+| 0x6504 | `bco_read_register` (reg 0x11 = `DMxxxxStatus`) |
+| 0x65b8 | BridgeCo message handler (`VR[]`, `AirPlay Stop`, `BCo SPI Crashed`) |
+| 0x7930 | Timer0A periodic task (Port D/E access) |
+| 0x6bec | GPIO-E interrupt body (buttons) |
+| 0x7b68 | `Auto Switch to AirPlay` |
+| 0x9388 | `SetAirPlayVolume` |
+| 0x8100 / 0x7f14 / 0x86d0 / 0x7524 / 0x8a9c | SysCtlClockSet / SysCtlPeripheralEnable / timers init / SSI init / UART0 init |
