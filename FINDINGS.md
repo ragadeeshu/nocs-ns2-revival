@@ -645,3 +645,16 @@ Module power diagnostics, deferred earlier because the component side faces the 
 
 A marginal supply, cracked joint, or dirty J200 contacts would fix everything at once and
 fits "works twice out of twenty".
+
+## Module liveness watch after cleaning J200 (2026-11-03)
+
+Mainboard **does** supply voltage on J200 pins, so the module's supply side is present.
+A little residue was found near J200 and cleaned off.
+
+`module-watch.sh` polled PC5 across ~6 power cycles over 4 minutes (PC5 has no pull-up,
+so HIGH = module driving it). Full log: `logs/20261103-modulewatch.log`.
+
+**Result: `PC5=low` on all 60 passes. The module never came alive.**
+
+Cleaning did not help. Combined with ~2 successes in ~20 earlier attempts, the module
+looks genuinely faulty rather than merely dirty.
