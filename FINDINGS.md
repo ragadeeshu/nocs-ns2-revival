@@ -658,3 +658,40 @@ so HIGH = module driving it). Full log: `logs/20261103-modulewatch.log`.
 
 Cleaning did not help. Combined with ~2 successes in ~20 earlier attempts, the module
 looks genuinely faulty rather than merely dirty.
+
+## Clock hypothesis — re-examined, NOT established (2026-11-03)
+
+Prompted by a request to double-check, the "DSP has no master clock" conclusion was
+reviewed and found **over-stated**.
+
+### Test performed
+PD2's pull-up is enabled by firmware (`GPIODPUR = 0xFD`). If PD2 were a module-driven
+handshake like PC5, disabling the pull-up should let it float low and satisfy the wait.
+
+```
+PUR before: 0xfd
+PD2 with pull-up on:  HHHHHHHHHH
+PD2 with pull-up off: HHHHHHHHHHHHHHHHHHHHHHHHHHHHHH   (30 samples)
+PUR restored: 0xfd
+```
+
+PD2 stays high without the internal pull-up — so it is **not** floating like PC5.
+
+### Why this is inconclusive
+Two explanations fit equally well and cannot be distinguished from the MCU side:
+1. the DSP is actively driving PD2 high, or
+2. there is an **external pull-up resistor** on the board.
+
+An external pull-up on a handshake line is ordinary design practice.
+
+### Current standing of the clock hypothesis
+**For:** no oscillator visible in crops around U210/U201/the ADC area; the only
+accounted-for clock is the MCU's 7.3728 MHz, which is not an audio rate; the DSP never
+completes a handshake; audio worked exactly twice, both with the module alive.
+
+**Against / unaddressed:** only part of one side of the board has been examined; the
+CS48520's clock input has not been traced; "the firmware's wait times out" is not the
+same as "the DSP is unresponsive"; the PD2 test did not discriminate.
+
+**Status: plausible hypothesis, not established.** Settling it needs a scope on the
+CS48520's clock pins, or a confirmed visual sweep of the whole board for an oscillator.
