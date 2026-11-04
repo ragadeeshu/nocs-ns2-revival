@@ -1,0 +1,239 @@
+address	size	name	strings	peripherals	globals	callers	callees
+0x00044	46	FUN_00000044		VTOR	0fc0,1230	boot_Reset_Handler,boot_SVCall_Handler	
+0x00072	52	boot_Reset_Handler		VTOR			FUN_00000044,FUN_000000cc,FUN_000000d6,FUN_000000ea,FUN_000000f4
+0x000a6	24	boot_SVCall_Handler				FUN_00007ef0	FUN_00000044
+0x000b8	2	boot_GPIOA_Handler					
+0x000ba	6	FUN_000000ba				thunk_FUN_000000ba	
+0x000cc	10	FUN_000000cc				boot_Reset_Handler	
+0x000d6	10	FUN_000000d6				boot_Reset_Handler	
+0x000ea	10	FUN_000000ea				boot_Reset_Handler	
+0x000f4	10	FUN_000000f4				boot_Reset_Handler	
+0x0011e	108	FUN_0000011e		PC			FUN_00000b56
+0x0018a	380	FUN_0000018a		P400044ac,PB,PC,SSI0,SYSCTL+			FUN_00000b56,thunk_FUN_000000ba
+0x00306	52	FUN_00000306					
+0x0033a	252	FUN_0000033a		P400fd000	0fc0	FUN_00000436	
+0x00436	290	FUN_00000436		SYSCTL	0fc0,0f8c,0f90,0f8f		FUN_0000033a,FUN_00000af0,FUN_00000afc,FUN_00000b50,FUN_00000c90,FUN_00000d5c,FUN_00000dcc,thunk_FUN_000000ba
+0x006ca	44	FUN_000006ca		SYSCTL			
+0x0075e	78	FUN_0000075e		P400fd000	0fb0,1063		FUN_00000990,FUN_000009a0
+0x00990	8	FUN_00000990			0f86	FUN_0000075e	FUN_00000a9c
+0x009a0	134	FUN_000009a0			0f88	FUN_0000075e	FUN_00000a9c,FUN_00000ac6
+0x00a26	90	FUN_00000a26					FUN_00000a9c,FUN_00000ac6
+0x00a88	20	FUN_00000a88		UART0			
+0x00a9c	42	FUN_00000a9c		UART0		FUN_00000990,FUN_000009a0,FUN_00000a26	
+0x00ac6	38	FUN_00000ac6		UART0		FUN_000009a0,FUN_00000a26	
+0x00af0	12	FUN_00000af0				FUN_00000436	
+0x00afc	72	FUN_00000afc		P400fd000		FUN_00000436	
+0x00b50	6	FUN_00000b50				FUN_00000436	
+0x00b56	6	FUN_00000b56				FUN_0000011e,FUN_0000018a,FUN_00000c3c,FUN_00000c90,FUN_00000d5c,FUN_00000dcc,FUN_00000e34,FUN_00000ee4	
+0x00b5c	50	FUN_00000b5c		P4000800c		FUN_00000b8e,FUN_00000bba,FUN_00000c90,FUN_00000e34	
+0x00b8e	44	FUN_00000b8e				FUN_00000c3c,FUN_00000c90,FUN_00000d5c,FUN_00000dcc,FUN_00000e34,FUN_00000ee4	FUN_00000b5c
+0x00bba	32	FUN_00000bba				FUN_00000c90,FUN_00000d5c,FUN_00000e34	FUN_00000b5c
+0x00bda	98	FUN_00000bda		P4000800c		FUN_00000c90,FUN_00000d5c,FUN_00000e34	thunk_FUN_000000ba
+0x00c3c	84	FUN_00000c3c		PC			FUN_00000b56,FUN_00000b8e,thunk_FUN_000000ba
+0x00c90	204	FUN_00000c90		PC		FUN_00000436	FUN_00000b56,FUN_00000b5c,FUN_00000b8e,FUN_00000bba,FUN_00000bda,thunk_FUN_000000ba
+0x00d5c	112	FUN_00000d5c		PC		FUN_00000436	FUN_00000b56,FUN_00000b8e,FUN_00000bba,FUN_00000bda,thunk_FUN_000000ba
+0x00dcc	104	FUN_00000dcc		PC		FUN_00000436	FUN_00000b56,FUN_00000b8e,thunk_FUN_000000ba
+0x00e34	176	FUN_00000e34		PC			FUN_00000b56,FUN_00000b5c,FUN_00000b8e,FUN_00000bba,FUN_00000bda,thunk_FUN_000000ba
+0x00ee4	116	FUN_00000ee4		PC			FUN_00000b56,FUN_00000b8e,thunk_FUN_000000ba
+0x00f7c	10	thunk_FUN_000000ba				FUN_0000018a,FUN_00000436,FUN_00000bda,FUN_00000c3c,FUN_00000c90,FUN_00000d5c,FUN_00000dcc,FUN_00000e34,FUN_00000ee4	FUN_000000ba
+0x014b8	4	app_Reset_Handler					
+0x014bc	2	app_NMI_Handler					
+0x014be	2	app_HardFault_Handler					
+0x014c0	2	app_Default_Handler_28vecs					
+0x014c4	8	FUN_000014c4					FUN_000014cc,FUN_00001630
+0x014cc	44	FUN_000014cc				FUN_000014c4	FUN_00001630
+0x01578	1578	FUN_00001578			05c8,09c8	FUN_00001b80	FUN_0000176e,FUN_00001798,FUN_000017ba,FUN_000017cc,FUN_000017de,FUN_00001904,FUN_00001d20,FUN_00001e5a,FUN_00002338,FUN_000023a4,FUN_000023b0,FUN_000090e4
+0x01608	36	FUN_00001608				FUN_00001630	FUN_000023a4,FUN_000096d4,FUN_00009700
+0x0162c	4	FUN_0000162c				FUN_00001642	
+0x01630	18	FUN_00001630				FUN_000014c4,FUN_000014cc	FUN_00001608,FUN_00002348,FUN_000024fc,FUN_00009434
+0x01642	18	FUN_00001642				FUN_000024fc	FUN_0000162c,FUN_00002510
+0x01654	8	FUN_00001654				FUN_000053f8	
+0x0165c	4	FUN_0000165c				FUN_00008250	
+0x01660	6	FUN_00001660				FUN_00008100	
+0x01668	10	FUN_00001668			05c8,09c8	FUN_00002348	
+0x01680	34	FUN_00001680				uart_printf	FUN_000018d2,FUN_000018f8
+0x016a8	62	FUN_000016a8				uart_printf	
+0x016e8	126	FUN_000016e8				FUN_000096d4,FUN_00009700	
+0x0176e	42	FUN_0000176e				FUN_00001578,FUN_000017de,FUN_00001904,FUN_000023b0	
+0x01798	34	FUN_00001798				FUN_00001578,FUN_000017de,FUN_00001904,FUN_000023b0	
+0x017ba	18	FUN_000017ba				FUN_00001578	
+0x017cc	18	FUN_000017cc				FUN_00001578	
+0x017de	82	FUN_000017de				FUN_00001578	FUN_0000176e,FUN_00001798
+0x018d2	34	FUN_000018d2				FUN_00001680	FUN_00001b80
+0x018f8	10	FUN_000018f8				FUN_00001680	
+0x01904	178	FUN_00001904				FUN_00001578	FUN_0000176e,FUN_00001798,FUN_000022f8
+0x01b80	410	FUN_00001b80				FUN_000018d2	FUN_00001578
+0x01d20	138	FUN_00001d20				FUN_00001578,FUN_00001e5a	
+0x01e5a	486	FUN_00001e5a				FUN_00001578	FUN_00001d20,FUN_0000242c,FUN_00002526,FUN_00002a08,FUN_00002a30
+0x022f8	64	FUN_000022f8				FUN_00001904	FUN_00002394
+0x02338	16	FUN_00002338				FUN_00001578	
+0x02348	74	FUN_00002348				FUN_00001630	FUN_00001668,FUN_00002508
+0x02394	10	FUN_00002394				FUN_000022f8	FUN_000023a4
+0x023a4	4	FUN_000023a4			0584	FUN_00001578,FUN_00001608,FUN_00002394	
+0x023b0	108	FUN_000023b0	NAN | nan | INF | inf			FUN_00001578	FUN_0000176e,FUN_00001798
+0x0242c	202	FUN_0000242c				FUN_00001e5a	FUN_00002a08,FUN_00002a30
+0x024fc	12	FUN_000024fc				FUN_00001630	FUN_00001642
+0x02508	4	FUN_00002508			0564	FUN_00002348	
+0x02510	10	FUN_00002510				FUN_00001642	
+0x02526	228	FUN_00002526				FUN_00001e5a	
+0x0260a	696	FUN_0000260a				FUN_00002a08	
+0x02942	198	FUN_00002942				FUN_00002a08,FUN_00002a30	
+0x02a08	40	FUN_00002a08				FUN_00001e5a,FUN_0000242c	FUN_0000260a,FUN_00002942
+0x02a30	40	FUN_00002a30				FUN_00001e5a,FUN_0000242c	FUN_00002942,FUN_00002a58
+0x02a58	580	FUN_00002a58				FUN_00002a30	
+0x02c9c	76	led_or_mode_set			00dc	main_init_fn_tail	FUN_00005020,set_master_volume
+0x02cec	68	FUN_00002cec		PB		dsp_boot	FUN_00005020,GPIOPinWrite,delay_ms
+0x02d38	176	FUN_00002d38	Networking/DrvCfg/MacbCfg/CountryCode | UART1 | TELNET | cneGroup/VendorVersion | SystemHost/HostVersion		0140,SYS_READY,0141,0063		FUN_00003428,FUN_0000348c,FUN_00009202,FUN_000096b8
+0x02e88	36	FUN_00002e88		PB		FUN_00005050	GPIOPinWrite,delay_ms
+0x02eb0	62	bco_init_state_machine		PB,PC	bco_state	main_init_fn_tail	GPIOPinRead,GPIOPinWrite
+0x032e0	16	ssi_xfer_wrap				FUN_000091a4,bco_read_byte	ssi_xfer_byte
+0x032f0	104	dsp_verify_or_reset	DSP_reset		vol_idx,bco_state,SYS_READY	module_poll_fn_tail	dsp_boot,dsp_txn_verify,uart_printf
+0x03378	172	FUN_00003378			var456	FUN_00009264	FUN_000063c8,FUN_00009304
+0x03428	98	FUN_00003428				FUN_00002d38,FUN_0000348c	FUN_00006b0c,FUN_00009238,FUN_00009250,bco_send_block,delay_ms
+0x0348c	94	FUN_0000348c	write cne %s = %s			FUN_00002d38	FUN_00003428,FUN_000091dc,FUN_00009202,FUN_00009238,FUN_00009250,bco_send_block,uart_printf
+0x03500	126	dsp_send_words		PC	SYS_READY	FUN_00003c38,FUN_00007b68,dsp_boot	GPIOPinWrite,dsp_wait_handshake,ssi_write_buf
+0x03588	48	dsp_reset_pulse		PD		FUN_00005050,dsp_boot	GPIOPinWrite,delay_ms
+0x035bc	104	dsp_send_cmd5		PC	SYS_READY	dsp_boot	GPIOPinWrite,dsp_wait_handshake,ssi_write_buf
+0x0362c	114	dsp_txn_verify		PC	SYS_READY	FUN_00003fc4,FUN_00004268,FUN_00004330,FUN_00004598,dsp_verify_or_reset,set_master_volume	GPIOPinWrite,dsp_wait_handshake,ssi_write_buf
+0x036a8	264	dsp_boot		PB	source,dsp_boot_skip,DSP_ERR,var61,vol_per_src	dsp_verify_or_reset	FUN_00002cec,FUN_00004598,GPIOPinWrite,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_send_words,set_master_volume
+0x037dc	166	dsp_read_status_cmp		PC	SYS_READY	dsp_boot	GPIOPinWrite,dsp_wait_handshake,ssi_read_byte,ssi_write_byte
+0x0388c	112	dsp_wait_handshake		PD	ms_tick,DSP_ERR	dsp_read_status_cmp,dsp_send_cmd5,dsp_send_words,dsp_txn_verify	GPIOPinRead
+0x03908	74	FUN_00003908		PE	edge_flag	main_init_fn_tail	FUN_0000475c,FUN_00004c14,FUN_00008250,FUN_00008280,FUN_000084c8
+0x03964	12	delay_ms				FUN_00002cec,FUN_00002e88,FUN_00003428,FUN_00004598,FUN_00005050,FUN_000062b0,FUN_00006338,FUN_00006504,FUN_000065b8,FUN_00006b0c,FUN_00007b68,bco_send_block,bco_send_cmd,bco_send_value,dsp_reset_pulse	delay_poll_ms
+0x03970	24	delay_short				FUN_00004e80,FUN_00004f0c,FUN_00004f60,FUN_00004fb0	
+0x03988	180	FUN_00003988			var456		FUN_00009368,bco_send_block
+0x03a40	272	FUN_00003a40			00de,vol_per_src	FUN_00005050	FUN_00003bd8,settings_read_u8
+0x03b58	120	FUN_00003b58			00de,vol_per_src		settings_write_u8
+0x03bd8	74	FUN_00003bd8	EEPRom_clear		vol_per_src	FUN_00003a40	settings_write_u8,uart_printf
+0x03c38	168	FUN_00003c38	EQsettingmode.DSC_value = 0x%x | EQsettingmode.DBB_value = 0x%x		00de,vol_per_src,source,dsp_boot_skip		FUN_00004330,dsp_send_words,uart_printf
+0x03fc4	650	FUN_00003fc4			00ca,vol_per_src,source,00de		FUN_00004268,dsp_txn_verify
+0x04268	188	FUN_00004268			00de,00ca	FUN_00003fc4	dsp_txn_verify
+0x04330	74	FUN_00004330			00de,00ca	FUN_00003c38	dsp_txn_verify
+0x04388	20	FUN_00004388				FUN_00005050	FUN_0000458c,FUN_00007f14
+0x043a0	14	settings_read_u8				FUN_00003a40,FUN_000043ae,FUN_00005050,main_init_fn_tail,settings_write_u8	
+0x043ae	36	FUN_000043ae				FUN_00004418	settings_read_u8
+0x043d4	36	settings_write_u8	FlashEEPROM_Write[%d] = %d			FUN_00003b58,FUN_00003bd8,main_init_fn_tail	FUN_00004418,settings_read_u8,uart_printf
+0x04418	60	FUN_00004418				settings_write_u8	FUN_000043ae,FUN_00004454,FUN_000044b4
+0x04454	64	FUN_00004454	..\driverlib\flash.c	P400fd000		FUN_00004418	driverlib_assert_fail
+0x044b4	180	FUN_000044b4	..\driverlib\flash.c	P400fd000,SYSCTL+		FUN_00004418	driverlib_assert_fail
+0x0458c	8	FUN_0000458c		SYSCTL+		FUN_00004388	
+0x04598	94	FUN_00004598	Fullsound On | Fullsound Off		dsp_boot_skip,var61,vol_per_src,source,00de	dsp_boot	delay_ms,dsp_txn_verify,set_master_volume,uart_printf
+0x04630	120	FUN_00004630		P40027000,P4003d000,P40058000,P40059000,P4005a000,P4005b000,P4005c000,P4005d000,P4005e000,P4005f000,P40060000,PB,PC,PD,PE,PF,PG		FUN_000046ec,FUN_0000475c,FUN_00004a98,FUN_00004be0,FUN_00004c14,FUN_00004c4c,FUN_00004d48,FUN_00004d8c,GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinRead,GPIOPinWrite	
+0x046ec	92	FUN_000046ec	..\driverlib\gpio.c			FUN_00004d48,FUN_00004d8c,GPIODirModeSet_q,GPIOPadConfig_q	FUN_00004630,driverlib_assert_fail
+0x0475c	128	FUN_0000475c	..\driverlib\gpio.c			FUN_00003908,FUN_000051a0	FUN_00004630,driverlib_assert_fail
+0x047f0	646	FUN_000047f0		P40006510,P40007510,PB,PC,PD,PE	0001	FUN_00005050	FUN_00008280,FUN_000082dc,GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinRead,GPIOPinWrite
+0x04a98	308	FUN_00004a98	..\driverlib\gpio.c			FUN_00004d48,FUN_00004d8c,GPIODirModeSet_q,GPIOPadConfig_q	FUN_00004630,driverlib_assert_fail
+0x04be0	30	FUN_00004be0	..\driverlib\gpio.c			app_GPIOB_Handler,app_GPIOD_Handler,app_GPIOE_Handler	FUN_00004630,driverlib_assert_fail
+0x04c14	36	FUN_00004c14	..\driverlib\gpio.c			FUN_00003908,FUN_000051a0	FUN_00004630,driverlib_assert_fail
+0x04c4c	38	FUN_00004c4c	..\driverlib\gpio.c			app_GPIOB_Handler,app_GPIOD_Handler,app_GPIOE_Handler	FUN_00004630,driverlib_assert_fail
+0x04c88	34	GPIOPinRead	..\driverlib\gpio.c			FUN_000047f0,FUN_00004e80,FUN_00005d48,FUN_00006504,FUN_000065b8,FUN_00006b0c,FUN_00007930,app_GPIOE_Handler,bco_init_state_machine,dsp_wait_handshake,module_poll_fn_tail	FUN_00004630,driverlib_assert_fail
+0x04cc0	48	GPIOPadConfig_q	..\driverlib\gpio.c			FUN_000047f0,FUN_00004e80,FUN_00004f60,FUN_000051a0	FUN_00004630,FUN_000046ec,FUN_00004a98,driverlib_assert_fail
+0x04d04	48	GPIODirModeSet_q	..\driverlib\gpio.c			FUN_000047f0,FUN_00004ed0,FUN_00004f0c,FUN_00004f60,FUN_00004fb0	FUN_00004630,FUN_000046ec,FUN_00004a98,driverlib_assert_fail
+0x04d48	48	FUN_00004d48	..\driverlib\gpio.c			FUN_00007524	FUN_00004630,FUN_000046ec,FUN_00004a98,driverlib_assert_fail
+0x04d8c	48	FUN_00004d8c	..\driverlib\gpio.c			FUN_00008a9c	FUN_00004630,FUN_000046ec,FUN_00004a98,driverlib_assert_fail
+0x04dd0	36	GPIOPinWrite	..\driverlib\gpio.c			FUN_00002cec,FUN_00002e88,FUN_000047f0,FUN_00004e80,FUN_00004ed0,FUN_00004f0c,FUN_00004f60,FUN_00004fb0,FUN_00006284,FUN_000062b0,FUN_00006338,FUN_00006504,FUN_000065b8,FUN_00006b0c,bco_init_state_machine,bco_send_block,bco_send_cmd,dsp_boot,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_send_words,dsp_txn_verify	FUN_00004630,driverlib_assert_fail
+0x04e08	28	ssi_write_buf				dsp_send_cmd5,dsp_send_words,dsp_txn_verify	ssi_xfer_byte
+0x04e24	14	ssi_read_byte				dsp_read_status_cmp	ssi_xfer_byte
+0x04e32	12	ssi_write_byte				dsp_read_status_cmp	ssi_xfer_byte
+0x04e40	34	I2CMasterInit_q	..\driverlib\i2c.c	I2C0,I2C1		app_I2C0_Handler	driverlib_assert_fail
+0x04e80	76	FUN_00004e80		PB		FUN_00005020	GPIOPadConfig_q,GPIOPinRead,GPIOPinWrite,delay_short
+0x04ed0	40	FUN_00004ed0		PB		FUN_00005050	GPIODirModeSet_q,GPIOPinWrite
+0x04efc	10	app_I2C0_Handler		I2C0			I2CMasterInit_q
+0x04f0c	78	FUN_00004f0c		PB		FUN_00005020	GPIODirModeSet_q,GPIOPinWrite,delay_short
+0x04f60	76	FUN_00004f60		PB		FUN_00005020	GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinWrite,delay_short
+0x04fb0	106	FUN_00004fb0		PB		FUN_00005020	GPIODirModeSet_q,GPIOPinWrite,delay_short
+0x05020	48	FUN_00005020				FUN_00002cec,led_or_mode_set	FUN_00004e80,FUN_00004f0c,FUN_00004f60,FUN_00004fb0
+0x05050	226	FUN_00005050	Power On | SysCtlResetCauseReason = 0x%x		008c,0098,source,SYS_READY,timer68,00cb,00d0,00d1,vol_u16,0063,0080,00d2,var61,0062,008f,dsp_boot_skip	main_init_fn_tail	FUN_00002e88,FUN_00003a40,FUN_00004388,FUN_000047f0,FUN_00004ed0,FUN_000051a0,FUN_000053f8,FUN_00007524,FUN_00007eb8,FUN_00007f14,FUN_000086d0,FUN_00008a9c,SysCtlResetCause_read,delay_ms,dsp_reset_pulse,settings_read_u8,uart_printf
+0x051a0	56	FUN_000051a0		P40024510,PE	0304	FUN_00005050	FUN_0000475c,FUN_00004c14,FUN_00005340,GPIOPadConfig_q
+0x051e4	212	FUN_000051e4			0304	FUN_00005404	
+0x052bc	108	app_GPIOE_Handler		PE,TMR1	edge_flag,0304,ms_tick,0094		FUN_00004be0,FUN_00004c4c,FUN_00006bec,GPIOPinRead
+0x05340	148	FUN_00005340	..\driverlib\interrupt.c			FUN_000051a0,FUN_000086d0,FUN_00008a9c	driverlib_assert_fail
+0x053f8	10	FUN_000053f8				FUN_00005050	FUN_00001654
+0x05404	134	FUN_00005404			0063,0304,source,0141,005e	main_init_fn_tail	FUN_000051e4
+0x05d48	244	FUN_00005d48		PE	ms_tick,0074,008f,0063,0098,timer68,0080,source,var92,00cb	main_init_fn_tail	GPIOPinRead
+0x06284	34	FUN_00006284		PC,PD			GPIOPinWrite
+0x062b0	128	FUN_000062b0		PC,PD			GPIOPinWrite,delay_ms
+0x06338	92	FUN_00006338		PC,PD			GPIOPinWrite,delay_ms
+0x0639c	36	app_GPIOB_Handler		PB	edge_flag		FUN_00004be0,FUN_00004c4c
+0x063c8	24	FUN_000063c8			var456	FUN_00003378	
+0x06504	166	FUN_00006504		PB,PC	0104	bco_send_value,module_poll_fn_tail	GPIOPinRead,GPIOPinWrite,bco_read_byte,bco_spi_byte_escaped,delay_ms
+0x065b8	1008	FUN_000065b8	FixedLengthRegister[%d]==:Code1=0x%x,Code2=0x%x | WPS_JB_State=%d | VariableReg[%d]:%d== | VR[%d]=0x%x, | AirPlay_Get_Master_Vol=%x | AirPlay_Get_Volume_data=%x | --------AirPlay is Playing--------- | ***********AirPlay Stop********** | BCo SPI Crashed | Adjust AMP volume	PB,PC	spi_rx,0142,vol_per_src,var61,var92,0104,0080,00c4,008f,ms_tick,00b4,00d0,source,vol_u16		FUN_00007b68,FUN_00009264,GPIOPinRead,GPIOPinWrite,bco_read_byte,bco_send_block,bco_spi_byte_escaped,delay_ms,set_master_volume,uart_printf
+0x06b0c	210	FUN_00006b0c		PB,PC	0104	FUN_00003428	GPIOPinRead,GPIOPinWrite,bco_read_byte,bco_spi_byte_escaped,delay_ms
+0x06bec	518	FUN_00006bec			0304,0100	app_GPIOE_Handler	
+0x06dfc	22	FUN_00006dfc					
+0x07268	22	FUN_00007268					
+0x07524	52	FUN_00007524		SSI0		FUN_00005050	FUN_00004d48,FUN_00007670,FUN_00007834,FUN_00007f14,FUN_000082dc
+0x07564	254	app_SSI0_Handler		SSI0	0154,0143		FUN_00007784,FUN_000077d0,FUN_00007874,FUN_000078b4
+0x07670	248	FUN_00007670	..\driverlib\ssi.c	P40009000,SSI0		FUN_00007524	driverlib_assert_fail
+0x07784	48	FUN_00007784	..\driverlib\ssi.c	P40009000,SSI0		app_SSI0_Handler	driverlib_assert_fail
+0x077d0	72	FUN_000077d0	..\driverlib\ssi.c	P40009000,SSI0		app_SSI0_Handler	driverlib_assert_fail
+0x07834	34	FUN_00007834	..\driverlib\ssi.c	P40009000,SSI0		FUN_00007524	driverlib_assert_fail
+0x07874	36	FUN_00007874	..\driverlib\ssi.c	P40009000,SSI0		app_SSI0_Handler	driverlib_assert_fail
+0x078b4	38	FUN_000078b4	..\driverlib\ssi.c	P40009000,SSI0		app_SSI0_Handler	driverlib_assert_fail
+0x078f8	50	ssi_xfer_byte		P4000800c		ssi_read_byte,ssi_write_buf,ssi_write_byte,ssi_xfer_wrap	
+0x07930	542	FUN_00007930		PD,PE	00ac,ms_tick,0063,0094	app_Timer0A_Handler	GPIOPinRead
+0x07b68	110	FUN_00007b68	Auto Switch to AirPlay		source,var61,vol_per_src,0080	FUN_000065b8	bco_send_cmd,bco_send_value,delay_ms,dsp_send_words,set_master_volume,uart_printf
+0x07c08	40	uart_printf			01d8	FUN_0000348c,FUN_00003bd8,FUN_00003c38,FUN_00004598,FUN_00005050,FUN_000065b8,FUN_00007b68,FUN_00009388,driverlib_assert_fail,dsp_verify_or_reset,main_init_fn_tail,module_poll_fn_tail,set_master_volume,settings_write_u8	FUN_00001680,FUN_000016a8,FUN_00008b60
+0x07c34	20	FUN_00007c34					
+0x07eac	8	FUN_00007eac		SYSCTL		main_init_fn_tail	
+0x07eb8	54	FUN_00007eb8				FUN_00005050,main_init_fn_tail	
+0x07ef0	30	FUN_00007ef0					FUN_000084da,boot_SVCall_Handler
+0x07f14	446	FUN_00007f14		SYSCTL		FUN_00004388,FUN_00005050,FUN_00007524,FUN_000086d0,FUN_00008a9c,main_init_fn_tail	
+0x08100	310	FUN_00008100		SYSCTL		FUN_00009434	FUN_00001660
+0x08250	44	FUN_00008250				FUN_00003908	FUN_0000165c
+0x08280	62	FUN_00008280	..\driverlib\sysctl.c			FUN_00003908,FUN_000047f0	FUN_00008338,driverlib_assert_fail
+0x082dc	62	FUN_000082dc	..\driverlib\sysctl.c			FUN_000047f0,FUN_00007524,FUN_000086d0,FUN_00008a9c	FUN_00008338,driverlib_assert_fail
+0x08338	268	FUN_00008338			0001	FUN_00008280,FUN_000082dc	
+0x08480	10	FUN_00008480				main_init_fn_tail	
+0x08494	12	FUN_00008494		SYSCTL		main_init_fn_tail	
+0x084a4	6	SysCtlResetCause_read		SYSCTL		FUN_00005050,main_init_fn_tail	
+0x084b0	18	delay_poll_ms			ms_tick	delay_ms	
+0x084c8	18	FUN_000084c8				FUN_00003908	
+0x084da	18	FUN_000084da				FUN_00007ef0	
+0x084ec	56	app_SysTick_Handler			00f6,ms_tick		FUN_00008b80,FUN_00009410
+0x0852c	16	app_Timer0A_Handler		TMR0			FUN_00007930,FUN_000087f0
+0x08540	12	app_Timer1A_Handler		TMR1			FUN_000087f0
+0x08550	36	FUN_00008550		P40033000,TMR0,TMR1,TMR2		FUN_00008584,FUN_00008678,FUN_000087f0,FUN_00008824,FUN_0000885c	
+0x08584	218	FUN_00008584	..\driverlib\timer.c			FUN_000086d0	FUN_00008550,driverlib_assert_fail
+0x08678	62	FUN_00008678	..\driverlib\timer.c			FUN_000086d0	FUN_00008550,driverlib_assert_fail
+0x086d0	248	FUN_000086d0		TMR0,TMR1	ms_tick,00a4,00bc,00c0,00b8,var92,00c4	FUN_00005050,main_init_fn_tail	FUN_00005340,FUN_00007f14,FUN_000082dc,FUN_00008584,FUN_00008678,FUN_00008824,FUN_0000885c
+0x087f0	28	FUN_000087f0	..\driverlib\timer.c			app_Timer0A_Handler,app_Timer1A_Handler	FUN_00008550,driverlib_assert_fail
+0x08824	32	FUN_00008824	..\driverlib\timer.c			FUN_000086d0	FUN_00008550,driverlib_assert_fail
+0x0885c	72	FUN_0000885c	..\driverlib\timer.c			FUN_000086d0	FUN_00008550,driverlib_assert_fail
+0x088bc	30	FUN_000088bc		P4000e000,UART0,UART1		FUN_000088e8,FUN_00008924,FUN_00008a14,FUN_00008a5c,FUN_00008adc	
+0x088e8	40	FUN_000088e8	..\driverlib\uart.c			FUN_00008b60	FUN_000088bc,driverlib_assert_fail
+0x08924	204	FUN_00008924	..\driverlib\uart.c	SYSCTL		FUN_00008a9c	FUN_000088bc,FUN_00008a14,FUN_00008a5c,driverlib_assert_fail
+0x08a14	52	FUN_00008a14	..\driverlib\uart.c			FUN_00008924	FUN_000088bc,driverlib_assert_fail
+0x08a5c	42	FUN_00008a5c	..\driverlib\uart.c			FUN_00008924	FUN_000088bc,driverlib_assert_fail
+0x08a9c	54	FUN_00008a9c		UART0		FUN_00005050	FUN_00004d8c,FUN_00005340,FUN_00007f14,FUN_000082dc,FUN_00008924,FUN_00008adc
+0x08adc	32	FUN_00008adc	..\driverlib\uart.c			FUN_00008a9c	FUN_000088bc,driverlib_assert_fail
+0x08b10	68	app_UART0_Handler		UART0	uart_idx,uart_rx		
+0x08b60	28	FUN_00008b60		UART0		uart_printf	FUN_000088e8
+0x08b80	18	FUN_00008b80			uart_flag	app_SysTick_Handler	
+0x08b98	36	app_GPIOD_Handler		PD	edge_flag		FUN_00004be0,FUN_00004c4c
+0x08bc4	120	set_master_volume	MasterVolume=%d		vol_per_src,source,vol_idx,vol_u16	FUN_00004598,FUN_000065b8,FUN_00007b68,dsp_boot,led_or_mode_set,main_init_fn_tail	dsp_txn_verify,uart_printf
+0x08c68	18	FUN_00008c68			ms_tick,mod_regs	main_init_fn_tail	
+0x08c7a	202	module_poll_fn_tail	GetBCHost_NIRQPin High | DMxxxxStatus (Reg 17) [2]=%x | DMxxxxStatus (Reg 17) [3]=%x	PC	mod_status,mod_regs,ms_tick,0062		FUN_00006504,GPIOPinRead,dsp_verify_or_reset,uart_printf
+0x08fec	2	FUN_00008fec					
+0x08ff0	92	bco_send_cmd		PC	0104,SYS_READY	FUN_00007b68,main_init_fn_tail	GPIOPinWrite,bco_spi_byte_escaped,delay_ms
+0x09058	128	bco_send_block		PC	0104,SYS_READY	FUN_00003428,FUN_0000348c,FUN_00003988,FUN_000065b8,FUN_00009304,FUN_00009388	GPIOPinWrite,bco_spi_byte_escaped,delay_ms
+0x090e4	40	FUN_000090e4				FUN_00001578	
+0x0910c	18	driverlib_assert_fail	Assert error: Line:%d, File:%s			FUN_00004454,FUN_000044b4,FUN_000046ec,FUN_0000475c,FUN_00004a98,FUN_00004be0,FUN_00004c14,FUN_00004c4c,FUN_00004d48,FUN_00004d8c,FUN_00005340,FUN_00007670,FUN_00007784,FUN_000077d0,FUN_00007834,FUN_00007874,FUN_000078b4,FUN_00008280,FUN_000082dc,FUN_00008584,FUN_00008678,FUN_000087f0,FUN_00008824,FUN_0000885c,FUN_000088e8,FUN_00008924,FUN_00008a14,FUN_00008a5c,FUN_00008adc,GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinRead,GPIOPinWrite,I2CMasterInit_q	uart_printf
+0x09140	44	bco_send_value				FUN_00007b68	FUN_00006504,delay_ms
+0x0916c	44	bco_read_byte				FUN_00006504,FUN_000065b8,FUN_00006b0c	ssi_xfer_wrap
+0x09198	12	bco_spi_byte_escaped				FUN_00006504,FUN_000065b8,FUN_00006b0c,bco_send_block,bco_send_cmd	FUN_000091a4
+0x091a4	56	FUN_000091a4				bco_spi_byte_escaped	ssi_xfer_wrap
+0x091dc	38	FUN_000091dc				FUN_0000348c	
+0x09202	54	FUN_00009202				FUN_00002d38,FUN_0000348c	
+0x09238	24	FUN_00009238				FUN_00003428,FUN_0000348c	
+0x09250	18	FUN_00009250				FUN_00003428,FUN_0000348c	
+0x09264	154	FUN_00009264			var456	FUN_000065b8	FUN_00003378
+0x09304	94	FUN_00009304			var456	FUN_00003378	FUN_00009368,bco_send_block
+0x09368	30	FUN_00009368				FUN_00003988,FUN_00009304	
+0x09388	102	FUN_00009388	SetAirPlayVolume=%d		source,SYS_READY		bco_send_block,uart_printf
+0x09410	30	FUN_00009410			0304	app_SysTick_Handler	
+0x09434	12	FUN_00009434			DSP_ERR	FUN_00001630	FUN_00008100
+0x09440	378	main_init_fn_tail	nocs Firmware Version is vM1.0 | Update Time is 2011-11-10 | BCO_start_up_finished=1 | Beep_switch_enable=0; | ---------Going to ADHOC mode---------- | Sys_SW_reset		edge_flag,vol_per_src,SYS_READY,bco_started,bco_state,00d1,ms_tick,0094,00c5,source,timer68,0090,005e,00d0,0062,var61,0098		FUN_00003908,FUN_00005050,FUN_00005404,FUN_00005d48,FUN_00007eac,FUN_00007eb8,FUN_00007f14,FUN_00008480,FUN_00008494,FUN_000086d0,FUN_00008c68,SysCtlResetCause_read,bco_init_state_machine,bco_send_cmd,led_or_mode_set,set_master_volume,settings_read_u8,settings_write_u8,uart_printf
+0x096b8	26	FUN_000096b8				FUN_00002d38	
+0x096d4	34	FUN_000096d4				FUN_00001608	FUN_000016e8
+0x09700	34	FUN_00009700				FUN_00001608	FUN_000016e8

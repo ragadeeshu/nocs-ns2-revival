@@ -1,0 +1,112 @@
+address	string	referenced_from
+0x00f62	"FirmwareDownload/Source2"	
+0x02df7	" Networking/DrvCfg/MacbCfg/CountryCode"	
+0x02e3c	"UART1"	0x02da4(bco_configure_properties)
+0x02e48	"TELNET"	0x02dba(bco_configure_properties)
+0x02e54	"cneGroup/VendorVersion"	0x02dd6(bco_configure_properties)
+0x02e70	"SystemHost/HostVersion"	0x02dde(bco_configure_properties)
+0x03243	" BCO_Init_waitting_for_high=1\r\n"	
+0x0327b	" Wait_for_Low1=1\r\n"	
+0x03293	" Wait_for_Low2=1\r\n"	
+0x032ab	" BCO_Init_wait4s=1\r\n"	
+0x032c7	" DSP Error=1\r\n"	
+0x03364	"DSP_reset\r\n"	0x0333c(dsp_verify_or_reset)
+0x034ec	"write cne %s = %s\r\n"	0x034da(bco_write_cne)
+0x03c24	"EEPRom_clear\r\n"	0x03bda(eeprom_clear)
+0x03f6f	" EQsettingmode.DSC_value = 0x%x\r\n"	
+0x03f94	"EQsettingmode.DBB_value = 0x%x\r\n"	0x03c50(eq_settings_apply)
+0x043f8	"FlashEEPROM_Write[%d] = %d\r\n"	0x043e8(settings_write_u8)
+0x04494	"..\\driverlib\\flash.c"	0x04460(FUN_00004454)
+0x04568	"..\\driverlib\\flash.c"	0x044c4(FUN_000044b4) 0x044d2(FUN_000044b4)
+0x0460b	" Fullsound On\r\n"	
+0x0461c	"Fullsound Off\r\n"	0x045da(fullsound_set)
+0x04748	"..\\driverlib\\gpio.c"	0x046fe(FUN_000046ec) 0x04710(FUN_000046ec)
+0x047dc	"..\\driverlib\\gpio.c"	0x04770(FUN_0000475c) 0x0478c(FUN_0000475c)
+0x04bcc	"..\\driverlib\\gpio.c"	0x04ab0(FUN_00004a98) 0x04aca(FUN_00004a98) 0x04aee(FUN_00004a98)
+0x04c00	"..\\driverlib\\gpio.c"	0x04bf2(GPIOPinIntClear)
+0x04c38	"..\\driverlib\\gpio.c"	0x04c26(FUN_00004c14)
+0x04c74	"..\\driverlib\\gpio.c"	0x04c5e(GPIOPinIntStatus)
+0x04cac	"..\\driverlib\\gpio.c"	0x04c9a(GPIOPinRead)
+0x04cf0	"..\\driverlib\\gpio.c"	0x04cd2(GPIOPadConfig_q)
+0x04d34	"..\\driverlib\\gpio.c"	0x04d16(GPIODirModeSet_q)
+0x04d78	"..\\driverlib\\gpio.c"	0x04d5a(FUN_00004d48)
+0x04dbc	"..\\driverlib\\gpio.c"	0x04d9e(FUN_00004d8c)
+0x04df4	"..\\driverlib\\gpio.c"	0x04de4(GPIOPinWrite)
+0x04e6b	"@..\\driverlib\\i2c.c"	
+0x05147	" Power On\r\n"	
+0x05154	"SysCtlResetCauseReason = 0x%x\r\n"	0x050e6(boot_banner_and_hw_init)
+0x053d4	"..\\driverlib\\interrupt.c"	0x0534c(FUN_00005340)
+0x05837	" Switch to iPod_iPhone\r\n"	
+0x05857	" Switch to MP3\r\n"	
+0x05877	" Power Down\r\n"	
+0x05c9b	" WPS key enable\r\n"	
+0x05cb7	" WPS key enable1\r\n"	
+0x05cd3	" JB key enable\r\n"	
+0x05ce4	"JB key enable1\r\n"	0x05a6a(FUN_00005404)
+0x05d03	" _KEY_Default\r\n"	
+0x05d23	" Reset\r\n"	
+0x05d2c	"Reset1\r\n"	0x05c3c(FUN_00005404)
+0x05d38	"TELNET"	0x05c44(FUN_00005404)
+0x06177	" _LED_Newwork_Connected\r\n"	
+0x06194	"LED_State=%x\r\n"	0x05e9a(buttons_porte_scan)
+0x061a4	"Beep_switch_enable=%x\r\n"	0x05ea6(buttons_porte_scan)
+0x069b7	"@FixedLengthRegister[%d]==:Code1=0x%x,Code2=0x%x\r\n"	
+0x069ec	"WPS_JB_State=%d\r\n"	0x06692(bco_message_handler)
+0x06a0f	" VariableReg[%d]:%d=="	
+0x06a28	"VR[%d]=0x%x,"	0x06770(bco_message_handler)
+0x06a4b	" AirPlay_Get_Master_Vol=%x\r\n"	
+0x06a68	"AirPlay_Get_Volume_data=%x\r\n"	0x0683c(bco_message_handler)
+0x06a8f	" --------AirPlay is Playing---------\r\n"	
+0x06ab8	"***********AirPlay Stop**********\r\n"	0x068ea(bco_message_handler)
+0x06adc	"BCo SPI Crashed\r\n"	0x068f4(bco_message_handler)
+0x06af7	" Adjust AMP volume\r\n"	
+0x071f7	" Property_FULL=%d\r\n"	
+0x0720c	"EQ1=%x,%x\r\n"	0x06f56(FUN_00006dfc)
+0x07218	"EQ2=%x,%x\r\n"	0x06fc6(FUN_00006dfc)
+0x07224	"EQ3=%x,%x\r\n"	0x07042(FUN_00006dfc)
+0x07230	"EQ4=%x,%x\r\n"	0x070b2(FUN_00006dfc)
+0x0723c	"EQ5=%x,%x\r\n"	0x07122(FUN_00006dfc)
+0x0724b	" BCo Firmware Version=%s\r\n"	
+0x0776f	"@..\\driverlib\\ssi.c"	
+0x077bb	"@..\\driverlib\\ssi.c"	
+0x0781f	"@..\\driverlib\\ssi.c"	
+0x0785f	"@..\\driverlib\\ssi.c"	
+0x0789f	"@..\\driverlib\\ssi.c"	
+0x078e3	"@..\\driverlib\\ssi.c"	
+0x07beb	" Auto Switch to AirPlay\r\n"	
+0x07e1f	" DSC_value=%d\r\n"	
+0x07e30	"DBB_value=%d\r\n"	0x07c96(FUN_00007c34)
+0x07e40	"DSC_Bass_value=%d\r\n"	0x07cfc(FUN_00007c34)
+0x07e54	"DSC_Low_value=%d\r\n"	0x07d3c(FUN_00007c34)
+0x07e68	"DSC_Middle_value=%d\r\n"	0x07d7c(FUN_00007c34)
+0x07e80	"DSC_High_value=%d\r\n"	0x07dbc(FUN_00007c34)
+0x07e94	"DSC_Treble_value=%d\r\n"	0x07dfc(FUN_00007c34)
+0x082c0	"..\\driverlib\\sysctl.c"	0x08290(FUN_00008280)
+0x0831c	"..\\driverlib\\sysctl.c"	0x082ec(FUN_000082dc)
+0x08660	"..\\driverlib\\timer.c"	0x08594(FUN_00008584) 0x085bc(FUN_00008584) 0x0863e(FUN_00008584)
+0x086b8	"..\\driverlib\\timer.c"	0x08688(FUN_00008678) 0x086a2(FUN_00008678)
+0x0880c	"..\\driverlib\\timer.c"	0x08802(FUN_000087f0)
+0x08844	"..\\driverlib\\timer.c"	0x08836(FUN_00008824)
+0x088a4	"..\\driverlib\\timer.c"	0x08870(FUN_0000885c) 0x0888c(FUN_0000885c)
+0x08910	"..\\driverlib\\uart.c"	0x088fa(UARTCharPut)
+0x089f0	"..\\driverlib\\uart.c"	0x0893c(UARTConfigSetExpClk) 0x08948(UARTConfigSetExpClk) 0x089a4(UARTConfigSetExpClk)
+0x08a48	"..\\driverlib\\uart.c"	0x08a24(FUN_00008a14)
+0x08a88	"..\\driverlib\\uart.c"	0x08a6c(FUN_00008a5c)
+0x08afc	"..\\driverlib\\uart.c"	0x08aee(FUN_00008adc)
+0x08c3c	"MasterVolume=%d\r\n"	0x08bca(set_master_volume)
+0x08f4b	"@GetBCHost_NIRQPin High\r\n"	
+0x08f6b	" DMxxxxStatus (Reg 17) [2]=%x\r\n"	
+0x08f8c	"DMxxxxStatus (Reg 17) [3]=%x\r\n"	0x08cd4(FUN_00008c68)
+0x08fbf	" BCo_STATUS_NEEDS_REBOOT\r\n"	
+0x09120	"Assert error: Line:%d, File:%s\r"	0x09116(driverlib_assert_fail)
+0x093f3	" SetAirPlayVolume=%d\r\n"	
+0x095c3	" nocs Firmware Version is vM1.0 \r\n"	
+0x095e8	"Update Time is 2011-11-10\r\n"	0x09450(main)
+0x0960b	" BCO_start_up_finished=1\r\n"	
+0x09628	"Beep_switch_enable=0;\r\n"	0x09482(main)
+0x0965f	" ---------Going to ADHOC mode----------\r\n"	
+0x0969f	" Sys_SW_reset\r\n"	
+0x0d120	"/CommunicationSettings/Shell"	0x05c46(FUN_00005404) 0x02d9e(bco_configure_properties)
+0x0d141	"HStest1AP"	
+0x0d154	"0123456789ABCDEF@0X"	0x01afe(vprintf_core)
+0x0d168	"0123456789abcdef@0x"	
