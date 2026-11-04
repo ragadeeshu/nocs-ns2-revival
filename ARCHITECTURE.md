@@ -190,3 +190,32 @@ amp_init_tas5710: PB0 pulse, then I2C 0x36 writes
 ### Amplifier register writes (TAS5710 @ I2C 0x36)
 `05=40` enters shutdown, `05=20` leaves it; `07=ff` (master volume) to be checked against
 the datasheet. A second address, 0x34, receives `05=0x9c` on power-down; its identity is open.
+
+## Post-audit additions (2026-11-04)
+
+### Bootloader decision at reset
+```
+copy bootloader to RAM, VTOR -> RAM
+if app image invalid  OR  Setup button (PE3) held  -> UART0 serial boot loader, 115200, TI packet protocol
+elif settings[4] in {1,2}                            -> XMODEM-CRC update over SPI from the module
+else                                                 -> VTOR = 0x1400, jump to app
+```
+Recovery path for a bad patch, besides JTAG: hold Setup while applying power.
+
+### Buttons and remote
+| Pin | Input | Short | Long (>5 s) |
+|---|---|---|---|
+| PE3 | Setup | WPS (key 0x10) | 0x11 |
+| PE4 | Power | power toggle (0x0f) | — |
+| PD5 | Reset | reset (0x15) | factory default (0x16) |
+| PE3+PE4 | both >3 s | enable TELNET shell (0x18) | |
+| PE1 | IR receiver | decoded by `ir_code_to_key` | |
+
+### Additional pin roles
+PB0 amp reset · PB1 module reset (`bco_reset_pulse`) · PB2/PB3 bit-banged I2C ·
+PC6/PC7/PD7 status LEDs.
+
+### Amplifier
+Init (I2C 0x36): `00=6c 05=40 1b=00 03=a0 08=30 09=30 1a=05 1c=00 05=20 07=ff`. The
+final write leaves master volume muted. `amp_set_unmuted(1)` writes reg 7 = 0x30 on 0x36
+and 0 on 0x34; `amp_set_unmuted(0)` writes 0xff to both.

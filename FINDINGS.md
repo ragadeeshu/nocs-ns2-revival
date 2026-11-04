@@ -820,3 +820,32 @@ The crystal question is also settled by evidence already in hand: in the module-
 the DSP accepted its program and audio played, so the DSP and its clock work. The open
 question is narrower: **why does the DSP only answer its first status read when the
 module is alive?**
+
+## Audit pass: corrections to earlier conclusions (2026-11-04)
+
+Every function name was re-checked against its full decompiled body. Errors found and
+fixed, with the conclusions they affected:
+
+1. **A UART serial bootloader DOES exist** (2 Nov conclusion was wrong). The bootloader's
+   reset logic: if the app image at 0x1400 looks invalid **or the Setup button (PE3) is
+   held at power-on**, it starts TI's serial boot loader on UART0 at a fixed 115200 baud
+   (no `0x55 0x55` autobaud). Our probes never reached it: with a valid app it only runs
+   with Setup held, and our sync bytes are not part of its protocol.
+2. **The silent Setup-held boot on 3 Nov was this bootloader**, not a "truncated boot".
+3. **The amp is configured muted.** The amp-init table ends `07=ff` (master volume = mute).
+   Unmuting is a separate call, `amp_set_unmuted(1)` (was misnamed `led_or_mode_set`),
+   in BCO state 7. It writes reg 7 on **two** I2C addresses, 0x34 and 0x36. What sits at
+   0x34 is open (only one TAS5710, U201, is visible).
+4. **The source switch does not write DSP or module registers.** `bco_send_cmd(0x48, 0xDF, 0)`
+   sends a module command; the following call (was misnamed `bco_send_value`) only polls
+   module register 0xE3 until it reports the expected value. These are module operations.
+5. Smaller renames: IR-remote decoder (`ir_code_to_key`, PE1), `SysCtlLDOSet`,
+   `SysCtlResetCauseClear`, `systick_init_1ms`, `iap_rx_byte`/`iap_frame_dispatch`,
+   `dsp_write_cmd`, `boot_copy_to_ram`.
+
+### Confidence after the audit
+- **High** (verified against code): failure chain via PC5/`g_sys_ready`; DSP boot sequence;
+  amp init + separate unmute; pin roles below; bootloader decision tree; button map.
+- **Medium**: names of TI driverlib functions (matched by register offsets, not source);
+  identity of the second I2C device at 0x34.
+- **Group labels only**: ~25 C-runtime helpers (`rt_internal_*`).

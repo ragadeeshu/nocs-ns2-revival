@@ -1,6 +1,6 @@
-// ===== boot_jump_to_app @ 0x00044  size=46  callers=[boot_Reset_Handler,boot_SVCall_Handler]
+// ===== boot_copy_to_ram @ 0x00044  size=46  callers=[boot_Reset_Handler,boot_SVCall_Handler]
 
-void boot_jump_to_app(void)
+void boot_copy_to_ram(void)
 
 {
   undefined *puVar1;
@@ -39,16 +39,16 @@ void boot_Reset_Handler(void)
 {
   int iVar1;
   
-  boot_jump_to_app();
-  iVar1 = boot_ram_trampoline_0cc();
+  boot_copy_to_ram();
+  iVar1 = boot_call_should_enter_uart();
   if (iVar1 != 0) {
-    boot_ram_trampoline_0d6();
+    boot_call_uart_init();
                     /* WARNING: Bad instruction - Truncating control flow here */
     halt_baddata();
   }
-  iVar1 = boot_ram_trampoline_0ea();
+  iVar1 = boot_call_update_flag_set();
   if (iVar1 != 0) {
-    boot_ram_trampoline_0f4();
+    boot_call_spi_init();
                     /* WARNING: Bad instruction - Truncating control flow here */
     halt_baddata();
   }
@@ -68,7 +68,7 @@ void boot_Reset_Handler(void)
 void boot_SVCall_Handler(void)
 
 {
-  boot_jump_to_app();
+  boot_copy_to_ram();
                     /* WARNING: Bad instruction - Truncating control flow here */
   halt_baddata();
 }
@@ -87,9 +87,9 @@ void boot_GPIOA_Handler(void)
 
 
 
-// ===== boot_helper_00ba @ 0x000ba  size=6  callers=[boot_helper_0f7c]
+// ===== boot_delay_loop @ 0x000ba  size=6  callers=[boot_delay]
 
-void boot_helper_00ba(int param_1)
+void boot_delay_loop(int param_1)
 
 {
   do {
@@ -100,9 +100,9 @@ void boot_helper_00ba(int param_1)
 
 
 
-// ===== boot_ram_trampoline_0cc @ 0x000cc  size=10  callers=[boot_Reset_Handler]
+// ===== boot_call_should_enter_uart @ 0x000cc  size=10  callers=[boot_Reset_Handler]
 
-void boot_ram_trampoline_0cc(void)
+void boot_call_should_enter_uart(void)
 
 {
   (*(code *)&LAB_20000600)();
@@ -111,9 +111,9 @@ void boot_ram_trampoline_0cc(void)
 
 
 
-// ===== boot_ram_trampoline_0d6 @ 0x000d6  size=10  callers=[boot_Reset_Handler]
+// ===== boot_call_uart_init @ 0x000d6  size=10  callers=[boot_Reset_Handler]
 
-void boot_ram_trampoline_0d6(void)
+void boot_call_uart_init(void)
 
 {
   (*(code *)&LAB_20000718)();
@@ -122,9 +122,9 @@ void boot_ram_trampoline_0d6(void)
 
 
 
-// ===== boot_ram_trampoline_0ea @ 0x000ea  size=10  callers=[boot_Reset_Handler]
+// ===== boot_call_update_flag_set @ 0x000ea  size=10  callers=[boot_Reset_Handler]
 
-void boot_ram_trampoline_0ea(void)
+void boot_call_update_flag_set(void)
 
 {
   (*(code *)&LAB_20000652)();
@@ -133,9 +133,9 @@ void boot_ram_trampoline_0ea(void)
 
 
 
-// ===== boot_ram_trampoline_0f4 @ 0x000f4  size=10  callers=[boot_Reset_Handler]
+// ===== boot_call_spi_init @ 0x000f4  size=10  callers=[boot_Reset_Handler]
 
-void boot_ram_trampoline_0f4(void)
+void boot_call_spi_init(void)
 
 {
   (*(code *)&LAB_2000018a)();
@@ -144,9 +144,9 @@ void boot_ram_trampoline_0f4(void)
 
 
 
-// ===== boot_helper_011e @ 0x0011e  size=108  callers=[]
+// ===== boot_led_toggle @ 0x0011e  size=108  callers=[]
 
-void boot_helper_011e(char *param_1)
+void boot_led_toggle(char *param_1)
 
 {
   undefined *puVar1;
@@ -155,19 +155,19 @@ void boot_helper_011e(char *param_1)
   puVar1 = PTR_GPIO_PORTC_0000050c;
   if (*param_1 != '\0') {
     *param_1 = '\0';
-    boot_helper_0b56(puVar1,0x80,0);
-    boot_helper_0b56(puVar1,0x40,0);
+    boot_GPIOPinWrite(puVar1,0x80,0);
+    boot_GPIOPinWrite(puVar1,0x40,0);
     return;
   }
   *param_1 = '\x01';
   if ((byte)param_1[1] < 2) {
-    boot_helper_0b56(puVar1,0x80);
-    boot_helper_0b56(puVar1,0x40,0);
+    boot_GPIOPinWrite(puVar1,0x80);
+    boot_GPIOPinWrite(puVar1,0x40,0);
     return;
   }
   if (param_1[1] == 2) {
-    boot_helper_0b56(puVar1,0x80);
-    boot_helper_0b56(puVar1,0x40);
+    boot_GPIOPinWrite(puVar1,0x80);
+    boot_GPIOPinWrite(puVar1,0x40);
     return;
   }
   return;
@@ -175,9 +175,9 @@ void boot_helper_011e(char *param_1)
 
 
 
-// ===== boot_spi_update_main @ 0x0018a  size=380  callers=[]
+// ===== boot_spi_init @ 0x0018a  size=380  callers=[]
 
-void boot_spi_update_main(void)
+void boot_spi_init(void)
 
 {
   undefined *puVar1;
@@ -186,7 +186,7 @@ void boot_spi_update_main(void)
   puVar1 = PTR_DAT_00000510;
   *(uint *)(PTR_DAT_00000510 + 4) = *(uint *)(PTR_DAT_00000510 + 4) | 0x1f;
   *(uint *)puVar1 = *(uint *)puVar1 | 0x10;
-  boot_helper_0f7c(5);
+  boot_delay(5);
   puVar1 = PTR_GPIO_PORTC_0000050c;
   *(uint *)(PTR_GPIO_PORTC_0000050c + 0x400) = *(uint *)(PTR_GPIO_PORTC_0000050c + 0x400) | 0x10;
   *(uint *)(puVar1 + 0x51c) = *(uint *)(puVar1 + 0x51c) | 0x10;
@@ -210,10 +210,10 @@ void boot_spi_update_main(void)
   *(uint *)(puVar1 + 0x51c) = *(uint *)(puVar1 + 0x51c) | 0x80;
   *(uint *)(puVar1 + 0x500) = *(uint *)(puVar1 + 0x500) | 0x80;
   *(uint *)(puVar1 + 0x528) = *(uint *)(puVar1 + 0x528) & 0xffffff7f;
-  boot_helper_0b56(puVar1,0x10);
-  boot_helper_0b56(puVar2,2);
-  boot_helper_0b56(puVar1,0x80);
-  boot_helper_0b56(puVar1,0x40,0);
+  boot_GPIOPinWrite(puVar1,0x10);
+  boot_GPIOPinWrite(puVar2,2);
+  boot_GPIOPinWrite(puVar1,0x80);
+  boot_GPIOPinWrite(puVar1,0x40,0);
   puVar1 = PTR_DAT_00000518;
   *(uint *)(PTR_DAT_00000518 + -0x8c) = *(uint *)(PTR_DAT_00000518 + -0x8c) | 0x34;
   *(uint *)(puVar1 + 0x70) = *(uint *)(puVar1 + 0x70) | 0x34;
@@ -229,9 +229,9 @@ void boot_spi_update_main(void)
 
 
 
-// ===== boot_helper_0306 @ 0x00306  size=52  callers=[]
+// ===== boot_crc16_ccitt @ 0x00306  size=52  callers=[]
 
-uint boot_helper_0306(byte *param_1,int param_2)
+uint boot_crc16_ccitt(byte *param_1,int param_2)
 
 {
   byte *pbVar1;
@@ -262,9 +262,9 @@ uint boot_helper_0306(byte *param_1,int param_2)
 
 
 
-// ===== boot_flash_op_a @ 0x0033a  size=252  callers=[boot_xmodem_update_loop]
+// ===== boot_xmodem_write_block @ 0x0033a  size=252  callers=[boot_xmodem_update_loop]
 
-void boot_flash_op_a(void)
+void boot_xmodem_write_block(void)
 
 {
   undefined *puVar1;
@@ -391,12 +391,12 @@ void boot_xmodem_update_loop(void)
   *(undefined4 *)(puVar2 + 0x14) = 0x3e;
   iVar6 = boot_settings_read(4);
   if (iVar6 == 1) {
-    boot_flash_op_c(4,0);
+    boot_settings_write(4,0);
   }
   *(undefined4 *)(puVar2 + 8) = 0;
   DAT_e000e014 = 0x1ccb;
   SYSTICK = 7;
-  boot_helper_0f7c(DAT_00000530);
+  boot_delay(DAT_00000530);
   puVar3 = PTR_GPIO_PORTC_0000050c;
   do {
     iVar6 = boot_GPIOPinRead(puVar3,0x20);
@@ -417,7 +417,7 @@ void boot_xmodem_update_loop(void)
         if (bVar8 && cVar1 == '#') {
           iVar6 = boot_settings_read(4);
           if (iVar6 != 2) {
-            boot_flash_op_c(4,2);
+            boot_settings_write(4,2);
           }
           uVar7 = *(uint *)(PTR_SYSCTL_00000538 + 8);
           *(undefined4 *)(puVar2 + 0x1c) = 0;
@@ -434,7 +434,7 @@ void boot_xmodem_update_loop(void)
 LAB_000004f0:
         if (puVar4[1] == ',') {
           puVar2[3] = 0x15;
-          boot_flash_op_a();
+          boot_xmodem_write_block();
           boot_bco_send(0x2d,PTR_DAT_0000053c,1);
         }
       }
@@ -445,12 +445,12 @@ LAB_000004f0:
     if (200 < (uint)(*(int *)(puVar2 + 8) - *(int *)(puVar2 + 0xc))) {
       *(undefined4 *)(puVar2 + 0xc) = *(undefined4 *)(puVar2 + 8);
       iVar6 = boot_GPIOPinRead(puVar3,0x20);
-      if ((iVar6 == 0) && (boot_helper_0d5c(0x11,PTR_DAT_00000594), puVar4[2] == '%')) {
+      if ((iVar6 == 0) && (boot_bco_read_reg(0x11,PTR_DAT_00000594), puVar4[2] == '%')) {
         iVar6 = boot_settings_read(4);
         if (iVar6 == 2) {
-          boot_flash_op_c(4,0);
+          boot_settings_write(4,0);
         }
-        boot_helper_0f7c(DAT_00000598);
+        boot_delay(DAT_00000598);
         DAT_e000ed0c = DAT_0000059c;
         do {
                     /* WARNING: Do nothing block with infinite loop */
@@ -462,9 +462,82 @@ LAB_000004f0:
 
 
 
-// ===== boot_helper_06ca @ 0x006ca  size=44  callers=[boot_flash_op_b]
+// ===== boot_setup_button_held @ 0x005a2  size=94  callers=[]
 
-undefined4 boot_helper_06ca(undefined **param_1,int param_2)
+undefined4 boot_setup_button_held(void)
+
+{
+  undefined *puVar1;
+  
+  *(uint *)PTR_DAT_00000668 = *(uint *)PTR_DAT_00000668 | 0x10;
+  boot_delay(3);
+  puVar1 = PTR_GPIO_PORTE_0000066c;
+  *(uint *)(PTR_GPIO_PORTE_0000066c + 0x51c) = *(uint *)(PTR_GPIO_PORTE_0000066c + 0x51c) | 8;
+  *(uint *)(puVar1 + 0x500) = *(uint *)(puVar1 + 0x500) | 8;
+  *(uint *)(puVar1 + 0x510) = *(uint *)(puVar1 + 0x510) | 8;
+  *(uint *)(puVar1 + 0x528) = *(uint *)(puVar1 + 0x528) & 0xfffffff7;
+  boot_delay(1000);
+  if (*(int *)(puVar1 + 0x20) == 0) {
+    *(undefined4 *)PTR_DAT_00000670 = 1;
+    return 1;
+  }
+  return 0;
+}
+
+
+
+// ===== boot_should_enter_uart @ 0x00600  size=82  callers=[]
+
+undefined4 boot_should_enter_uart(void)
+
+{
+  undefined *puVar1;
+  
+  puVar1 = PTR_SYSCTL_00000674;
+  *(undefined4 *)PTR_DAT_00000670 = 0;
+  *(uint *)(puVar1 + 0x60) = *(uint *)(puVar1 + 0x60) & 0xfffffffe;
+  boot_delay(0x80000);
+  *(uint *)(puVar1 + 0x60) = *(uint *)(puVar1 + 0x60) & 0xffffffcf;
+  *(undefined4 *)(puVar1 + 0x140) = 7;
+  if ((((app_vector_table == (undefined *)0xffffffff) ||
+       ((int)puVar1 >> 0x15 != (uint)app_vector_table >> 0x14)) ||
+      (PTR_app_Reset_Handler_1_00001404 == (undefined *)0xffffffff)) ||
+     (((uint)PTR_app_Reset_Handler_1_00001404 & 0xfff00001) != 1)) {
+    return 1;
+  }
+  *(uint *)PTR_DAT_00000668 = *(uint *)PTR_DAT_00000668 | 0x10;
+  boot_delay(3);
+  puVar1 = PTR_GPIO_PORTE_0000066c;
+  *(uint *)(PTR_GPIO_PORTE_0000066c + 0x51c) = *(uint *)(PTR_GPIO_PORTE_0000066c + 0x51c) | 8;
+  *(uint *)(puVar1 + 0x500) = *(uint *)(puVar1 + 0x500) | 8;
+  *(uint *)(puVar1 + 0x510) = *(uint *)(puVar1 + 0x510) | 8;
+  *(uint *)(puVar1 + 0x528) = *(uint *)(puVar1 + 0x528) & 0xfffffff7;
+  boot_delay(1000);
+  if (*(int *)(puVar1 + 0x20) == 0) {
+    *(undefined4 *)PTR_DAT_00000670 = 1;
+    return 1;
+  }
+  return 0;
+}
+
+
+
+// ===== boot_update_flag_set @ 0x00652  size=20  callers=[]
+
+bool boot_update_flag_set(void)
+
+{
+  int iVar1;
+  
+  iVar1 = boot_settings_read(4);
+  return iVar1 == 1 || iVar1 == 2;
+}
+
+
+
+// ===== boot_flash_range_valid @ 0x006ca  size=44  callers=[boot_uart_serial_loader]
+
+undefined4 boot_flash_range_valid(undefined **param_1,int param_2)
 
 {
   uint uVar1;
@@ -485,9 +558,34 @@ undefined4 boot_helper_06ca(undefined **param_1,int param_2)
 
 
 
-// ===== boot_flash_op_b @ 0x0075e  size=488  callers=[]
+// ===== boot_uart_init @ 0x00718  size=70  callers=[]
 
-void boot_flash_op_b(void)
+void boot_uart_init(void)
+
+{
+  undefined *puVar1;
+  undefined *puVar2;
+  
+  puVar1 = PTR_DAT_0000094c;
+  *(uint *)(PTR_DAT_0000094c + 4) = *(uint *)(PTR_DAT_0000094c + 4) | 1;
+  *(uint *)puVar1 = *(uint *)puVar1 | 1;
+  puVar2 = PTR_DAT_00000950;
+  *(uint *)PTR_DAT_00000950 = *(uint *)PTR_DAT_00000950 | 3;
+  *(uint *)(puVar2 + 0xfc) = *(uint *)(puVar2 + 0xfc) | 3;
+  puVar2 = PTR_UART0_00000954;
+  *(undefined4 *)(PTR_UART0_00000954 + 0x24) = 4;
+  *(undefined4 *)(puVar2 + 0x28) = 0;
+  *(undefined4 *)(puVar2 + 0x2c) = 0x70;
+  *(undefined4 *)(puVar2 + 0x30) = 0x301;
+  *(uint *)(puVar1 + 4) = *(uint *)(puVar1 + 4) | 0x16;
+  return;
+}
+
+
+
+// ===== boot_uart_serial_loader @ 0x0075e  size=488  callers=[]
+
+void boot_uart_serial_loader(void)
 
 {
   undefined *puVar1;
@@ -513,12 +611,12 @@ void boot_flash_op_b(void)
 LAB_00000780:
   do {
     local_28 = 0x4d;
-    iVar8 = boot_helper_09a0(*(undefined4 *)(puVar1 + 0xc),&local_28);
+    iVar8 = boot_uart_recv_packet(*(undefined4 *)(puVar1 + 0xc),&local_28);
   } while (iVar8 != 0);
   switch(**(undefined1 **)(puVar1 + 0xc)) {
   case 0x20:
     *puVar1 = 0x40;
-    boot_helper_0990();
+    boot_uart_send_ack();
     goto LAB_00000780;
   case 0x21:
     *puVar1 = 0x40;
@@ -532,8 +630,8 @@ LAB_00000780:
       uVar12 = uVar12 << 0x18 | (uVar12 >> 8 & 0xff) << 0x10 | (uVar12 >> 0x10 & 0xff) << 8 |
                uVar12 >> 0x18;
       *(uint *)(puVar1 + 4) = uVar12;
-      iVar8 = boot_helper_06ca(uVar11,uVar12,((*(uint *)(puVar5 + 8) & 0xffff) + 1) * 0x800 + -0x400
-                              );
+      iVar8 = boot_flash_range_valid
+                        (uVar11,uVar12,((*(uint *)(puVar5 + 8) & 0xffff) + 1) * 0x800 + -0x400);
       if (iVar8 == 0) {
         *puVar1 = 0x43;
       }
@@ -562,7 +660,7 @@ LAB_00000780:
     *(undefined4 *)(puVar1 + 4) = 0;
     break;
   case 0x22:
-    boot_helper_0990();
+    boot_uart_send_ack();
     puVar5 = PTR_SYSCTL_0000096c;
     if (local_28 != 5) {
       uVar7 = 0x42;
@@ -639,43 +737,43 @@ LAB_00000780:
     }
     break;
   case 0x25:
-    boot_helper_0990();
+    boot_uart_send_ack();
     boot_uart_putc();
     *(undefined4 *)PTR_DAT_00000978 = DAT_00000974;
     do {
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   default:
-    boot_helper_0990();
+    boot_uart_send_ack();
     uVar7 = 0x41;
 LAB_00000836:
     *puVar1 = uVar7;
     goto LAB_00000780;
   }
-  boot_helper_0990();
+  boot_uart_send_ack();
   goto LAB_00000780;
 switchD_0000079c_caseD_23:
-  boot_helper_0990();
-  boot_helper_0a26(PTR_DAT_0000095c,1);
+  boot_uart_send_ack();
+  boot_uart_send_packet(PTR_DAT_0000095c,1);
   goto LAB_00000780;
 }
 
 
 
-// ===== boot_helper_0990 @ 0x00990  size=8  callers=[boot_flash_op_b]
+// ===== boot_uart_send_ack @ 0x00990  size=8  callers=[boot_uart_serial_loader]
 
-void boot_helper_0990(void)
+void boot_uart_send_ack(void)
 
 {
-  boot_uart_a(PTR_DAT_00000a80,2);
+  boot_uart_send(PTR_DAT_00000a80,2);
   return;
 }
 
 
 
-// ===== boot_helper_09a0 @ 0x009a0  size=134  callers=[boot_flash_op_b]
+// ===== boot_uart_recv_packet @ 0x009a0  size=134  callers=[boot_uart_serial_loader]
 
-undefined4 boot_helper_09a0(char *param_1,uint *param_2)
+undefined4 boot_uart_recv_packet(char *param_1,uint *param_2)
 
 {
   byte bVar1;
@@ -685,18 +783,18 @@ undefined4 boot_helper_09a0(char *param_1,uint *param_2)
   
   local_10 = 0;
   do {
-    boot_uart_b(&local_10,1);
+    boot_uart_recv(&local_10,1);
   } while (local_10 == 0);
   local_10 = local_10 - 2;
-  boot_uart_b(&local_14,1);
+  boot_uart_recv(&local_14,1);
   if (*param_2 < local_10) {
     while (local_10 != 0) {
       local_10 = local_10 - 1;
-      boot_uart_b(param_1,1);
+      boot_uart_recv(param_1,1);
     }
     return 0xffffffff;
   }
-  boot_uart_b(param_1);
+  boot_uart_recv(param_1);
   bVar1 = 0;
   for (uVar2 = local_10; uVar2 != 0; uVar2 = uVar2 - 1) {
     bVar1 = bVar1 + *param_1;
@@ -706,15 +804,15 @@ undefined4 boot_helper_09a0(char *param_1,uint *param_2)
     *param_2 = local_10;
     return 0;
   }
-  boot_uart_a(PTR_DAT_00000a84,2);
+  boot_uart_send(PTR_DAT_00000a84,2);
   return 0xffffffff;
 }
 
 
 
-// ===== boot_helper_0a26 @ 0x00a26  size=90  callers=[boot_flash_op_b]
+// ===== boot_uart_send_packet @ 0x00a26  size=90  callers=[boot_uart_serial_loader]
 
-undefined4 boot_helper_0a26(char *param_1,int param_2)
+undefined4 boot_uart_send_packet(char *param_1,int param_2)
 
 {
   char *pcVar1;
@@ -734,12 +832,12 @@ undefined4 boot_helper_0a26(char *param_1,int param_2)
   local_14 = (uint)bVar3;
   local_c = param_2 + 2;
   pcStack_10 = param_1;
-  boot_uart_a(&local_c,1);
-  boot_uart_a(&local_14,1);
-  boot_uart_a(param_1,local_c + -2);
+  boot_uart_send(&local_c,1);
+  boot_uart_send(&local_14,1);
+  boot_uart_send(param_1,local_c + -2);
   local_14 = 0;
   do {
-    boot_uart_b(&local_14,1);
+    boot_uart_recv(&local_14,1);
   } while (local_14 == 0);
   uVar2 = 0;
   if (local_14 != 0xcc) {
@@ -750,7 +848,7 @@ undefined4 boot_helper_0a26(char *param_1,int param_2)
 
 
 
-// ===== boot_uart_putc @ 0x00a88  size=20  callers=[boot_flash_op_b]
+// ===== boot_uart_putc @ 0x00a88  size=20  callers=[boot_uart_serial_loader]
 
 void boot_uart_putc(void)
 
@@ -764,9 +862,9 @@ void boot_uart_putc(void)
 
 
 
-// ===== boot_uart_a @ 0x00a9c  size=42  callers=[boot_helper_0990,boot_helper_09a0,boot_helper_0a26]
+// ===== boot_uart_send @ 0x00a9c  size=42  callers=[boot_uart_recv_packet,boot_uart_send_ack,boot_uart_send_packet]
 
-void boot_uart_a(byte *param_1,int param_2)
+void boot_uart_send(byte *param_1,int param_2)
 
 {
   undefined *puVar1;
@@ -788,9 +886,9 @@ void boot_uart_a(byte *param_1,int param_2)
 
 
 
-// ===== boot_uart_b @ 0x00ac6  size=38  callers=[boot_helper_09a0,boot_helper_0a26]
+// ===== boot_uart_recv @ 0x00ac6  size=38  callers=[boot_uart_recv_packet,boot_uart_send_packet]
 
-void boot_uart_b(undefined1 *param_1,int param_2)
+void boot_uart_recv(undefined1 *param_1,int param_2)
 
 {
   undefined *puVar1;
@@ -814,7 +912,7 @@ void boot_uart_b(undefined1 *param_1,int param_2)
 
 
 
-// ===== boot_settings_read @ 0x00af0  size=12  callers=[boot_xmodem_update_loop]
+// ===== boot_settings_read @ 0x00af0  size=12  callers=[boot_update_flag_set,boot_xmodem_update_loop]
 
 undefined1 boot_settings_read(uint param_1)
 
@@ -824,9 +922,9 @@ undefined1 boot_settings_read(uint param_1)
 
 
 
-// ===== boot_flash_op_c @ 0x00afc  size=72  callers=[boot_xmodem_update_loop]
+// ===== boot_settings_write @ 0x00afc  size=72  callers=[boot_xmodem_update_loop]
 
-void boot_flash_op_c(uint param_1,undefined1 param_2)
+void boot_settings_write(uint param_1,undefined1 param_2)
 
 {
   undefined *puVar1;
@@ -866,9 +964,9 @@ undefined4 boot_GPIOPinRead(int param_1,int param_2)
 
 
 
-// ===== boot_helper_0b56 @ 0x00b56  size=6  callers=[boot_bco_recv_packet,boot_bco_send,boot_helper_011e,boot_helper_0c3c,boot_helper_0d5c,boot_helper_0e34,boot_helper_0ee4,boot_spi_update_main]
+// ===== boot_GPIOPinWrite @ 0x00b56  size=6  callers=[boot_bco_read_block,boot_bco_read_reg,boot_bco_recv_packet,boot_bco_send,boot_bco_send_cmd,boot_bco_set_fw_source,boot_led_toggle,boot_spi_init]
 
-void boot_helper_0b56(int param_1,int param_2,undefined4 param_3)
+void boot_GPIOPinWrite(int param_1,int param_2,undefined4 param_3)
 
 {
   *(undefined4 *)(param_1 + param_2 * 4) = param_3;
@@ -877,7 +975,7 @@ void boot_helper_0b56(int param_1,int param_2,undefined4 param_3)
 
 
 
-// ===== boot_ssi_xfer @ 0x00b5c  size=50  callers=[boot_bco_recv_packet,boot_helper_0b8e,boot_helper_0bba,boot_helper_0e34]
+// ===== boot_ssi_xfer @ 0x00b5c  size=50  callers=[boot_bco_read_block,boot_bco_recv_escaped,boot_bco_recv_packet,boot_bco_send_escaped]
 
 uint boot_ssi_xfer(uint param_1)
 
@@ -907,9 +1005,9 @@ uint boot_ssi_xfer(uint param_1)
 
 
 
-// ===== boot_helper_0b8e @ 0x00b8e  size=44  callers=[boot_bco_recv_packet,boot_bco_send,boot_helper_0c3c,boot_helper_0d5c,boot_helper_0e34,boot_helper_0ee4]
+// ===== boot_bco_send_escaped @ 0x00b8e  size=44  callers=[boot_bco_read_block,boot_bco_read_reg,boot_bco_recv_packet,boot_bco_send,boot_bco_send_cmd,boot_bco_set_fw_source]
 
-uint boot_helper_0b8e(uint param_1)
+uint boot_bco_send_escaped(uint param_1)
 
 {
   undefined *puVar1;
@@ -947,9 +1045,9 @@ uint boot_helper_0b8e(uint param_1)
 
 
 
-// ===== boot_helper_0bba @ 0x00bba  size=32  callers=[boot_bco_recv_packet,boot_helper_0d5c,boot_helper_0e34]
+// ===== boot_bco_recv_escaped @ 0x00bba  size=32  callers=[boot_bco_read_block,boot_bco_read_reg,boot_bco_recv_packet]
 
-int boot_helper_0bba(void)
+int boot_bco_recv_escaped(void)
 
 {
   int iVar1;
@@ -965,9 +1063,9 @@ int boot_helper_0bba(void)
 
 
 
-// ===== boot_helper_0bda @ 0x00bda  size=98  callers=[boot_bco_recv_packet,boot_helper_0d5c,boot_helper_0e34]
+// ===== boot_bco_wait_response @ 0x00bda  size=98  callers=[boot_bco_read_block,boot_bco_read_reg,boot_bco_recv_packet]
 
-undefined4 boot_helper_0bda(undefined1 *param_1)
+undefined4 boot_bco_wait_response(undefined1 *param_1)
 
 {
   undefined *puVar1;
@@ -999,7 +1097,7 @@ LAB_00000c16:
       *param_1 = (char)uVar4;
       return 1;
     }
-    boot_helper_0f7c(&DAT_00001388);
+    boot_delay(&DAT_00001388);
     uVar3 = uVar3 + 1;
     if (1999 < uVar3) {
       return 0;
@@ -1009,23 +1107,23 @@ LAB_00000c16:
 
 
 
-// ===== boot_helper_0c3c @ 0x00c3c  size=84  callers=[]
+// ===== boot_bco_send_cmd @ 0x00c3c  size=84  callers=[]
 
-void boot_helper_0c3c(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+void boot_bco_send_cmd(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
   undefined *puVar1;
   
-  boot_helper_0f7c(&DAT_00001388);
+  boot_delay(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b8e(0);
-  boot_helper_0b8e(param_1);
-  boot_helper_0b8e(param_2);
-  boot_helper_0b8e(param_3);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b56(puVar1,0x10);
+  boot_GPIOPinWrite(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_delay(&DAT_00001388);
+  boot_bco_send_escaped(0);
+  boot_bco_send_escaped(param_1);
+  boot_bco_send_escaped(param_2);
+  boot_bco_send_escaped(param_3);
+  boot_delay(&DAT_00001388);
+  boot_GPIOPinWrite(puVar1,0x10);
   return;
 }
 
@@ -1046,30 +1144,30 @@ void boot_bco_recv_packet(char *param_1)
   uint extraout_r12_00;
   uint uVar7;
   
-  boot_helper_0f7c(&DAT_00001388);
+  boot_delay(&DAT_00001388);
   puVar2 = PTR_GPIO_PORTC_00000f5c;
-  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b8e(1);
-  boot_helper_0b8e(0);
-  boot_helper_0b8e(0);
-  boot_helper_0b8e(0);
-  iVar4 = boot_helper_0bda(param_1);
+  boot_GPIOPinWrite(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_delay(&DAT_00001388);
+  boot_bco_send_escaped(1);
+  boot_bco_send_escaped(0);
+  boot_bco_send_escaped(0);
+  boot_bco_send_escaped(0);
+  iVar4 = boot_bco_wait_response(param_1);
   if (iVar4 != 0) {
     if (*param_1 == '\x01') {
-      cVar3 = boot_helper_0bba();
+      cVar3 = boot_bco_recv_escaped();
       param_1[1] = cVar3;
-      cVar3 = boot_helper_0bba();
+      cVar3 = boot_bco_recv_escaped();
       param_1[2] = cVar3;
-      cVar3 = boot_helper_0bba();
+      cVar3 = boot_bco_recv_escaped();
       param_1[3] = cVar3;
     }
     else if (*param_1 == '\x03') {
-      cVar3 = boot_helper_0bba();
+      cVar3 = boot_bco_recv_escaped();
       param_1[1] = cVar3;
-      cVar3 = boot_helper_0bba();
+      cVar3 = boot_bco_recv_escaped();
       param_1[2] = cVar3;
-      cVar3 = boot_helper_0bba();
+      cVar3 = boot_bco_recv_escaped();
       param_1[3] = cVar3;
       uVar1 = *(ushort *)(param_1 + 2);
       if (uVar1 != 0) {
@@ -1092,41 +1190,41 @@ void boot_bco_recv_packet(char *param_1)
       }
     }
   }
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b56(puVar2,0x10);
+  boot_delay(&DAT_00001388);
+  boot_GPIOPinWrite(puVar2,0x10);
   return;
 }
 
 
 
-// ===== boot_helper_0d5c @ 0x00d5c  size=112  callers=[boot_xmodem_update_loop]
+// ===== boot_bco_read_reg @ 0x00d5c  size=112  callers=[boot_xmodem_update_loop]
 
-void boot_helper_0d5c(undefined4 param_1,char *param_2)
+void boot_bco_read_reg(undefined4 param_1,char *param_2)
 
 {
   undefined *puVar1;
   char cVar2;
   int iVar3;
   
-  boot_helper_0f7c(&DAT_00001388);
+  boot_delay(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b8e(1);
-  boot_helper_0b8e(param_1);
-  boot_helper_0b8e(0);
-  boot_helper_0b8e(0);
-  iVar3 = boot_helper_0bda(param_2);
+  boot_GPIOPinWrite(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_delay(&DAT_00001388);
+  boot_bco_send_escaped(1);
+  boot_bco_send_escaped(param_1);
+  boot_bco_send_escaped(0);
+  boot_bco_send_escaped(0);
+  iVar3 = boot_bco_wait_response(param_2);
   if ((iVar3 != 0) && (*param_2 == '\x01')) {
-    cVar2 = boot_helper_0bba();
+    cVar2 = boot_bco_recv_escaped();
     param_2[1] = cVar2;
-    cVar2 = boot_helper_0bba();
+    cVar2 = boot_bco_recv_escaped();
     param_2[2] = cVar2;
-    cVar2 = boot_helper_0bba();
+    cVar2 = boot_bco_recv_escaped();
     param_2[3] = cVar2;
   }
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b56(puVar1,0x10);
+  boot_delay(&DAT_00001388);
+  boot_GPIOPinWrite(puVar1,0x10);
   return;
 }
 
@@ -1141,31 +1239,31 @@ void boot_bco_send(undefined4 param_1,undefined1 *param_2,uint param_3)
   uint uVar2;
   
   uVar2 = 0;
-  boot_helper_0f7c(&DAT_00001388);
+  boot_delay(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b8e(2);
-  boot_helper_0b8e(param_1);
-  boot_helper_0b8e(param_3 & 0xff);
-  boot_helper_0b8e(param_3 >> 8);
+  boot_GPIOPinWrite(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_delay(&DAT_00001388);
+  boot_bco_send_escaped(2);
+  boot_bco_send_escaped(param_1);
+  boot_bco_send_escaped(param_3 & 0xff);
+  boot_bco_send_escaped(param_3 >> 8);
   if (param_3 != 0) {
     do {
-      boot_helper_0b8e(*param_2);
+      boot_bco_send_escaped(*param_2);
       param_2 = param_2 + 1;
       uVar2 = uVar2 + 1;
     } while (uVar2 < param_3);
   }
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b56(puVar1,0x10);
+  boot_delay(&DAT_00001388);
+  boot_GPIOPinWrite(puVar1,0x10);
   return;
 }
 
 
 
-// ===== boot_helper_0e34 @ 0x00e34  size=176  callers=[]
+// ===== boot_bco_read_block @ 0x00e34  size=176  callers=[]
 
-void boot_helper_0e34(undefined4 param_1,int param_2)
+void boot_bco_read_block(undefined4 param_1,int param_2)
 
 {
   ushort uVar1;
@@ -1177,21 +1275,21 @@ void boot_helper_0e34(undefined4 param_1,int param_2)
   uint extraout_r12_00;
   uint uVar6;
   
-  boot_helper_0f7c(&DAT_00001388);
+  boot_delay(&DAT_00001388);
   puVar2 = PTR_GPIO_PORTC_00000f5c;
-  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b8e(3);
-  boot_helper_0b8e(param_1);
-  boot_helper_0b8e(0);
-  boot_helper_0b8e(0);
-  iVar4 = boot_helper_0bda(param_2);
+  boot_GPIOPinWrite(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_delay(&DAT_00001388);
+  boot_bco_send_escaped(3);
+  boot_bco_send_escaped(param_1);
+  boot_bco_send_escaped(0);
+  boot_bco_send_escaped(0);
+  iVar4 = boot_bco_wait_response(param_2);
   if (iVar4 != 0) {
-    uVar3 = boot_helper_0bba();
+    uVar3 = boot_bco_recv_escaped();
     *(undefined1 *)(param_2 + 1) = uVar3;
-    uVar3 = boot_helper_0bba();
+    uVar3 = boot_bco_recv_escaped();
     *(undefined1 *)(param_2 + 2) = uVar3;
-    uVar3 = boot_helper_0bba();
+    uVar3 = boot_bco_recv_escaped();
     *(undefined1 *)(param_2 + 3) = uVar3;
     uVar1 = *(ushort *)(param_2 + 2);
     if (uVar1 != 0) {
@@ -1211,18 +1309,18 @@ void boot_helper_0e34(undefined4 param_1,int param_2)
       } while ((uVar6 + 1 & 0xffff) < (uint)uVar1);
     }
   }
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b56(puVar2,0x10);
+  boot_delay(&DAT_00001388);
+  boot_GPIOPinWrite(puVar2,0x10);
   return;
 }
 
 
 
-// ===== boot_helper_0ee4 @ 0x00ee4  size=116  callers=[]
+// ===== boot_bco_set_fw_source @ 0x00ee4  size=116  callers=[]
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void boot_helper_0ee4(void)
+void boot_bco_set_fw_source(void)
 
 {
   undefined *puVar1;
@@ -1245,33 +1343,33 @@ void boot_helper_0ee4(void)
   uStack_14 = ram0x00000f78;
   puVar2 = &local_2c;
   uVar3 = 0;
-  boot_helper_0f7c(&DAT_00001388);
+  boot_delay(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b8e(2);
-  boot_helper_0b8e(0x45);
-  boot_helper_0b8e(0x1a);
-  boot_helper_0b8e(0);
+  boot_GPIOPinWrite(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_delay(&DAT_00001388);
+  boot_bco_send_escaped(2);
+  boot_bco_send_escaped(0x45);
+  boot_bco_send_escaped(0x1a);
+  boot_bco_send_escaped(0);
   do {
-    boot_helper_0b8e(*(undefined1 *)puVar2);
+    boot_bco_send_escaped(*(undefined1 *)puVar2);
     puVar2 = (undefined4 *)((int)puVar2 + 1);
     uVar3 = uVar3 + 1;
   } while (uVar3 < 0x1a);
-  boot_helper_0f7c(&DAT_00001388);
-  boot_helper_0b56(puVar1,0x10);
-  boot_helper_0f7c(s_Beep_switch_enable__x_000061a4 + 4);
+  boot_delay(&DAT_00001388);
+  boot_GPIOPinWrite(puVar1,0x10);
+  boot_delay(s_Beep_switch_enable__x_000061a4 + 4);
   return;
 }
 
 
 
-// ===== boot_helper_0f7c @ 0x00f7c  size=10  callers=[boot_bco_recv_packet,boot_bco_send,boot_helper_0bda,boot_helper_0c3c,boot_helper_0d5c,boot_helper_0e34,boot_helper_0ee4,boot_spi_update_main,boot_xmodem_update_loop]
+// ===== boot_delay @ 0x00f7c  size=10  callers=[boot_bco_read_block,boot_bco_read_reg,boot_bco_recv_packet,boot_bco_send,boot_bco_send_cmd,boot_bco_set_fw_source,boot_bco_wait_response,boot_setup_button_held,boot_should_enter_uart,boot_spi_init,boot_xmodem_update_loop]
 
-void boot_helper_0f7c(void)
+void boot_delay(void)
 
 {
-  boot_helper_00ba();
+  boot_delay_loop();
   return;
 }
 
@@ -1676,7 +1774,7 @@ LAB_00001daa:
   puVar4 = (undefined4 *)((int)param_3 + 7U & 0xfffffff8);
   local_60 = *puVar4;
   local_5c = puVar4[1];
-  iVar9 = rt_internal_90e4(local_60,local_5c);
+  iVar9 = rt_fpclassify(local_60,local_5c);
   iVar14 = 0x2d;
   if (-1 < local_5c) {
     iVar14 = 0x2b;
@@ -3406,9 +3504,9 @@ ulonglong rt_fp_digits_b(uint param_1,uint param_2,uint param_3,uint param_4)
 
 
 
-// ===== led_or_mode_set @ 0x02c9c  size=76  callers=[bco_init_state_machine,main]
+// ===== amp_set_unmuted @ 0x02c9c  size=76  callers=[bco_init_state_machine,main]
 
-void led_or_mode_set(int param_1)
+void amp_set_unmuted(int param_1)
 
 {
   if (param_1 == 1) {
@@ -3535,7 +3633,7 @@ void bco_init_state_machine
   else {
     switch(*PTR_g_bco_state_00003240) {
     case 0:
-      led_or_mode_set(0);
+      amp_set_unmuted(0);
       iVar5 = GPIOPinRead(PTR_GPIO_PORTC_0000323c,0x20);
       if (iVar5 != 0) {
         uart_printf(&DAT_00003244);
@@ -3692,7 +3790,7 @@ void bco_init_state_machine
           uart_printf(&DAT_000032c8);
         }
         set_master_volume(PTR_g_volume_per_source_000032d8[(byte)*PTR_g_source_index_000032dc]);
-        led_or_mode_set(1);
+        amp_set_unmuted(1);
         bco_configure_properties();
       }
       break;
@@ -3744,7 +3842,7 @@ bool dsp_verify_or_reset(void)
                                                       (PTR_volume_gain_table_00003358 +
                                                       (uint)(byte)*PTR_g_volume_index_0000335c * 4)
                                               >> 0x18))));
-  iVar1 = dsp_txn_verify(PTR_DAT_00003360,&local_8);
+  iVar1 = dsp_write_cmd(PTR_DAT_00003360,&local_8);
   if (iVar1 != 0) {
     uart_printf(s_DSP_reset_00003364);
     dsp_boot();
@@ -3756,9 +3854,9 @@ bool dsp_verify_or_reset(void)
 
 
 
-// ===== bco_msg_field @ 0x03378  size=172  callers=[bco_msg_parse]
+// ===== iap_frame_dispatch @ 0x03378  size=172  callers=[iap_rx_byte]
 
-void bco_msg_field(void)
+void iap_frame_dispatch(void)
 
 {
   undefined *puVar1;
@@ -3924,9 +4022,9 @@ dsp_send_cmd5(undefined1 param_1,undefined1 param_2,undefined4 param_3,undefined
 
 
 
-// ===== dsp_txn_verify @ 0x0362c  size=114  callers=[dsp_loudness_by_volume,dsp_set_eq_2band,dsp_set_eq_4band,dsp_verify_or_reset,fullsound_set,set_master_volume]
+// ===== dsp_write_cmd @ 0x0362c  size=114  callers=[dsp_loudness_by_volume,dsp_set_eq_2band,dsp_set_eq_4band,dsp_verify_or_reset,fullsound_set,set_master_volume]
 
-bool dsp_txn_verify(undefined4 param_1,undefined4 param_2)
+bool dsp_write_cmd(undefined4 param_1,undefined4 param_2)
 
 {
   int iVar1;
@@ -4072,7 +4170,7 @@ undefined4 dsp_read_status_cmp(uint param_1,uint param_2,uint param_3,uint param
 
 
 
-// ===== dsp_wait_handshake @ 0x0388c  size=112  callers=[dsp_read_status_cmp,dsp_send_cmd5,dsp_send_words,dsp_txn_verify]
+// ===== dsp_wait_handshake @ 0x0388c  size=112  callers=[dsp_read_status_cmp,dsp_send_cmd5,dsp_send_words,dsp_write_cmd]
 
 undefined4 dsp_wait_handshake(int param_1)
 
@@ -4126,7 +4224,7 @@ void enter_low_power(void)
 
 
 
-// ===== delay_ms @ 0x03964  size=12  callers=[amp_init_tas5710,auto_switch_to_airplay,bco_get_cne,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,bco_send_value,boot_banner_and_hw_init,buttons_porte_scan,dsp_reset_pulse,fullsound_set,key_event_handler,led_blink_a,led_blink_b,module_poll]
+// ===== delay_ms @ 0x03964  size=12  callers=[amp_init_tas5710,auto_switch_to_airplay,bco_get_cne,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,bco_wait_reg_e3,boot_banner_and_hw_init,buttons_porte_scan,dsp_reset_pulse,fullsound_set,key_event_handler,led_blink_a,led_blink_b,module_poll]
 
 void delay_ms(undefined4 param_1)
 
@@ -4494,10 +4592,10 @@ void dsp_loudness_by_volume(void)
     else {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x9c;
     }
-    dsp_txn_verify(PTR_DAT_00004264,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[3] * 4);
-    dsp_txn_verify(PTR_DAT_00004264 + 4,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[3] * 4);
+    dsp_write_cmd(PTR_DAT_00004264,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[3] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 4,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[3] * 4);
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
     }
@@ -4510,10 +4608,10 @@ void dsp_loudness_by_volume(void)
     else {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x68;
     }
-    dsp_txn_verify(PTR_DAT_00004264 + 8,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[4] * 4);
-    dsp_txn_verify(PTR_DAT_00004264 + 0xc,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[4] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 8,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[4] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 0xc,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[4] * 4);
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
     }
@@ -4526,26 +4624,10 @@ void dsp_loudness_by_volume(void)
     else {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x34;
     }
-    dsp_txn_verify(PTR_DAT_00004264 + 0x10,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[5] * 4);
-    dsp_txn_verify(PTR_DAT_00004264 + 0x14,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[5] * 4);
-    if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
-      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
-    }
-    else if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x35) {
-      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260;
-    }
-    else if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x3b) {
-      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x34;
-    }
-    else {
-      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x68;
-    }
-    dsp_txn_verify(PTR_DAT_00004264 + 0x18,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[6] * 4);
-    dsp_txn_verify(PTR_DAT_00004264 + 0x1c,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[6] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 0x10,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[5] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 0x14,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[5] * 4);
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
     }
@@ -4558,10 +4640,26 @@ void dsp_loudness_by_volume(void)
     else {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x68;
     }
-    dsp_txn_verify(PTR_DAT_00004264 + 0x20,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[7] * 4);
-    dsp_txn_verify(PTR_DAT_00004264 + 0x24,
-                   *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[7] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 0x18,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[6] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 0x1c,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[6] * 4);
+    if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
+      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
+    }
+    else if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x35) {
+      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260;
+    }
+    else if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x3b) {
+      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x34;
+    }
+    else {
+      *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x68;
+    }
+    dsp_write_cmd(PTR_DAT_00004264 + 0x20,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[7] * 4);
+    dsp_write_cmd(PTR_DAT_00004264 + 0x24,
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[7] * 4);
   }
   return;
 }
@@ -4590,16 +4688,16 @@ void dsp_set_eq_4band(int param_1,int param_2,int param_3,int param_4)
     puVar1[6] = (char)param_3;
     puVar1[7] = (char)param_4;
   }
-  dsp_txn_verify(PTR_DAT_0000432c + -0x28,PTR_DAT_0000432c + param_1 * 4);
-  dsp_txn_verify(PTR_DAT_0000432c + -0x24,PTR_DAT_0000432c + param_1 * 4);
-  dsp_txn_verify(PTR_DAT_0000432c + -0x20,PTR_DAT_0000432c + param_2 * 4);
-  dsp_txn_verify(PTR_DAT_0000432c + -0x1c,PTR_DAT_0000432c + param_2 * 4);
-  dsp_txn_verify(PTR_DAT_0000432c + -0x18);
-  dsp_txn_verify(PTR_DAT_0000432c + -0x14);
-  dsp_txn_verify(PTR_DAT_0000432c + -0x10,PTR_DAT_0000432c + param_3 * 4);
-  dsp_txn_verify(PTR_DAT_0000432c + -0xc,PTR_DAT_0000432c + param_3 * 4);
-  dsp_txn_verify(PTR_DAT_0000432c + -8,PTR_DAT_0000432c + param_4 * 4);
-  dsp_txn_verify(PTR_DAT_0000432c + -4,PTR_DAT_0000432c + param_4 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -0x28,PTR_DAT_0000432c + param_1 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -0x24,PTR_DAT_0000432c + param_1 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -0x20,PTR_DAT_0000432c + param_2 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -0x1c,PTR_DAT_0000432c + param_2 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -0x18);
+  dsp_write_cmd(PTR_DAT_0000432c + -0x14);
+  dsp_write_cmd(PTR_DAT_0000432c + -0x10,PTR_DAT_0000432c + param_3 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -0xc,PTR_DAT_0000432c + param_3 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -8,PTR_DAT_0000432c + param_4 * 4);
+  dsp_write_cmd(PTR_DAT_0000432c + -4,PTR_DAT_0000432c + param_4 * 4);
   return;
 }
 
@@ -4614,10 +4712,10 @@ void dsp_set_eq_2band(int param_1,int param_2)
     param_1 = 6;
     param_2 = 6;
   }
-  dsp_txn_verify(PTR_DAT_00004384 + 0x34,PTR_DAT_00004384 + param_1 * 4);
-  dsp_txn_verify(PTR_DAT_00004384 + 0x38,PTR_DAT_00004384 + param_1 * 4);
-  dsp_txn_verify(PTR_DAT_00004384 + 0x3c,PTR_DAT_00004384 + param_2 * 4);
-  dsp_txn_verify(PTR_DAT_00004384 + 0x40,PTR_DAT_00004384 + param_2 * 4);
+  dsp_write_cmd(PTR_DAT_00004384 + 0x34,PTR_DAT_00004384 + param_1 * 4);
+  dsp_write_cmd(PTR_DAT_00004384 + 0x38,PTR_DAT_00004384 + param_1 * 4);
+  dsp_write_cmd(PTR_DAT_00004384 + 0x3c,PTR_DAT_00004384 + param_2 * 4);
+  dsp_write_cmd(PTR_DAT_00004384 + 0x40,PTR_DAT_00004384 + param_2 * 4);
   return;
 }
 
@@ -4815,7 +4913,7 @@ void fullsound_set(void)
       uart_printf(s_Fullsound_Off_0000461c);
       local_10 = CONCAT13(1,(undefined3)local_10);
     }
-    dsp_txn_verify(PTR_DAT_0000462c,&local_10);
+    dsp_write_cmd(PTR_DAT_0000462c,&local_10);
     delay_ms(100);
   }
   return;
@@ -4886,7 +4984,7 @@ void GPIODirModeSet(int param_1,uint param_2,uint param_3)
 
 
 
-// ===== GPIOIntTypeSet @ 0x0475c  size=128  callers=[enter_low_power,gpio_porte_pullups]
+// ===== GPIOIntTypeSet @ 0x0475c  size=128  callers=[enter_low_power,ir_receiver_init]
 
 void GPIOIntTypeSet(int param_1,uint param_2,uint param_3)
 
@@ -5113,7 +5211,7 @@ void GPIOPinIntClear(int param_1,undefined4 param_2)
 
 
 
-// ===== GPIOPinIntEnable @ 0x04c14  size=36  callers=[enter_low_power,gpio_porte_pullups]
+// ===== GPIOPinIntEnable @ 0x04c14  size=36  callers=[enter_low_power,ir_receiver_init]
 
 void GPIOPinIntEnable(int param_1,uint param_2)
 
@@ -5169,7 +5267,7 @@ undefined4 GPIOPinRead(int param_1,int param_2)
 
 
 
-// ===== GPIOPinTypeGPIOInput @ 0x04cc0  size=48  callers=[gpio_init_all,gpio_porte_pullups,i2c_bb_b,i2c_bb_start_q,key_event_handler]
+// ===== GPIOPinTypeGPIOInput @ 0x04cc0  size=48  callers=[gpio_init_all,i2c_bb_b,i2c_bb_start_q,ir_receiver_init,key_event_handler]
 
 void GPIOPinTypeGPIOInput(undefined4 param_1,undefined4 param_2)
 
@@ -5241,7 +5339,7 @@ void GPIOPinTypeUART(undefined4 param_1,undefined4 param_2)
 
 
 
-// ===== GPIOPinWrite @ 0x04dd0  size=36  callers=[amp_init_tas5710,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,buttons_porte_scan,dsp_boot,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_send_words,dsp_txn_verify,gpio_init_all,i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bb_start_q,i2c_bus_idle_init,key_event_handler,led_all_off,led_blink_a,led_blink_b]
+// ===== GPIOPinWrite @ 0x04dd0  size=36  callers=[amp_init_tas5710,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,buttons_porte_scan,dsp_boot,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_send_words,dsp_write_cmd,gpio_init_all,i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bb_start_q,i2c_bus_idle_init,key_event_handler,led_blink_a,led_blink_b,led_set_idle]
 
 void GPIOPinWrite(int param_1,int param_2,undefined4 param_3)
 
@@ -5258,7 +5356,7 @@ void GPIOPinWrite(int param_1,int param_2,undefined4 param_3)
 
 
 
-// ===== ssi_write_buf @ 0x04e08  size=28  callers=[dsp_send_cmd5,dsp_send_words,dsp_txn_verify]
+// ===== ssi_write_buf @ 0x04e08  size=28  callers=[dsp_send_cmd5,dsp_send_words,dsp_write_cmd]
 
 void ssi_write_buf(int param_1,uint param_2)
 
@@ -5297,9 +5395,9 @@ void ssi_write_byte(undefined4 param_1)
 
 
 
-// ===== I2CMasterInit_q @ 0x04e40  size=34  callers=[app_I2C0_Handler]
+// ===== I2CMasterIntClear @ 0x04e40  size=34  callers=[app_I2C0_Handler]
 
-void I2CMasterInit_q(undefined *param_1)
+void I2CMasterIntClear(undefined *param_1)
 
 {
   if ((param_1 != PTR_I2C0_MASTER_00004e64) && (param_1 != PTR_I2C1_MASTER_00004e68)) {
@@ -5351,7 +5449,7 @@ void i2c_bus_idle_init(void)
 void app_I2C0_Handler(void)
 
 {
-  I2CMasterInit_q(PTR_I2C0_MASTER_00004f08);
+  I2CMasterIntClear(PTR_I2C0_MASTER_00004f08);
   return;
 }
 
@@ -5423,7 +5521,7 @@ void i2c_bb_c(uint param_1)
 
 
 
-// ===== i2c_write_reg @ 0x05020  size=48  callers=[amp_init_tas5710,key_event_handler,led_or_mode_set,module_poll]
+// ===== i2c_write_reg @ 0x05020  size=48  callers=[amp_init_tas5710,amp_set_unmuted,key_event_handler,module_poll]
 
 void i2c_write_reg(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
@@ -5451,7 +5549,7 @@ void boot_banner_and_hw_init(void)
   
   uVar1 = SysCtlResetCause_read();
   SysCtlClockGet();
-  SysCtlPeripheralSleep();
+  systick_init_1ms();
   gpio_init_all();
   i2c_bus_idle_init();
   flash_settings_init();
@@ -5477,7 +5575,7 @@ void boot_banner_and_hw_init(void)
   bss_clear();
   uart0_init();
   settings_init();
-  gpio_porte_pullups();
+  ir_receiver_init();
   ssi_init();
   uart_printf(&DAT_00005148);
   uart_printf(s_SysCtlResetCauseReason___0x_x_00005154,uVar1 & 0x18);
@@ -5498,9 +5596,9 @@ void boot_banner_and_hw_init(void)
 
 
 
-// ===== gpio_porte_pullups @ 0x051a0  size=56  callers=[boot_banner_and_hw_init]
+// ===== ir_receiver_init @ 0x051a0  size=56  callers=[boot_banner_and_hw_init]
 
-void gpio_porte_pullups(void)
+void ir_receiver_init(void)
 
 {
   GPIOPinTypeGPIOInput(PTR_GPIO_PORTE_000051d8,2);
@@ -5514,9 +5612,9 @@ void gpio_porte_pullups(void)
 
 
 
-// ===== key_read_pending @ 0x051e4  size=212  callers=[key_event_handler]
+// ===== ir_code_to_key @ 0x051e4  size=212  callers=[key_event_handler]
 
-undefined4 key_read_pending(void)
+undefined4 ir_code_to_key(void)
 
 {
   int iVar1;
@@ -5634,7 +5732,7 @@ void app_GPIOE_Handler(void)
 
 
 
-// ===== IntEnable @ 0x05340  size=148  callers=[gpio_porte_pullups,timers_init,uart0_init]
+// ===== IntEnable @ 0x05340  size=148  callers=[ir_receiver_init,timers_init,uart0_init]
 
 void IntEnable(uint param_1)
 
@@ -5703,7 +5801,7 @@ void key_event_handler(void)
     if (*PTR_DAT_0000580c == '\0') {
       if (PTR_DAT_00005810[10] == '\x01') {
         PTR_DAT_00005810[10] = 0;
-        local_1c[0] = key_read_pending();
+        local_1c[0] = ir_code_to_key();
       }
       else {
         local_1c[0] = '\0';
@@ -5751,9 +5849,9 @@ void key_event_handler(void)
         delay_ms(200);
         dsp_send_words(PTR_dsp_source_switch_block_00005830,0x10);
         bco_send_cmd(0x48,0xdf,0);
-        bco_send_value(0);
+        bco_wait_reg_e3(0);
         bco_send_cmd(0x48,0xe2,0);
-        bco_send_value(5);
+        bco_wait_reg_e3(5);
         if (*PTR_g_var_61_00005828 == '\0') {
           set_master_volume(PTR_g_volume_per_source_0000582c[(byte)*PTR_g_source_index_00005818]);
         }
@@ -5768,11 +5866,11 @@ void key_event_handler(void)
           delay_ms(200);
           delay_ms(200);
           bco_send_cmd(0x48,0xde,0);
-          bco_send_value(1);
+          bco_wait_reg_e3(1);
           bco_send_cmd(0x48,0xe1,0);
-          bco_send_value(4);
+          bco_wait_reg_e3(4);
           bco_send_cmd(0x48,0xdf,0);
-          bco_send_value(0);
+          bco_wait_reg_e3(0);
         }
         *PTR_g_source_index_00005818 = 0;
         dsp_send_words(PTR_dsp_source_switch_block_00005830 + 0x10,0x10);
@@ -5851,7 +5949,7 @@ void key_event_handler(void)
     case '\x0f':
       if (*PTR_g_var_5e_00005814 == '\0') {
         GPIOPinWrite(PTR_GPIO_PORTC_00005868,0x40);
-        power_rail_ctrl(0);
+        stub_nop(0);
         boot_banner_and_hw_init();
         *PTR_g_var_5e_00005814 = 1;
         *PTR_g_gpio_edge_flag_0000586c = 0;
@@ -5887,7 +5985,7 @@ void key_event_handler(void)
         GPIOPinWrite(PTR_GPIO_PORTE_00005c84,1,0);
         GPIOPinWrite(PTR_GPIO_PORTD_00005c7c,0x10,0);
         GPIOPinWrite(PTR_GPIO_PORTC_00005c88,0x10,0);
-        power_rail_ctrl(1);
+        stub_nop(1);
         enter_low_power();
       }
       break;
@@ -5941,7 +6039,7 @@ void key_event_handler(void)
       break;
     case '\x15':
       if (*PTR_g_sys_ready_00005c8c != '\0') {
-        led_all_off();
+        led_set_idle();
         eeprom_clear();
         set_master_volume(PTR_g_volume_per_source_00005d1c[(byte)*PTR_g_source_index_00005d20]);
         bco_send_cmd(0x48,0x9e,0);
@@ -5970,7 +6068,7 @@ void key_event_handler(void)
         delay_ms(100);
         builtin_strncpy(local_1c,"HStest2AP",9);
         bco_send_block(0x5e,local_1c,9);
-        led_all_off();
+        led_set_idle();
         delay_ms(400);
         bco_send_cmd(0xe2,0);
         delay_ms(400);
@@ -6213,9 +6311,9 @@ LAB_0000620c:
 
 
 
-// ===== led_all_off @ 0x06284  size=34  callers=[key_event_handler]
+// ===== led_set_idle @ 0x06284  size=34  callers=[key_event_handler]
 
-void led_all_off(void)
+void led_set_idle(void)
 
 {
   GPIOPinWrite(PTR_GPIO_PORTD_000062a8,0x80,0);
@@ -6291,7 +6389,7 @@ void app_GPIOB_Handler(void)
 
 
 
-// ===== iap_state_machine @ 0x063c8  size=288  callers=[bco_msg_field]
+// ===== iap_state_machine @ 0x063c8  size=288  callers=[iap_frame_dispatch]
 
 void iap_state_machine(void)
 
@@ -6380,7 +6478,7 @@ void iap_state_machine(void)
 
 
 
-// ===== bco_read_register @ 0x06504  size=166  callers=[bco_send_value,module_poll]
+// ===== bco_read_register @ 0x06504  size=166  callers=[bco_wait_reg_e3,module_poll]
 
 void bco_read_register(undefined4 param_1,char *param_2)
 
@@ -6633,7 +6731,7 @@ void bco_message_handler(void)
   }
   iVar6 = 0;
   for (; uVar10 != 0; uVar10 = uVar10 - 1) {
-    bco_msg_parse(PTR_g_spi_rx_buf_000069b0[iVar6 + 4]);
+    iap_rx_byte(PTR_g_spi_rx_buf_000069b0[iVar6 + 4]);
     iVar6 = iVar6 + 1;
   }
   return;
@@ -7534,9 +7632,9 @@ void auto_switch_to_airplay(void)
   if (*PTR_g_source_index_00007bd8 != '\x01') {
     delay_ms(200);
     bco_send_cmd(0x48,0xdf,0);
-    bco_send_value(0);
+    bco_wait_reg_e3(0);
     bco_send_cmd(0x48,0xe2,0);
-    bco_send_value(5);
+    bco_wait_reg_e3(5);
     *PTR_g_source_index_00007bd8 = 1;
     set_master_volume(0);
     delay_ms(0x32);
@@ -7707,9 +7805,9 @@ void remote_settings_cmd(undefined1 *param_1)
 
 
 
-// ===== SysCtl_misc @ 0x07eac  size=8  callers=[main]
+// ===== SysCtlLDOSet @ 0x07eac  size=8  callers=[main]
 
-void SysCtl_misc(void)
+void SysCtlLDOSet(void)
 
 {
   *(undefined4 *)(PTR_SYSCTL_00007eb4 + 0x34) = 0x1b;
@@ -7718,9 +7816,9 @@ void SysCtl_misc(void)
 
 
 
-// ===== SysCtlPeripheralSleep @ 0x07eb8  size=54  callers=[boot_banner_and_hw_init,main]
+// ===== systick_init_1ms @ 0x07eb8  size=54  callers=[boot_banner_and_hw_init,main]
 
-void SysCtlPeripheralSleep(uint param_1)
+void systick_init_1ms(uint param_1)
 
 {
   uint uVar1;
@@ -8034,9 +8132,9 @@ void SysCtlReset(void)
 
 
 
-// ===== systick_or_wdt_init @ 0x08494  size=12  callers=[main]
+// ===== SysCtlResetCauseClear @ 0x08494  size=12  callers=[main]
 
-void systick_or_wdt_init(uint param_1)
+void SysCtlResetCauseClear(uint param_1)
 
 {
   *(uint *)(PTR_SYSCTL_000084a0 + 0x5c) = *(uint *)(PTR_SYSCTL_000084a0 + 0x5c) & ~param_1;
@@ -8549,7 +8647,7 @@ void app_GPIOD_Handler(void)
 
 
 
-// ===== set_master_volume @ 0x08bc4  size=120  callers=[auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,buttons_porte_scan,dsp_boot,fullsound_set,key_event_handler,led_or_mode_set,main,remote_settings_cmd]
+// ===== set_master_volume @ 0x08bc4  size=120  callers=[amp_set_unmuted,auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,buttons_porte_scan,dsp_boot,fullsound_set,key_event_handler,main,remote_settings_cmd]
 
 void set_master_volume(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
@@ -8572,9 +8670,9 @@ void set_master_volume(int param_1,undefined4 param_2,undefined4 param_3,undefin
                                               >> 0x18))));
   *PTR_g_volume_index_00008c5c = (char)param_1;
   *(short *)PTR_g_volume_u16_00008c60 = (short)param_1;
-  dsp_txn_verify(PTR_dsp_cmd_templates_00008c64,&local_10);
-  dsp_txn_verify(PTR_dsp_cmd_templates_00008c64 + 0xc,&local_10);
-  dsp_txn_verify(PTR_dsp_cmd_templates_00008c64 + 4,&local_10);
+  dsp_write_cmd(PTR_dsp_cmd_templates_00008c64,&local_10);
+  dsp_write_cmd(PTR_dsp_cmd_templates_00008c64 + 0xc,&local_10);
+  dsp_write_cmd(PTR_dsp_cmd_templates_00008c64 + 4,&local_10);
   return;
 }
 
@@ -8701,9 +8799,9 @@ void module_poll(void)
 
 
 
-// ===== power_rail_ctrl @ 0x08fec  size=2  callers=[key_event_handler]
+// ===== stub_nop @ 0x08fec  size=2  callers=[key_event_handler]
 
-void power_rail_ctrl(void)
+void stub_nop(void)
 
 {
   return;
@@ -8763,9 +8861,9 @@ void bco_send_block(undefined4 param_1,undefined1 *param_2,uint param_3)
 
 
 
-// ===== rt_internal_90e4 @ 0x090e4  size=40  callers=[vprintf_core]
+// ===== rt_fpclassify @ 0x090e4  size=40  callers=[vprintf_core]
 
-uint rt_internal_90e4(int param_1,uint param_2)
+uint rt_fpclassify(int param_1,uint param_2)
 
 {
   uint uVar1;
@@ -8788,7 +8886,7 @@ uint rt_internal_90e4(int param_1,uint param_2)
 
 
 
-// ===== driverlib_assert_fail @ 0x0910c  size=18  callers=[FlashErase,FlashProgram,GPIODirModeSet,GPIOIntTypeSet,GPIOPadConfigSet,GPIOPinIntClear,GPIOPinIntEnable,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite,I2CMasterInit_q,IntEnable,SSIConfigSetExpClk,SSIDataGetNonBlocking,SSIDataPutNonBlocking,SSIEnable,SSIIntClear,SSIIntStatus,SysCtlPeripheralEnable,SysCtlPeripheralReset,TimerConfigure,TimerEnable,TimerIntClear,TimerIntEnable,TimerLoadSet,UARTCharPut,UARTConfigSetExpClk,UARTDisable,UARTEnable,UARTIntEnable]
+// ===== driverlib_assert_fail @ 0x0910c  size=18  callers=[FlashErase,FlashProgram,GPIODirModeSet,GPIOIntTypeSet,GPIOPadConfigSet,GPIOPinIntClear,GPIOPinIntEnable,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite,I2CMasterIntClear,IntEnable,SSIConfigSetExpClk,SSIDataGetNonBlocking,SSIDataPutNonBlocking,SSIEnable,SSIIntClear,SSIIntStatus,SysCtlPeripheralEnable,SysCtlPeripheralReset,TimerConfigure,TimerEnable,TimerIntClear,TimerIntEnable,TimerLoadSet,UARTCharPut,UARTConfigSetExpClk,UARTDisable,UARTEnable,UARTIntEnable]
 
 void driverlib_assert_fail(undefined4 param_1,undefined4 param_2)
 
@@ -8799,9 +8897,9 @@ void driverlib_assert_fail(undefined4 param_1,undefined4 param_2)
 
 
 
-// ===== bco_send_value @ 0x09140  size=44  callers=[auto_switch_to_airplay,key_event_handler]
+// ===== bco_wait_reg_e3 @ 0x09140  size=44  callers=[auto_switch_to_airplay,key_event_handler]
 
-void bco_send_value(uint param_1)
+void bco_wait_reg_e3(uint param_1)
 
 {
   byte bVar1;
@@ -8960,9 +9058,9 @@ size_t strlen(char *__s)
 
 
 
-// ===== bco_msg_parse @ 0x09264  size=154  callers=[bco_message_handler]
+// ===== iap_rx_byte @ 0x09264  size=154  callers=[bco_message_handler]
 
-void bco_msg_parse(int param_1)
+void iap_rx_byte(int param_1)
 
 {
   byte bVar1;
@@ -8988,7 +9086,7 @@ void bco_msg_parse(int param_1)
       PTR_g_var_456_00009300[0x100] = uVar2;
     }
     if ((byte)PTR_g_var_456_00009300[0x100] + 4 <= (uint)(byte)PTR_g_var_456_00009300[0x101]) {
-      bco_msg_field();
+      iap_frame_dispatch();
       puVar3 = PTR_g_var_456_00009300;
       PTR_g_var_456_00009300[0x102] = 0;
       puVar3[0x100] = 0xf0;
@@ -9001,7 +9099,7 @@ void bco_msg_parse(int param_1)
 
 
 
-// ===== iap_send_ack @ 0x09304  size=94  callers=[bco_msg_field]
+// ===== iap_send_ack @ 0x09304  size=94  callers=[iap_frame_dispatch]
 
 void iap_send_ack(undefined1 param_1)
 
@@ -9108,7 +9206,7 @@ void main(void)
   
   SysCtlClockSet(DAT_000095bc);
   *PTR_g_dsp_error_latched_000095c0 = 0;
-  SysCtl_misc();
+  SysCtlLDOSet();
   boot_banner_and_hw_init();
   uart_printf(&DAT_000095c4);
   uart_printf(s_Update_Time_is_2011_11_10_000095e8);
@@ -9127,7 +9225,7 @@ void main(void)
     }
     iVar2 = settings_read_u8(0x12);
     if (iVar2 == 0) {
-      led_or_mode_set(1);
+      amp_set_unmuted(1);
       *PTR_g_sys_ready_00009648 = 1;
       *(undefined4 *)PTR_g_timer_68_0000964c = 500;
       *PTR_g_bco_state_00009608 = 8;
@@ -9138,7 +9236,7 @@ void main(void)
     }
   }
   SysCtlResetCause_read();
-  systick_or_wdt_init();
+  SysCtlResetCauseClear();
   settings_write_u8(0x11,2);
   do {
     if (*PTR_g_var_5e_00009654 != '\0') {
@@ -9160,7 +9258,7 @@ void main(void)
     key_event_handler();
     if (*PTR_g_gpio_edge_flag_00009690 == '\x02') {
       SysCtlClockGet();
-      SysCtlPeripheralSleep();
+      systick_init_1ms();
       timers_init();
       *PTR_g_gpio_edge_flag_00009690 = 3;
       *(undefined4 *)PTR_DAT_00009698 = *(undefined4 *)PTR_g_ms_tick_00009694;
