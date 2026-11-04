@@ -950,3 +950,108 @@ Pass 2 still produced corrections, so pass 3 went over everything again with new
 ### Open hardware questions (for the bench)
 Unchanged from pass 2, plus: DSP strap levels on pins 20/26/27 at the PD1 rising edge, and a
 clock on XTI (pin 44), each with and without a live module.
+
+## The DSP boots without the module; it stalls about 5 s later (2026-11-04)
+
+The owner asked two things, assuming the module stays unplugged: what in the code keeps the
+boot waiting, and how do the working and non-working boots differ. Answering the second
+question meant re-reading every capture against the decompiled code. That reversed a
+conclusion we had carried since 3 November.
+
+### Why the boot waits forever without the module
+- `bco_init_state_machine` state 0 waits for PC5 to go high. There is no timeout. With
+  nothing driving PC5, the MCU's own pull-down holds it low.
+- Only state 7 sets `g_sys_ready`, calls `dsp_boot` and unmutes the amp. The only other
+  paths are the dead warm-restart branch in `main` and the DSP watchdog in `module_poll`,
+  which itself needs `g_sys_ready`.
+- If PB6 reads low, the machine does not even run state 0.
+- Meanwhile the amp sits in reset (PB0 low since `gpio_init_all`), state 0 writes "mute" to
+  it on every pass, and the LED shows the fast amber blink.
+
+There is no module-absent mode anywhere in the firmware. The wait is by design, not a fault.
+
+### The boots we have
+| Run | Module | What we did | DSP boot | Afterwards |
+|---|---|---|---|---|
+| ~17 normal cold boots, 2-3 Nov | dead or unplugged | nothing | never runs | stuck in state 0, silent |
+| 2 Nov, `btnhold` boot at 106.7 s | **alive** (status `!`) | nothing | succeeded at 123.7 s | owner pressed Reset 4 s later (factory reset) |
+| 3 Nov, PC5 pull-up tests | dead | forced PC5 high | never runs | states 0-3, `Wait_for_Low1` every 15 s |
+| 3 Nov 13:46, `dspinit` | **alive** | firmware had already reached state 8 by itself; we re-ran `dsp_boot` and parked the CPU | succeeded | AUX had been playing; it stopped |
+| 3 Nov 13:55-14:09, `audioup2/4/5`, `audiohold` | dead (status `ff`, PC5 never high) | held `g_sys_ready` = 1 | **succeeded 51 times, failed 0 times** | `DSP_reset` about 5.4 s after every boot |
+
+### What the logs show that we missed
+- `Fullsound Off` is printed only by `fullsound_set`. `dsp_boot` calls it only after all
+  five boot checks pass: BOOT_START, BOOT_SUCCESS twice, APP_START. Each check needs the
+  DSP to pull SCP_IRQ low and return the right 4-byte message, so a silent DSP cannot pass
+  by accident. The line after it, `MasterVolume=24`, is `dsp_boot`'s own volume write,
+  followed unconditionally by `amp_init_tas5710`.
+- In the four forced runs with a dead module, every `DSP_reset` is followed half a second
+  later by that complete sequence. **The DSP answered SLAVE_BOOT and took the whole image
+  51 times without the module.**
+- After each boot, the 200 ms volume check in `module_poll` succeeds for about 5 s (around
+  24 writes). Then a write times out, because SCP_BSY stays low for over 500 ms. The manual
+  defines BSY low as "the DSP has not consumed the last word". The DSP's software has
+  stopped servicing its control port. The manual also says the DSP's watchdog resets the
+  whole chip if its software stops kicking it. The cleanest run (`audiohold`, only the
+  ready flag held) cycles every 5.9 s.
+- None of the forced runs could ever have produced sound. `amp_init_tas5710` ends with the
+  amp muted, and only state 7 unmutes it. The "crack and pop every 6 s" is the amp reset
+  (PB0) at the start of each re-boot.
+- The 3 Nov AUX audio came from the firmware's **own** bring-up with a live module. The
+  capture opens with `VariableReg` (only printed in state 8) and `GetBCHost_NIRQPin High`
+  (only printed with `g_sys_ready` set), before our JTAG call. Our call re-ran `dsp_boot`,
+  which leaves the amp muted, and parked the CPU. That ended the audio. With the module
+  alive the DSP had kept running for tens of seconds without a `DSP_reset`.
+
+### What the DSP configuration says it needs
+The first configuration block the firmware uploads (`0xcc40`, 0x98 bytes) consists of
+hardware configuration messages. Decoded with the manual's tables 4-2 to 4-7 and 6-2:
+
+| Message | Meaning |
+|---|---|
+| `8180001c ffffdfff`, `8180001d ffffdfff` | output port mode 1: **DAO_MCLK is an input**; the DSP generates DAO_SCLK and DAO_LRCLK from it |
+| `81800010..14 feef0000` + `81400010..14 00001f00` | all input channels: left-justified 24-bit |
+| `81000015 15580000` | chip = CS48520; **both input data lines are clocked by DAI2_SCLK/DAI2_LRCLK** |
+| `81000001 1`, `81000027 0`, `81000044 15`, `d50000xx` | not in the hardware manual (application settings) |
+
+The last block (`0xccd8`, `81000000 00011001`) sits where the manual's flow puts KICKSTART.
+The manual: the DAO port "may master these clocks if MCLK is provided", and after KICKSTART
+"the application locks the PLL and begins processing audio".
+
+So the DSP core runs from its own crystal (Y201, 24.576 MHz), which the 51 boots prove.
+But its audio ports need clocks from outside:
+- a master clock on DAO_MCLK (pin 25)
+- bit and word clocks on DAI2_SCLK/DAI2_LRCLK (pins 18/17)
+
+### Leading hypothesis: the module was the audio clock master
+- **The firmware configuration.** As decoded above, the DSP's audio ports wait for
+  external clocks.
+- **The board.** The back-side photo puts the `AMP_MCLK` test pad in the cluster with
+  `BR_BCLK`/`BR_LRCK`/`BR_SD` and `NIRQ`, the module's signals, at the connector edge.
+  `AMP_MCLK1` sits near the amp.
+- **The sample rate.** Y201 is a 48 kHz-family crystal, while AirPlay streams at 44.1 kHz.
+  A design where the module clocks the whole audio chain fits that.
+
+Without the module's clocks, the DSP's audio engine has nothing to run on. About 5 s after
+KICKSTART it stops servicing the control port, consistent with its watchdog, and the
+firmware reboots it in a loop. This would also explain why AUX never played without the
+module: the AUX ADC and the amp would be unclocked too.
+
+This is a hypothesis. The photos cannot show where pins 25, 17 and 18 go.
+
+### Decisive bench test (scope only, module unplugged)
+1. `AMP_MCLK` and `AMP_MCLK1` pads: is there a clock?
+2. `BR_BCLK` and `BR_LRCK` pads: is there a clock?
+3. Optional: `AMP_CLK`/`AMP_LRCLK` in the 5 s after a forced DSP boot.
+
+No clock on the MCLK pads, and none on the BR pads, would confirm it. The fix would then be
+to supply those clocks, for example from the ESP32 as an I2S master. That also needs a
+firmware patch or module emulation to get past the state-0 gate and unmute the amp.
+
+### Corrections to earlier statements
+| Earlier statement | Correction |
+|---|---|
+| "The real blocker: PD2 never goes low", "the CS48520 never responds" (3 Nov) | PD2 was measured at rest. SCP_IRQ is only low while the DSP has a message waiting, so high at rest is normal. The DSP answered every boot we forced |
+| `dsp_boot` "aborts at its first status read" (4 Nov correction, `ARCHITECTURE.md`) | it completed all 51 times with a dead module |
+| "the amp never left shutdown" in the forced runs (4 Nov) | the full amp init, including the shutdown exit, ran after every boot, but the master volume stayed muted. Whether the amp actually ran is unknown; it needs I2S clocks |
+| pass 3: check the DSP boot straps and XTI clock (pins 20/26/27/44) | moot: the DSP boots in SPI slave mode, so the straps and its core clock are fine |

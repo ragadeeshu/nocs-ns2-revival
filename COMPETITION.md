@@ -84,6 +84,12 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
     turned up more corrections. The IR remote is Philips RC-5, not NEC. The SPI bus runs at
     921.6 kHz, not 800. A "strcat" returns a length. The firmware's "warm restart" path can
     never run. A coverage map now proves that no code sits outside a named function.
+12. **For a day we believed the DSP was dead without the module; our own logs said
+    otherwise.** One static measurement (the DSP's message line was high at rest, which is
+    normal) became "the DSP never responds", and two later write-ups repeated it. Lining up
+    the logs against the decompiled code showed 51 complete DSP boots with a dead module.
+    The real failure is narrower: the DSP stalls about 5 s after starting, and its
+    configuration points to missing audio clocks.
 
 ## Photo checklist (1–10 images, 5 MB each)
 Take these **as you go** — several cannot be recreated later.

@@ -33,10 +33,11 @@ module announces itself on its message line. The module is dead, so that never h
 The DSP stays empty, the amp stays in reset, and nothing plays from any source, AUX
 included.
 
-Remaining unknown: forcing past that gate over JTAG makes the firmware try to boot the
-DSP, but the DSP does not answer. It did answer the two times the module came alive. The
-next bench step is to check the DSP's boot-mode strap pins and clock, with and without the
-module.
+Forcing past that gate over JTAG shows that the DSP boots fine without the module, but it
+stops responding about 5 s later. The DSP configuration in the firmware expects its audio
+master clock and bit/word clocks from outside. The leading hypothesis is that the module
+supplied them. The next bench step is a scope check for those clocks with the module
+unplugged.
 
 Firmware reference: [ARCHITECTURE.md](ARCHITECTURE.md). Per-function table:
 [FIRMWARE-MAP.md](FIRMWARE-MAP.md). Full evidence and every disproved hypothesis:

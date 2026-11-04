@@ -9,6 +9,9 @@ this file against the binary and the TAS5710 / CS485xx datasheets.
 Pass 2 said every function had been "read in full". That was overstated. 22 cards had been
 read truncated: 13 application/driverlib functions and 9 C-library internals. Pass 3
 re-read the 13 in full. The 9 C-library internals keep their group label at low confidence.
+A later comparison of the boot logs (same day) found that the DSP does boot without the
+module. The failure chain below was corrected accordingly; pass 3 had checked this file
+against the code but not against the logs.
 This file supersedes earlier versions; the history of how each point was reached, including
 the mistakes, is in `FINDINGS.md` and git.
 
@@ -189,9 +192,23 @@ The amp init deviates from the TAS5710 datasheet in two ways:
   firmware goes straight on.
 - **Exit shutdown writes `0x20`.** The datasheet says write `0x00`; bit 5 of register 5 is reserved.
 
-It worked on the two runs with a live module, so neither seems fatal. The datasheet also
-needs stable I2S clocks for 50 ms before shutdown exit. Only a running DSP supplies those,
-which is why the amp can only come up after `dsp_boot`.
+It worked on the runs with a live module, so neither seems fatal. The datasheet also needs
+stable I2S clocks for 50 ms before shutdown exit. The amp's bit and word clocks come from
+the DSP's output port, and in this configuration that port needs an external master clock
+(see the failure chain below).
+
+The first upload after APP_START (`0xcc40`) is the hardware configuration. Decoded with the
+manual's tables 4-2 to 4-7 and 6-2:
+
+| Message | Meaning |
+|---|---|
+| `8180001c ffffdfff`, `8180001d ffffdfff` | output port: **DAO_MCLK is an input** (pin 25); the DSP generates DAO_SCLK/DAO_LRCLK from it |
+| `81800010..14 feef0000` + `81400010..14 00001f00` | all input channels: left-justified 24-bit |
+| `81000015 15580000` | chip = CS48520; **both input data lines are clocked by DAI2_SCLK/DAI2_LRCLK** (pins 18/17) |
+| `81000001 1`, `81000027 0`, `81000044 15`, `d50000xx` | application settings, not in the hardware manual |
+
+The last block (`0xccd8`, `81000000 00011001`) is in the KICKSTART position of the manual's
+flow.
 
 ## Sources
 - **0 = AUX** (labelled "MP3"): DSP routing block `0xce1c`, volume applied in the DSP.
@@ -267,30 +284,33 @@ logged on 2 Nov.
 ## Failure chain (current understanding)
 ```
 module never sends its first message (PC5 stays low, held by the MCU's own pull-down)
- -> bco_init_state_machine never leaves state 0
+ -> bco_init_state_machine never leaves state 0 (no timeout, no module-absent mode)
  -> g_sys_ready stays 0, so every DSP and module write is skipped
- -> dsp_boot never runs, the DSP image is never uploaded, amp init/unmute never happen
+ -> dsp_boot never runs and the amp is never unmuted (only state 7 does either)
  -> silence on every source, including AUX (which is the selected source)
 ```
-Forcing `g_sys_ready` and calling `dsp_boot` over JTAG gets past the gate, but the DSP does
-not raise SCP_IRQ (PD2) after the boot command, so `dsp_boot` aborts at its first status
-read. The DSP worked in the two runs where the module was alive. **Open: what the DSP needs
-from the module side** (see FINDINGS.md).
+Forcing past the gate over JTAG shows a **second, separate problem**:
+- **The DSP boots fine without the module.** In four forced runs with a dead module,
+  `dsp_boot` passed all five boot checks 51 times out of 51 (`Fullsound Off` after every
+  `DSP_reset`).
+- **About 5 s after each boot it stops accepting writes.** SCP_BSY stays low for over
+  500 ms. The 200 ms check in `module_poll` then reboots it, in a loop that repeats about
+  every 6 s.
+- **With the module alive the DSP kept running and AUX played.**
 
-The CS485xx manual gives three things that must hold for the DSP to answer SLAVE_BOOT:
-1. **Boot-mode straps.** HS[4:0] are latched at the rising edge of RESET (PD1), and slave
-   SPI needs HS2 = 1, HS1 = 0, HS0 = 1. On the 48-pin CS48520 these are shared pins:
-   - HS0 = pin 20, DAO1_DATA0 (audio data out). No internal pull-up, so it needs an
-     external pull-up to read 1.
-   - HS1 = pin 27, GPIO3. Internal pull-up at reset, so it needs an external pull-down to
-     read 0.
-   - HS2 = pin 26, GPIO4. Internal pull-up at reset.
-   - HS3 = pin 31, HS4 = pin 32 (don't care)
+The forced runs could not have made sound in any case, because nothing but state 7
+unmutes the amp.
 
-   If anything holds one of these at the wrong level during reset, the DSP boots in another
-   mode and never raises SCP_IRQ.
-2. **A clock on XTI** (pin 44), from a crystal or an external source.
-3. **Reset timing.** The firmware's timing meets the manual (see DSP boot above).
+The DSP configuration above says what the DSP needs from outside: a master clock on
+DAO_MCLK and bit/word clocks on DAI2. Its core runs from its own crystal (Y201).
+**Leading hypothesis: the module was the audio clock master** for the DSP, the AUX ADC and
+the amp. Two things support it:
+- The `AMP_MCLK` test pad sits among the module's signals on the board back.
+- Y201 is a 48 kHz-family crystal, while AirPlay runs at 44.1 kHz.
+
+Without those clocks the DSP's audio engine cannot run. It then stops servicing its
+control port, consistent with its watchdog resetting it. The details and the evidence are
+in FINDINGS.md, "The DSP boots without the module".
 
 ## Open hardware questions (need the board)
 1. What drives **PE2** (forces AUX)? Not on the AUX cable.
@@ -298,5 +318,7 @@ The CS485xx manual gives three things that must hold for the DSP to answer SLAVE
 3. Which rails do **PE0** and **PD4** switch, and what is **PB7**?
 4. Is there anything at I2C **0x34**? (Code expects it; photos show none.)
 5. Identity of **U203** (QFN near J200; marking unreadable in photos).
-6. DSP strap levels at the PD1 rising edge (pins 20, 26, 27), and whether XTI (pin 44)
-   has a clock, with and without a live module.
+6. **Decisive:** with the module unplugged, is there a clock on the `AMP_MCLK` /
+   `AMP_MCLK1` pads and on `BR_BCLK` / `BR_LRCK`? Better still, probe the DSP's own pins:
+   25 (DAO_MCLK), 18 (DAI2_SCLK) and 17 (DAI2_LRCLK). Which pads connect to which pins is
+   not known from the photos. Scope only.
