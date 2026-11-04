@@ -1,6 +1,6 @@
-// ===== FUN_00000044 @ 0x00044  size=46  callers=[boot_Reset_Handler,boot_SVCall_Handler]
+// ===== boot_jump_to_app @ 0x00044  size=46  callers=[boot_Reset_Handler,boot_SVCall_Handler]
 
-void FUN_00000044(void)
+void boot_jump_to_app(void)
 
 {
   undefined *puVar1;
@@ -39,16 +39,16 @@ void boot_Reset_Handler(void)
 {
   int iVar1;
   
-  FUN_00000044();
-  iVar1 = FUN_000000cc();
+  boot_jump_to_app();
+  iVar1 = boot_ram_trampoline_0cc();
   if (iVar1 != 0) {
-    FUN_000000d6();
+    boot_ram_trampoline_0d6();
                     /* WARNING: Bad instruction - Truncating control flow here */
     halt_baddata();
   }
-  iVar1 = FUN_000000ea();
+  iVar1 = boot_ram_trampoline_0ea();
   if (iVar1 != 0) {
-    FUN_000000f4();
+    boot_ram_trampoline_0f4();
                     /* WARNING: Bad instruction - Truncating control flow here */
     halt_baddata();
   }
@@ -61,14 +61,14 @@ void boot_Reset_Handler(void)
 
 
 
-// ===== boot_SVCall_Handler @ 0x000a6  size=24  callers=[FUN_00007ef0]
+// ===== boot_SVCall_Handler @ 0x000a6  size=24  callers=[enter_bootloader_update]
 
 /* WARNING: Control flow encountered bad instruction data */
 
 void boot_SVCall_Handler(void)
 
 {
-  FUN_00000044();
+  boot_jump_to_app();
                     /* WARNING: Bad instruction - Truncating control flow here */
   halt_baddata();
 }
@@ -87,9 +87,9 @@ void boot_GPIOA_Handler(void)
 
 
 
-// ===== FUN_000000ba @ 0x000ba  size=6  callers=[thunk_FUN_000000ba]
+// ===== boot_helper_00ba @ 0x000ba  size=6  callers=[boot_helper_0f7c]
 
-void FUN_000000ba(int param_1)
+void boot_helper_00ba(int param_1)
 
 {
   do {
@@ -100,9 +100,9 @@ void FUN_000000ba(int param_1)
 
 
 
-// ===== FUN_000000cc @ 0x000cc  size=10  callers=[boot_Reset_Handler]
+// ===== boot_ram_trampoline_0cc @ 0x000cc  size=10  callers=[boot_Reset_Handler]
 
-void FUN_000000cc(void)
+void boot_ram_trampoline_0cc(void)
 
 {
   (*(code *)&LAB_20000600)();
@@ -111,9 +111,9 @@ void FUN_000000cc(void)
 
 
 
-// ===== FUN_000000d6 @ 0x000d6  size=10  callers=[boot_Reset_Handler]
+// ===== boot_ram_trampoline_0d6 @ 0x000d6  size=10  callers=[boot_Reset_Handler]
 
-void FUN_000000d6(void)
+void boot_ram_trampoline_0d6(void)
 
 {
   (*(code *)&LAB_20000718)();
@@ -122,9 +122,9 @@ void FUN_000000d6(void)
 
 
 
-// ===== FUN_000000ea @ 0x000ea  size=10  callers=[boot_Reset_Handler]
+// ===== boot_ram_trampoline_0ea @ 0x000ea  size=10  callers=[boot_Reset_Handler]
 
-void FUN_000000ea(void)
+void boot_ram_trampoline_0ea(void)
 
 {
   (*(code *)&LAB_20000652)();
@@ -133,9 +133,9 @@ void FUN_000000ea(void)
 
 
 
-// ===== FUN_000000f4 @ 0x000f4  size=10  callers=[boot_Reset_Handler]
+// ===== boot_ram_trampoline_0f4 @ 0x000f4  size=10  callers=[boot_Reset_Handler]
 
-void FUN_000000f4(void)
+void boot_ram_trampoline_0f4(void)
 
 {
   (*(code *)&LAB_2000018a)();
@@ -144,9 +144,9 @@ void FUN_000000f4(void)
 
 
 
-// ===== FUN_0000011e @ 0x0011e  size=108  callers=[]
+// ===== boot_helper_011e @ 0x0011e  size=108  callers=[]
 
-void FUN_0000011e(char *param_1)
+void boot_helper_011e(char *param_1)
 
 {
   undefined *puVar1;
@@ -155,19 +155,19 @@ void FUN_0000011e(char *param_1)
   puVar1 = PTR_GPIO_PORTC_0000050c;
   if (*param_1 != '\0') {
     *param_1 = '\0';
-    FUN_00000b56(puVar1,0x80,0);
-    FUN_00000b56(puVar1,0x40,0);
+    boot_helper_0b56(puVar1,0x80,0);
+    boot_helper_0b56(puVar1,0x40,0);
     return;
   }
   *param_1 = '\x01';
   if ((byte)param_1[1] < 2) {
-    FUN_00000b56(puVar1,0x80);
-    FUN_00000b56(puVar1,0x40,0);
+    boot_helper_0b56(puVar1,0x80);
+    boot_helper_0b56(puVar1,0x40,0);
     return;
   }
   if (param_1[1] == 2) {
-    FUN_00000b56(puVar1,0x80);
-    FUN_00000b56(puVar1,0x40);
+    boot_helper_0b56(puVar1,0x80);
+    boot_helper_0b56(puVar1,0x40);
     return;
   }
   return;
@@ -186,7 +186,7 @@ void boot_spi_update_main(void)
   puVar1 = PTR_DAT_00000510;
   *(uint *)(PTR_DAT_00000510 + 4) = *(uint *)(PTR_DAT_00000510 + 4) | 0x1f;
   *(uint *)puVar1 = *(uint *)puVar1 | 0x10;
-  thunk_FUN_000000ba(5);
+  boot_helper_0f7c(5);
   puVar1 = PTR_GPIO_PORTC_0000050c;
   *(uint *)(PTR_GPIO_PORTC_0000050c + 0x400) = *(uint *)(PTR_GPIO_PORTC_0000050c + 0x400) | 0x10;
   *(uint *)(puVar1 + 0x51c) = *(uint *)(puVar1 + 0x51c) | 0x10;
@@ -210,10 +210,10 @@ void boot_spi_update_main(void)
   *(uint *)(puVar1 + 0x51c) = *(uint *)(puVar1 + 0x51c) | 0x80;
   *(uint *)(puVar1 + 0x500) = *(uint *)(puVar1 + 0x500) | 0x80;
   *(uint *)(puVar1 + 0x528) = *(uint *)(puVar1 + 0x528) & 0xffffff7f;
-  FUN_00000b56(puVar1,0x10);
-  FUN_00000b56(puVar2,2);
-  FUN_00000b56(puVar1,0x80);
-  FUN_00000b56(puVar1,0x40,0);
+  boot_helper_0b56(puVar1,0x10);
+  boot_helper_0b56(puVar2,2);
+  boot_helper_0b56(puVar1,0x80);
+  boot_helper_0b56(puVar1,0x40,0);
   puVar1 = PTR_DAT_00000518;
   *(uint *)(PTR_DAT_00000518 + -0x8c) = *(uint *)(PTR_DAT_00000518 + -0x8c) | 0x34;
   *(uint *)(puVar1 + 0x70) = *(uint *)(puVar1 + 0x70) | 0x34;
@@ -229,9 +229,9 @@ void boot_spi_update_main(void)
 
 
 
-// ===== FUN_00000306 @ 0x00306  size=52  callers=[]
+// ===== boot_helper_0306 @ 0x00306  size=52  callers=[]
 
-uint FUN_00000306(byte *param_1,int param_2)
+uint boot_helper_0306(byte *param_1,int param_2)
 
 {
   byte *pbVar1;
@@ -262,7 +262,7 @@ uint FUN_00000306(byte *param_1,int param_2)
 
 
 
-// ===== boot_flash_op_a @ 0x0033a  size=252  callers=[FUN_00000436]
+// ===== boot_flash_op_a @ 0x0033a  size=252  callers=[boot_xmodem_update_loop]
 
 void boot_flash_op_a(void)
 
@@ -372,9 +372,9 @@ void boot_flash_op_a(void)
 
 
 
-// ===== FUN_00000436 @ 0x00436  size=290  callers=[]
+// ===== boot_xmodem_update_loop @ 0x00436  size=290  callers=[]
 
-void FUN_00000436(void)
+void boot_xmodem_update_loop(void)
 
 {
   char cVar1;
@@ -389,25 +389,25 @@ void FUN_00000436(void)
   puVar2 = PTR_DAT_00000508;
   PTR_DAT_00000508[1] = 0;
   *(undefined4 *)(puVar2 + 0x14) = 0x3e;
-  iVar6 = FUN_00000af0(4);
+  iVar6 = boot_settings_read(4);
   if (iVar6 == 1) {
     boot_flash_op_c(4,0);
   }
   *(undefined4 *)(puVar2 + 8) = 0;
   DAT_e000e014 = 0x1ccb;
   SYSTICK = 7;
-  thunk_FUN_000000ba(DAT_00000530);
+  boot_helper_0f7c(DAT_00000530);
   puVar3 = PTR_GPIO_PORTC_0000050c;
   do {
-    iVar6 = FUN_00000b50(puVar3,0x20);
+    iVar6 = boot_GPIOPinRead(puVar3,0x20);
     puVar5 = PTR_DAT_00000534;
     puVar4 = PTR_DAT_00000520;
   } while (iVar6 == 0);
   *(undefined4 *)(puVar2 + 0xc) = *(undefined4 *)(puVar2 + 8);
   do {
-    iVar6 = FUN_00000b50(puVar3,0x20);
+    iVar6 = boot_GPIOPinRead(puVar3,0x20);
     if (iVar6 != 0) {
-      FUN_00000c90(PTR_DAT_00000520);
+      boot_bco_recv_packet(PTR_DAT_00000520);
       if (puVar4[1] == '*') {
         cVar1 = puVar4[2];
         bVar8 = cVar1 == '$';
@@ -415,7 +415,7 @@ void FUN_00000436(void)
           cVar1 = puVar4[3];
         }
         if (bVar8 && cVar1 == '#') {
-          iVar6 = FUN_00000af0(4);
+          iVar6 = boot_settings_read(4);
           if (iVar6 != 2) {
             boot_flash_op_c(4,2);
           }
@@ -424,7 +424,7 @@ void FUN_00000436(void)
           *(uint *)(puVar2 + 0x18) = ((uVar7 & 0xffff) + 1) * 0x800 + -0x400;
           puVar2[2] = 1;
           *puVar5 = 0x43;
-          FUN_00000dcc(0x2d,PTR_DAT_00000534,1);
+          boot_bco_send(0x2d,PTR_DAT_00000534,1);
           puVar2[1] = 1;
           *(undefined4 *)(puVar2 + 0x14) = 500;
           goto LAB_000004f0;
@@ -435,7 +435,7 @@ LAB_000004f0:
         if (puVar4[1] == ',') {
           puVar2[3] = 0x15;
           boot_flash_op_a();
-          FUN_00000dcc(0x2d,PTR_DAT_0000053c,1);
+          boot_bco_send(0x2d,PTR_DAT_0000053c,1);
         }
       }
       puVar4[1] = 0;
@@ -444,13 +444,13 @@ LAB_000004f0:
     }
     if (200 < (uint)(*(int *)(puVar2 + 8) - *(int *)(puVar2 + 0xc))) {
       *(undefined4 *)(puVar2 + 0xc) = *(undefined4 *)(puVar2 + 8);
-      iVar6 = FUN_00000b50(puVar3,0x20);
-      if ((iVar6 == 0) && (FUN_00000d5c(0x11,PTR_DAT_00000594), puVar4[2] == '%')) {
-        iVar6 = FUN_00000af0(4);
+      iVar6 = boot_GPIOPinRead(puVar3,0x20);
+      if ((iVar6 == 0) && (boot_helper_0d5c(0x11,PTR_DAT_00000594), puVar4[2] == '%')) {
+        iVar6 = boot_settings_read(4);
         if (iVar6 == 2) {
           boot_flash_op_c(4,0);
         }
-        thunk_FUN_000000ba(DAT_00000598);
+        boot_helper_0f7c(DAT_00000598);
         DAT_e000ed0c = DAT_0000059c;
         do {
                     /* WARNING: Do nothing block with infinite loop */
@@ -462,9 +462,9 @@ LAB_000004f0:
 
 
 
-// ===== FUN_000006ca @ 0x006ca  size=44  callers=[boot_flash_op_b]
+// ===== boot_helper_06ca @ 0x006ca  size=44  callers=[boot_flash_op_b]
 
-undefined4 FUN_000006ca(undefined **param_1,int param_2)
+undefined4 boot_helper_06ca(undefined **param_1,int param_2)
 
 {
   uint uVar1;
@@ -513,12 +513,12 @@ void boot_flash_op_b(void)
 LAB_00000780:
   do {
     local_28 = 0x4d;
-    iVar8 = FUN_000009a0(*(undefined4 *)(puVar1 + 0xc),&local_28);
+    iVar8 = boot_helper_09a0(*(undefined4 *)(puVar1 + 0xc),&local_28);
   } while (iVar8 != 0);
   switch(**(undefined1 **)(puVar1 + 0xc)) {
   case 0x20:
     *puVar1 = 0x40;
-    FUN_00000990();
+    boot_helper_0990();
     goto LAB_00000780;
   case 0x21:
     *puVar1 = 0x40;
@@ -532,7 +532,8 @@ LAB_00000780:
       uVar12 = uVar12 << 0x18 | (uVar12 >> 8 & 0xff) << 0x10 | (uVar12 >> 0x10 & 0xff) << 8 |
                uVar12 >> 0x18;
       *(uint *)(puVar1 + 4) = uVar12;
-      iVar8 = FUN_000006ca(uVar11,uVar12,((*(uint *)(puVar5 + 8) & 0xffff) + 1) * 0x800 + -0x400);
+      iVar8 = boot_helper_06ca(uVar11,uVar12,((*(uint *)(puVar5 + 8) & 0xffff) + 1) * 0x800 + -0x400
+                              );
       if (iVar8 == 0) {
         *puVar1 = 0x43;
       }
@@ -561,7 +562,7 @@ LAB_00000780:
     *(undefined4 *)(puVar1 + 4) = 0;
     break;
   case 0x22:
-    FUN_00000990();
+    boot_helper_0990();
     puVar5 = PTR_SYSCTL_0000096c;
     if (local_28 != 5) {
       uVar7 = 0x42;
@@ -572,7 +573,7 @@ LAB_00000780:
              uVar11 >> 0x18;
     *(uint *)(puVar1 + 8) = uVar11;
     if (uVar11 < ((*(uint *)(puVar5 + 8) & 0xffff) + 1) * 0x800) {
-      FUN_00000a88();
+      boot_uart_putc();
       puVar2 = PTR_SYSCTL_0000096c;
       *(uint *)(PTR_SYSCTL_0000096c + 0x104) = *(uint *)(PTR_SYSCTL_0000096c + 0x104) & 0xfffffffe;
       *(undefined4 *)(puVar2 + 0x44) = 1;
@@ -638,32 +639,32 @@ LAB_00000780:
     }
     break;
   case 0x25:
-    FUN_00000990();
-    FUN_00000a88();
+    boot_helper_0990();
+    boot_uart_putc();
     *(undefined4 *)PTR_DAT_00000978 = DAT_00000974;
     do {
                     /* WARNING: Do nothing block with infinite loop */
     } while( true );
   default:
-    FUN_00000990();
+    boot_helper_0990();
     uVar7 = 0x41;
 LAB_00000836:
     *puVar1 = uVar7;
     goto LAB_00000780;
   }
-  FUN_00000990();
+  boot_helper_0990();
   goto LAB_00000780;
 switchD_0000079c_caseD_23:
-  FUN_00000990();
-  FUN_00000a26(PTR_DAT_0000095c,1);
+  boot_helper_0990();
+  boot_helper_0a26(PTR_DAT_0000095c,1);
   goto LAB_00000780;
 }
 
 
 
-// ===== FUN_00000990 @ 0x00990  size=8  callers=[boot_flash_op_b]
+// ===== boot_helper_0990 @ 0x00990  size=8  callers=[boot_flash_op_b]
 
-void FUN_00000990(void)
+void boot_helper_0990(void)
 
 {
   boot_uart_a(PTR_DAT_00000a80,2);
@@ -672,9 +673,9 @@ void FUN_00000990(void)
 
 
 
-// ===== FUN_000009a0 @ 0x009a0  size=134  callers=[boot_flash_op_b]
+// ===== boot_helper_09a0 @ 0x009a0  size=134  callers=[boot_flash_op_b]
 
-undefined4 FUN_000009a0(char *param_1,uint *param_2)
+undefined4 boot_helper_09a0(char *param_1,uint *param_2)
 
 {
   byte bVar1;
@@ -711,9 +712,9 @@ undefined4 FUN_000009a0(char *param_1,uint *param_2)
 
 
 
-// ===== FUN_00000a26 @ 0x00a26  size=90  callers=[boot_flash_op_b]
+// ===== boot_helper_0a26 @ 0x00a26  size=90  callers=[boot_flash_op_b]
 
-undefined4 FUN_00000a26(char *param_1,int param_2)
+undefined4 boot_helper_0a26(char *param_1,int param_2)
 
 {
   char *pcVar1;
@@ -749,9 +750,9 @@ undefined4 FUN_00000a26(char *param_1,int param_2)
 
 
 
-// ===== FUN_00000a88 @ 0x00a88  size=20  callers=[boot_flash_op_b]
+// ===== boot_uart_putc @ 0x00a88  size=20  callers=[boot_flash_op_b]
 
-void FUN_00000a88(void)
+void boot_uart_putc(void)
 
 {
   do {
@@ -763,7 +764,7 @@ void FUN_00000a88(void)
 
 
 
-// ===== boot_uart_a @ 0x00a9c  size=42  callers=[FUN_00000990,FUN_000009a0,FUN_00000a26]
+// ===== boot_uart_a @ 0x00a9c  size=42  callers=[boot_helper_0990,boot_helper_09a0,boot_helper_0a26]
 
 void boot_uart_a(byte *param_1,int param_2)
 
@@ -787,7 +788,7 @@ void boot_uart_a(byte *param_1,int param_2)
 
 
 
-// ===== boot_uart_b @ 0x00ac6  size=38  callers=[FUN_000009a0,FUN_00000a26]
+// ===== boot_uart_b @ 0x00ac6  size=38  callers=[boot_helper_09a0,boot_helper_0a26]
 
 void boot_uart_b(undefined1 *param_1,int param_2)
 
@@ -813,9 +814,9 @@ void boot_uart_b(undefined1 *param_1,int param_2)
 
 
 
-// ===== FUN_00000af0 @ 0x00af0  size=12  callers=[FUN_00000436]
+// ===== boot_settings_read @ 0x00af0  size=12  callers=[boot_xmodem_update_loop]
 
-undefined1 FUN_00000af0(uint param_1)
+undefined1 boot_settings_read(uint param_1)
 
 {
   return *(undefined1 *)((param_1 & 0x3ff) + 0xfc00);
@@ -823,7 +824,7 @@ undefined1 FUN_00000af0(uint param_1)
 
 
 
-// ===== boot_flash_op_c @ 0x00afc  size=72  callers=[FUN_00000436]
+// ===== boot_flash_op_c @ 0x00afc  size=72  callers=[boot_xmodem_update_loop]
 
 void boot_flash_op_c(uint param_1,undefined1 param_2)
 
@@ -855,9 +856,9 @@ void boot_flash_op_c(uint param_1,undefined1 param_2)
 
 
 
-// ===== FUN_00000b50 @ 0x00b50  size=6  callers=[FUN_00000436]
+// ===== boot_GPIOPinRead @ 0x00b50  size=6  callers=[boot_xmodem_update_loop]
 
-undefined4 FUN_00000b50(int param_1,int param_2)
+undefined4 boot_GPIOPinRead(int param_1,int param_2)
 
 {
   return *(undefined4 *)(param_1 + param_2 * 4);
@@ -865,9 +866,9 @@ undefined4 FUN_00000b50(int param_1,int param_2)
 
 
 
-// ===== FUN_00000b56 @ 0x00b56  size=6  callers=[FUN_0000011e,FUN_00000c3c,FUN_00000c90,FUN_00000d5c,FUN_00000dcc,FUN_00000e34,FUN_00000ee4,boot_spi_update_main]
+// ===== boot_helper_0b56 @ 0x00b56  size=6  callers=[boot_bco_recv_packet,boot_bco_send,boot_helper_011e,boot_helper_0c3c,boot_helper_0d5c,boot_helper_0e34,boot_helper_0ee4,boot_spi_update_main]
 
-void FUN_00000b56(int param_1,int param_2,undefined4 param_3)
+void boot_helper_0b56(int param_1,int param_2,undefined4 param_3)
 
 {
   *(undefined4 *)(param_1 + param_2 * 4) = param_3;
@@ -876,9 +877,9 @@ void FUN_00000b56(int param_1,int param_2,undefined4 param_3)
 
 
 
-// ===== FUN_00000b5c @ 0x00b5c  size=50  callers=[FUN_00000b8e,FUN_00000bba,FUN_00000c90,FUN_00000e34]
+// ===== boot_ssi_xfer @ 0x00b5c  size=50  callers=[boot_bco_recv_packet,boot_helper_0b8e,boot_helper_0bba,boot_helper_0e34]
 
-uint FUN_00000b5c(uint param_1)
+uint boot_ssi_xfer(uint param_1)
 
 {
   undefined *puVar1;
@@ -906,9 +907,9 @@ uint FUN_00000b5c(uint param_1)
 
 
 
-// ===== FUN_00000b8e @ 0x00b8e  size=44  callers=[FUN_00000c3c,FUN_00000c90,FUN_00000d5c,FUN_00000dcc,FUN_00000e34,FUN_00000ee4]
+// ===== boot_helper_0b8e @ 0x00b8e  size=44  callers=[boot_bco_recv_packet,boot_bco_send,boot_helper_0c3c,boot_helper_0d5c,boot_helper_0e34,boot_helper_0ee4]
 
-uint FUN_00000b8e(uint param_1)
+uint boot_helper_0b8e(uint param_1)
 
 {
   undefined *puVar1;
@@ -918,13 +919,13 @@ uint FUN_00000b8e(uint param_1)
   
   puVar1 = PTR_DAT_00000f58;
   if (param_1 == 0xff) {
-    FUN_00000b5c(0x27);
-    uVar3 = FUN_00000b5c(1);
+    boot_ssi_xfer(0x27);
+    uVar3 = boot_ssi_xfer(1);
     return uVar3;
   }
   if (param_1 == 0x27) {
-    FUN_00000b5c(0x27);
-    uVar3 = FUN_00000b5c(0x27);
+    boot_ssi_xfer(0x27);
+    uVar3 = boot_ssi_xfer(0x27);
     return uVar3;
   }
   puVar4 = (uint *)(PTR_DAT_00000f58 + -4);
@@ -946,17 +947,17 @@ uint FUN_00000b8e(uint param_1)
 
 
 
-// ===== FUN_00000bba @ 0x00bba  size=32  callers=[FUN_00000c90,FUN_00000d5c,FUN_00000e34]
+// ===== boot_helper_0bba @ 0x00bba  size=32  callers=[boot_bco_recv_packet,boot_helper_0d5c,boot_helper_0e34]
 
-int FUN_00000bba(void)
+int boot_helper_0bba(void)
 
 {
   int iVar1;
   int iVar2;
   int extraout_r12;
   
-  iVar1 = FUN_00000b5c(0xff);
-  if ((iVar1 == 0x27) && (iVar2 = FUN_00000b5c(0xff), iVar1 = extraout_r12, iVar2 == 1)) {
+  iVar1 = boot_ssi_xfer(0xff);
+  if ((iVar1 == 0x27) && (iVar2 = boot_ssi_xfer(0xff), iVar1 = extraout_r12, iVar2 == 1)) {
     iVar1 = 0xff;
   }
   return iVar1;
@@ -964,9 +965,9 @@ int FUN_00000bba(void)
 
 
 
-// ===== FUN_00000bda @ 0x00bda  size=98  callers=[FUN_00000c90,FUN_00000d5c,FUN_00000e34]
+// ===== boot_helper_0bda @ 0x00bda  size=98  callers=[boot_bco_recv_packet,boot_helper_0d5c,boot_helper_0e34]
 
-undefined4 FUN_00000bda(undefined1 *param_1)
+undefined4 boot_helper_0bda(undefined1 *param_1)
 
 {
   undefined *puVar1;
@@ -998,7 +999,7 @@ LAB_00000c16:
       *param_1 = (char)uVar4;
       return 1;
     }
-    thunk_FUN_000000ba(&DAT_00001388);
+    boot_helper_0f7c(&DAT_00001388);
     uVar3 = uVar3 + 1;
     if (1999 < uVar3) {
       return 0;
@@ -1008,31 +1009,31 @@ LAB_00000c16:
 
 
 
-// ===== FUN_00000c3c @ 0x00c3c  size=84  callers=[]
+// ===== boot_helper_0c3c @ 0x00c3c  size=84  callers=[]
 
-void FUN_00000c3c(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+void boot_helper_0c3c(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
   undefined *puVar1;
   
-  thunk_FUN_000000ba(&DAT_00001388);
+  boot_helper_0f7c(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  FUN_00000b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b8e(0);
-  FUN_00000b8e(param_1);
-  FUN_00000b8e(param_2);
-  FUN_00000b8e(param_3);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b56(puVar1,0x10);
+  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b8e(0);
+  boot_helper_0b8e(param_1);
+  boot_helper_0b8e(param_2);
+  boot_helper_0b8e(param_3);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b56(puVar1,0x10);
   return;
 }
 
 
 
-// ===== FUN_00000c90 @ 0x00c90  size=204  callers=[FUN_00000436]
+// ===== boot_bco_recv_packet @ 0x00c90  size=204  callers=[boot_xmodem_update_loop]
 
-void FUN_00000c90(char *param_1)
+void boot_bco_recv_packet(char *param_1)
 
 {
   ushort uVar1;
@@ -1045,39 +1046,39 @@ void FUN_00000c90(char *param_1)
   uint extraout_r12_00;
   uint uVar7;
   
-  thunk_FUN_000000ba(&DAT_00001388);
+  boot_helper_0f7c(&DAT_00001388);
   puVar2 = PTR_GPIO_PORTC_00000f5c;
-  FUN_00000b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b8e(1);
-  FUN_00000b8e(0);
-  FUN_00000b8e(0);
-  FUN_00000b8e(0);
-  iVar4 = FUN_00000bda(param_1);
+  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b8e(1);
+  boot_helper_0b8e(0);
+  boot_helper_0b8e(0);
+  boot_helper_0b8e(0);
+  iVar4 = boot_helper_0bda(param_1);
   if (iVar4 != 0) {
     if (*param_1 == '\x01') {
-      cVar3 = FUN_00000bba();
+      cVar3 = boot_helper_0bba();
       param_1[1] = cVar3;
-      cVar3 = FUN_00000bba();
+      cVar3 = boot_helper_0bba();
       param_1[2] = cVar3;
-      cVar3 = FUN_00000bba();
+      cVar3 = boot_helper_0bba();
       param_1[3] = cVar3;
     }
     else if (*param_1 == '\x03') {
-      cVar3 = FUN_00000bba();
+      cVar3 = boot_helper_0bba();
       param_1[1] = cVar3;
-      cVar3 = FUN_00000bba();
+      cVar3 = boot_helper_0bba();
       param_1[2] = cVar3;
-      cVar3 = FUN_00000bba();
+      cVar3 = boot_helper_0bba();
       param_1[3] = cVar3;
       uVar1 = *(ushort *)(param_1 + 2);
       if (uVar1 != 0) {
         do {
-          pcVar5 = (char *)FUN_00000b5c(0xff);
+          pcVar5 = (char *)boot_ssi_xfer(0xff);
           pcVar6 = pcVar5;
           uVar7 = extraout_r12;
           if ((pcVar5 == (char *)((int)&Reserved3 + 3)) &&
-             (pcVar6 = (char *)FUN_00000b5c(0xff), uVar7 = extraout_r12_00,
+             (pcVar6 = (char *)boot_ssi_xfer(0xff), uVar7 = extraout_r12_00,
              pcVar6 == (char *)((int)&MasterStackPointer + 1))) {
             pcVar5 = (char *)0xff;
           }
@@ -1091,80 +1092,80 @@ void FUN_00000c90(char *param_1)
       }
     }
   }
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b56(puVar2,0x10);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b56(puVar2,0x10);
   return;
 }
 
 
 
-// ===== FUN_00000d5c @ 0x00d5c  size=112  callers=[FUN_00000436]
+// ===== boot_helper_0d5c @ 0x00d5c  size=112  callers=[boot_xmodem_update_loop]
 
-void FUN_00000d5c(undefined4 param_1,char *param_2)
+void boot_helper_0d5c(undefined4 param_1,char *param_2)
 
 {
   undefined *puVar1;
   char cVar2;
   int iVar3;
   
-  thunk_FUN_000000ba(&DAT_00001388);
+  boot_helper_0f7c(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  FUN_00000b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b8e(1);
-  FUN_00000b8e(param_1);
-  FUN_00000b8e(0);
-  FUN_00000b8e(0);
-  iVar3 = FUN_00000bda(param_2);
+  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b8e(1);
+  boot_helper_0b8e(param_1);
+  boot_helper_0b8e(0);
+  boot_helper_0b8e(0);
+  iVar3 = boot_helper_0bda(param_2);
   if ((iVar3 != 0) && (*param_2 == '\x01')) {
-    cVar2 = FUN_00000bba();
+    cVar2 = boot_helper_0bba();
     param_2[1] = cVar2;
-    cVar2 = FUN_00000bba();
+    cVar2 = boot_helper_0bba();
     param_2[2] = cVar2;
-    cVar2 = FUN_00000bba();
+    cVar2 = boot_helper_0bba();
     param_2[3] = cVar2;
   }
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b56(puVar1,0x10);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b56(puVar1,0x10);
   return;
 }
 
 
 
-// ===== FUN_00000dcc @ 0x00dcc  size=104  callers=[FUN_00000436]
+// ===== boot_bco_send @ 0x00dcc  size=104  callers=[boot_xmodem_update_loop]
 
-void FUN_00000dcc(undefined4 param_1,undefined1 *param_2,uint param_3)
+void boot_bco_send(undefined4 param_1,undefined1 *param_2,uint param_3)
 
 {
   undefined *puVar1;
   uint uVar2;
   
   uVar2 = 0;
-  thunk_FUN_000000ba(&DAT_00001388);
+  boot_helper_0f7c(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  FUN_00000b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b8e(2);
-  FUN_00000b8e(param_1);
-  FUN_00000b8e(param_3 & 0xff);
-  FUN_00000b8e(param_3 >> 8);
+  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b8e(2);
+  boot_helper_0b8e(param_1);
+  boot_helper_0b8e(param_3 & 0xff);
+  boot_helper_0b8e(param_3 >> 8);
   if (param_3 != 0) {
     do {
-      FUN_00000b8e(*param_2);
+      boot_helper_0b8e(*param_2);
       param_2 = param_2 + 1;
       uVar2 = uVar2 + 1;
     } while (uVar2 < param_3);
   }
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b56(puVar1,0x10);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b56(puVar1,0x10);
   return;
 }
 
 
 
-// ===== FUN_00000e34 @ 0x00e34  size=176  callers=[]
+// ===== boot_helper_0e34 @ 0x00e34  size=176  callers=[]
 
-void FUN_00000e34(undefined4 param_1,int param_2)
+void boot_helper_0e34(undefined4 param_1,int param_2)
 
 {
   ushort uVar1;
@@ -1176,29 +1177,29 @@ void FUN_00000e34(undefined4 param_1,int param_2)
   uint extraout_r12_00;
   uint uVar6;
   
-  thunk_FUN_000000ba(&DAT_00001388);
+  boot_helper_0f7c(&DAT_00001388);
   puVar2 = PTR_GPIO_PORTC_00000f5c;
-  FUN_00000b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b8e(3);
-  FUN_00000b8e(param_1);
-  FUN_00000b8e(0);
-  FUN_00000b8e(0);
-  iVar4 = FUN_00000bda(param_2);
+  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b8e(3);
+  boot_helper_0b8e(param_1);
+  boot_helper_0b8e(0);
+  boot_helper_0b8e(0);
+  iVar4 = boot_helper_0bda(param_2);
   if (iVar4 != 0) {
-    uVar3 = FUN_00000bba();
+    uVar3 = boot_helper_0bba();
     *(undefined1 *)(param_2 + 1) = uVar3;
-    uVar3 = FUN_00000bba();
+    uVar3 = boot_helper_0bba();
     *(undefined1 *)(param_2 + 2) = uVar3;
-    uVar3 = FUN_00000bba();
+    uVar3 = boot_helper_0bba();
     *(undefined1 *)(param_2 + 3) = uVar3;
     uVar1 = *(ushort *)(param_2 + 2);
     if (uVar1 != 0) {
       do {
-        iVar5 = FUN_00000b5c(0xff);
+        iVar5 = boot_ssi_xfer(0xff);
         iVar4 = iVar5;
         uVar6 = extraout_r12;
-        if ((iVar5 == 0x27) && (iVar4 = FUN_00000b5c(0xff), uVar6 = extraout_r12_00, iVar4 == 1)) {
+        if ((iVar5 == 0x27) && (iVar4 = boot_ssi_xfer(0xff), uVar6 = extraout_r12_00, iVar4 == 1)) {
           iVar5 = 0xff;
         }
         if (uVar6 < 0x9c) {
@@ -1210,18 +1211,18 @@ void FUN_00000e34(undefined4 param_1,int param_2)
       } while ((uVar6 + 1 & 0xffff) < (uint)uVar1);
     }
   }
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b56(puVar2,0x10);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b56(puVar2,0x10);
   return;
 }
 
 
 
-// ===== FUN_00000ee4 @ 0x00ee4  size=116  callers=[]
+// ===== boot_helper_0ee4 @ 0x00ee4  size=116  callers=[]
 
 /* WARNING: Globals starting with '_' overlap smaller symbols at the same address */
 
-void FUN_00000ee4(void)
+void boot_helper_0ee4(void)
 
 {
   undefined *puVar1;
@@ -1244,33 +1245,33 @@ void FUN_00000ee4(void)
   uStack_14 = ram0x00000f78;
   puVar2 = &local_2c;
   uVar3 = 0;
-  thunk_FUN_000000ba(&DAT_00001388);
+  boot_helper_0f7c(&DAT_00001388);
   puVar1 = PTR_GPIO_PORTC_00000f5c;
-  FUN_00000b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b8e(2);
-  FUN_00000b8e(0x45);
-  FUN_00000b8e(0x1a);
-  FUN_00000b8e(0);
+  boot_helper_0b56(PTR_GPIO_PORTC_00000f5c,0x10,0);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b8e(2);
+  boot_helper_0b8e(0x45);
+  boot_helper_0b8e(0x1a);
+  boot_helper_0b8e(0);
   do {
-    FUN_00000b8e(*(undefined1 *)puVar2);
+    boot_helper_0b8e(*(undefined1 *)puVar2);
     puVar2 = (undefined4 *)((int)puVar2 + 1);
     uVar3 = uVar3 + 1;
   } while (uVar3 < 0x1a);
-  thunk_FUN_000000ba(&DAT_00001388);
-  FUN_00000b56(puVar1,0x10);
-  thunk_FUN_000000ba(s_Beep_switch_enable__x_000061a4 + 4);
+  boot_helper_0f7c(&DAT_00001388);
+  boot_helper_0b56(puVar1,0x10);
+  boot_helper_0f7c(s_Beep_switch_enable__x_000061a4 + 4);
   return;
 }
 
 
 
-// ===== thunk_FUN_000000ba @ 0x00f7c  size=10  callers=[FUN_00000436,FUN_00000bda,FUN_00000c3c,FUN_00000c90,FUN_00000d5c,FUN_00000dcc,FUN_00000e34,FUN_00000ee4,boot_spi_update_main]
+// ===== boot_helper_0f7c @ 0x00f7c  size=10  callers=[boot_bco_recv_packet,boot_bco_send,boot_helper_0bda,boot_helper_0c3c,boot_helper_0d5c,boot_helper_0e34,boot_helper_0ee4,boot_spi_update_main,boot_xmodem_update_loop]
 
-void thunk_FUN_000000ba(void)
+void boot_helper_0f7c(void)
 
 {
-  FUN_000000ba();
+  boot_helper_00ba();
   return;
 }
 
@@ -1406,7 +1407,7 @@ void rt_scatterload(void)
 
 
 
-// ===== vprintf_core @ 0x01578  size=1578  callers=[FUN_00001b80]
+// ===== vprintf_core @ 0x01578  size=1578  callers=[rt_printf_dispatch]
 
 undefined4 vprintf_core(uint *param_1,uint param_2,uint *param_3)
 
@@ -1478,10 +1479,10 @@ undefined4 vprintf_core(uint *param_1,uint param_2,uint *param_3)
       iVar9 = 0;
       puVar13 = (undefined *)0x1890;
       if (param_2 == 0x75) {
-        iVar14 = FUN_000017cc(*param_3,param_1,param_3,uVar8);
+        iVar14 = rt_internal_17cc(*param_3,param_1,param_3,uVar8);
       }
       else {
-        iVar14 = FUN_000017ba();
+        iVar14 = rt_internal_17ba();
         if (iVar14 < 0) {
           iVar14 = -iVar14;
           puVar13 = (undefined *)0x1894;
@@ -1498,14 +1499,14 @@ undefined4 vprintf_core(uint *param_1,uint param_2,uint *param_3)
 LAB_0000186a:
       iVar11 = 0;
       while (iVar14 != 0) {
-        iVar14 = FUN_00002338();
+        iVar14 = rt_internal_2338();
         *(char *)((int)param_1 + iVar11 + 0x24) = extraout_r1 + '0';
         iVar11 = iVar11 + 1;
       }
       goto LAB_00001daa;
     }
     if (param_2 == 0x6f) {
-      uVar8 = FUN_000017cc(*param_3,param_1,param_3,uVar8);
+      uVar8 = rt_internal_17cc(*param_3,param_1,param_3,uVar8);
       uVar10 = 0;
 LAB_00001a48:
       iVar11 = 0;
@@ -1524,7 +1525,7 @@ LAB_00001a48:
     }
     else {
       if (param_2 == 0x78) {
-        uVar8 = FUN_000017cc(*param_3,param_1,param_3,uVar8);
+        uVar8 = rt_internal_17cc(*param_3,param_1,param_3,uVar8);
         uVar10 = 0;
       }
       else {
@@ -1555,7 +1556,7 @@ LAB_000019fe:
           iVar11 = 0;
           while( true ) {
             if (lVar18 == 0) break;
-            lVar18 = FUN_00001d20((int)lVar18,(int)((ulonglong)lVar18 >> 0x20));
+            lVar18 = rt_internal_1d20((int)lVar18,(int)((ulonglong)lVar18 >> 0x20));
             *(char *)((int)param_1 + iVar11 + 0x24) = extraout_r2 + '0';
             iVar11 = iVar11 + 1;
           }
@@ -1593,7 +1594,7 @@ LAB_000019fe:
                 uVar7 = 0xffffffff;
               }
               if (param_1[5] == 0) {
-                FUN_00001904(param_1,puVar5,uVar7);
+                rt_internal_1904(param_1,puVar5,uVar7);
               }
               return 1;
             }
@@ -1601,7 +1602,7 @@ LAB_000019fe:
             uVar7 = 0xffffffff;
           }
           if (param_1[5] == 0) {
-            FUN_000017de(param_1,puVar5,uVar7);
+            rt_internal_17de(param_1,puVar5,uVar7);
           }
           return 1;
         }
@@ -1648,14 +1649,14 @@ LAB_00001daa:
     }
     param_1[6] = param_1[6] - (iVar14 + iVar11 + iVar9);
     if (-1 < (int)(*param_1 << 0x1b)) {
-      FUN_0000176e(param_1);
+      rt_internal_176e(param_1);
     }
     for (iVar12 = 0; iVar12 < iVar9; iVar12 = iVar12 + 1) {
       (*(code *)param_1[1])(puVar13[iVar12],param_1[2]);
       param_1[8] = param_1[8] + 1;
     }
     if ((int)(*param_1 << 0x1b) < 0) {
-      FUN_0000176e(param_1);
+      rt_internal_176e(param_1);
     }
     for (; 0 < iVar14; iVar14 = iVar14 + -1) {
       (*(code *)param_1[1])(0x30,param_1[2]);
@@ -1665,7 +1666,7 @@ LAB_00001daa:
       (*(code *)param_1[1])(*(undefined1 *)((int)param_1 + iVar11 + 0x23),param_1[2]);
       param_1[8] = param_1[8] + 1;
     }
-    FUN_00001798(param_1);
+    rt_internal_1798(param_1);
     uVar7 = 2;
     if (-1 < (int)(*param_1 << 0x18)) {
       uVar7 = 1;
@@ -1675,7 +1676,7 @@ LAB_00001daa:
   puVar4 = (undefined4 *)((int)param_3 + 7U & 0xfffffff8);
   local_60 = *puVar4;
   local_5c = puVar4[1];
-  iVar9 = FUN_000090e4(local_60,local_5c);
+  iVar9 = rt_internal_90e4(local_60,local_5c);
   iVar14 = 0x2d;
   if (-1 < local_5c) {
     iVar14 = 0x2b;
@@ -1684,7 +1685,7 @@ LAB_00001daa:
     }
   }
   if ((iVar9 == 3) || (6 < iVar9)) {
-    FUN_000023b0(param_1,param_2,iVar9,iVar14);
+    rt_fp_naninf(param_1,param_2,iVar9,iVar14);
     return 2;
   }
   if ((int)(*param_1 << 0x1a) < 0) {
@@ -1698,7 +1699,7 @@ LAB_00001daa:
     if ((int)uVar8 < 0x11) {
       uVar10 = uVar8 + 1;
     }
-    FUN_00001e5a(&local_30,local_53 + 3,&local_60,uVar10,0);
+    rt_fp_format(&local_30,local_53 + 3,&local_60,uVar10,0);
     unaff_r5 = uVar8 + 1;
 LAB_0000214c:
     unaff_r6 = 0;
@@ -1707,7 +1708,7 @@ LAB_0000214c:
   else {
     if (param_2 == 0x66) {
       unaff_r9 = -0x80000000;
-      FUN_00001e5a(&local_30,local_53 + 3,&local_60,uVar8,1);
+      rt_fp_format(&local_30,local_53 + 3,&local_60,uVar8,1);
       unaff_r6 = 0;
       unaff_r5 = local_2c;
       if (iStack_28 == 0) {
@@ -1728,7 +1729,7 @@ LAB_0000214c:
     if ((int)uVar8 < 0x12) {
       uVar10 = uVar8;
     }
-    FUN_00001e5a(&local_30,local_53 + 3,&local_60,uVar10,0);
+    rt_fp_format(&local_30,local_53 + 3,&local_60,uVar10,0);
     unaff_r6 = 0;
     unaff_r5 = uVar8;
     if (-1 < (int)(*param_1 << 0x1c)) {
@@ -1764,7 +1765,7 @@ LAB_00002176:
       cVar2 = '-';
     }
     while ((0 < iVar9 || (unaff_r9 != 0))) {
-      unaff_r9 = FUN_00002338(unaff_r9);
+      unaff_r9 = rt_internal_2338(unaff_r9);
       pcVar15 = pcVar15 + -1;
       *pcVar15 = extraout_r1_00 + '0';
       iVar9 = iVar9 + -1;
@@ -1780,14 +1781,14 @@ LAB_00002176:
   pcVar16 = local_53 + (2 - (int)pcVar15);
   param_1[6] = (param_1[6] - (int)(pcVar16 + (iVar14 != 0) + unaff_r5 + (unaff_r10 >> 0x1f))) - 1;
   if (-1 < (int)(*param_1 << 0x1b)) {
-    FUN_0000176e(param_1);
+    rt_internal_176e(param_1);
   }
   if (iVar14 != 0) {
     (*(code *)param_1[1])(iVar14,param_1[2]);
     param_1[8] = param_1[8] + 1;
   }
   if ((int)(*param_1 << 0x1b) < 0) {
-    FUN_0000176e(param_1);
+    rt_internal_176e(param_1);
   }
   while (uVar8 = unaff_r5 - 1, 0 < (int)unaff_r5) {
     if ((unaff_r6 < 0) || ((int)local_2c <= unaff_r6)) {
@@ -1806,7 +1807,7 @@ LAB_00002176:
     unaff_r10 = unaff_r10 + -1;
     unaff_r5 = uVar8;
     if (unaff_r10 == 0) {
-      iVar9 = FUN_000023a4();
+      iVar9 = rt_internal_23a4();
       (*(code *)param_1[1])
                 (*(undefined1 *)((int)*(int **)(iVar9 + 0xc) + **(int **)(iVar9 + 0xc)),param_1[2]);
       param_1[8] = param_1[8] + 1;
@@ -1817,34 +1818,34 @@ LAB_00002176:
     param_1[8] = param_1[8] + 1;
     pcVar15 = pcVar15 + 1;
   }
-  FUN_00001798(param_1);
+  rt_internal_1798(param_1);
   return 2;
 }
 
 
 
-// ===== FUN_00001608 @ 0x01608  size=36  callers=[rt_entry]
+// ===== rt_lib_init @ 0x01608  size=36  callers=[rt_entry]
 
-undefined8 FUN_00001608(undefined4 param_1,undefined4 param_2)
+undefined8 rt_lib_init(undefined4 param_1,undefined4 param_2)
 
 {
   int iVar1;
   int iVar2;
   undefined4 uVar3;
   
-  iVar1 = FUN_000023a4();
-  iVar2 = FUN_00009700(0,0);
+  iVar1 = rt_internal_23a4();
+  iVar2 = rt_internal_9700(0,0);
   *(int *)(iVar1 + 4) = iVar2 + 1;
-  uVar3 = FUN_000096d4(0,0);
+  uVar3 = rt_internal_96d4(0,0);
   *(undefined4 *)(iVar1 + 0xc) = uVar3;
   return CONCAT44(param_2,param_1);
 }
 
 
 
-// ===== FUN_0000162c @ 0x0162c  size=4  callers=[FUN_00001642]
+// ===== rt_internal_162c @ 0x0162c  size=4  callers=[rt_internal_1642]
 
-void FUN_0000162c(void)
+void rt_internal_162c(void)
 
 {
   return;
@@ -1861,12 +1862,12 @@ void rt_entry(void)
   undefined4 uVar2;
   undefined4 extraout_r2;
   
-  uVar2 = FUN_00002348();
-  FUN_00001608(uVar2,extraout_r2);
+  uVar2 = rt_heap_init();
+  rt_lib_init(uVar2,extraout_r2);
   main();
-  FUN_000024fc();
-  FUN_0000162c();
-  FUN_00002510();
+  rt_internal_24fc();
+  rt_internal_162c();
+  rt_internal_2510();
   do {
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
@@ -1878,15 +1879,15 @@ void rt_entry(void)
 
 
 
-// ===== FUN_00001642 @ 0x01642  size=18  callers=[FUN_000024fc]
+// ===== rt_internal_1642 @ 0x01642  size=18  callers=[rt_internal_24fc]
 
-void FUN_00001642(void)
+void rt_internal_1642(void)
 
 {
   bool bVar1;
   
-  FUN_0000162c();
-  FUN_00002510();
+  rt_internal_162c();
+  rt_internal_2510();
   do {
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
@@ -1917,9 +1918,9 @@ undefined4 rt_memclr(void)
 
 
 
-// ===== FUN_0000165c @ 0x0165c  size=4  callers=[FUN_00008250]
+// ===== cpu_wfi @ 0x0165c  size=4  callers=[SysCtlDeepSleep]
 
-void FUN_0000165c(void)
+void cpu_wfi(void)
 
 {
   WaitForInterrupt();
@@ -1928,9 +1929,9 @@ void FUN_0000165c(void)
 
 
 
-// ===== FUN_00001660 @ 0x01660  size=6  callers=[SysCtlClockSet]
+// ===== rt_internal_1660 @ 0x01660  size=6  callers=[SysCtlClockSet]
 
-void FUN_00001660(int param_1)
+void rt_internal_1660(int param_1)
 
 {
   do {
@@ -1941,9 +1942,9 @@ void FUN_00001660(int param_1)
 
 
 
-// ===== FUN_00001668 @ 0x01668  size=10  callers=[FUN_00002348]
+// ===== rt_internal_1668 @ 0x01668  size=10  callers=[rt_heap_init]
 
-undefined8 FUN_00001668(void)
+undefined8 rt_internal_1668(void)
 
 {
   return CONCAT44(PTR_DAT_00001678,PTR_DAT_00001674);
@@ -1951,9 +1952,10 @@ undefined8 FUN_00001668(void)
 
 
 
-// ===== FUN_00001680 @ 0x01680  size=34  callers=[uart_printf]
+// ===== rt_printf_entry @ 0x01680  size=34  callers=[uart_printf]
 
-undefined4 FUN_00001680(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4
+rt_printf_entry(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 uVar1;
@@ -1962,16 +1964,16 @@ undefined4 FUN_00001680(undefined4 param_1,undefined4 param_2,undefined4 param_3
   
   local_10 = param_1;
   uStack_c = param_4;
-  uVar1 = FUN_000018d2(param_2,DAT_000016a4 + 0x168e,&local_10,param_3);
-  FUN_000018f8(0,&local_10);
+  uVar1 = rt_vfprintf(param_2,DAT_000016a4 + 0x168e,&local_10,param_3);
+  rt_internal_18f8(0,&local_10);
   return uVar1;
 }
 
 
 
-// ===== FUN_000016a8 @ 0x016a8  size=62  callers=[uart_printf]
+// ===== rt_internal_16a8 @ 0x016a8  size=62  callers=[uart_printf]
 
-int FUN_000016a8(uint *param_1)
+int rt_internal_16a8(uint *param_1)
 
 {
   uint *puVar1;
@@ -2010,9 +2012,9 @@ int FUN_000016a8(uint *param_1)
 
 
 
-// ===== FUN_000016e8 @ 0x016e8  size=126  callers=[FUN_000096d4,FUN_00009700]
+// ===== rt_internal_16e8 @ 0x016e8  size=126  callers=[rt_internal_96d4,rt_internal_9700]
 
-int FUN_000016e8(uint *param_1,uint *param_2)
+int rt_internal_16e8(uint *param_1,uint *param_2)
 
 {
   uint *puVar1;
@@ -2058,9 +2060,9 @@ int FUN_000016e8(uint *param_1,uint *param_2)
 
 
 
-// ===== FUN_0000176e @ 0x0176e  size=42  callers=[FUN_000017de,FUN_00001904,FUN_000023b0,vprintf_core]
+// ===== rt_internal_176e @ 0x0176e  size=42  callers=[rt_fp_naninf,rt_internal_17de,rt_internal_1904,vprintf_core]
 
-void FUN_0000176e(uint *param_1)
+void rt_internal_176e(uint *param_1)
 
 {
   uint uVar1;
@@ -2082,9 +2084,9 @@ void FUN_0000176e(uint *param_1)
 
 
 
-// ===== FUN_00001798 @ 0x01798  size=34  callers=[FUN_000017de,FUN_00001904,FUN_000023b0,vprintf_core]
+// ===== rt_internal_1798 @ 0x01798  size=34  callers=[rt_fp_naninf,rt_internal_17de,rt_internal_1904,vprintf_core]
 
-void FUN_00001798(uint *param_1)
+void rt_internal_1798(uint *param_1)
 
 {
   uint uVar1;
@@ -2101,9 +2103,9 @@ void FUN_00001798(uint *param_1)
 
 
 
-// ===== FUN_000017ba @ 0x017ba  size=18  callers=[vprintf_core]
+// ===== rt_internal_17ba @ 0x017ba  size=18  callers=[vprintf_core]
 
-int FUN_000017ba(int param_1,int *param_2)
+int rt_internal_17ba(int param_1,int *param_2)
 
 {
   if (*param_2 << 0x15 < 0) {
@@ -2117,9 +2119,9 @@ int FUN_000017ba(int param_1,int *param_2)
 
 
 
-// ===== FUN_000017cc @ 0x017cc  size=18  callers=[vprintf_core]
+// ===== rt_internal_17cc @ 0x017cc  size=18  callers=[vprintf_core]
 
-uint FUN_000017cc(uint param_1,int *param_2)
+uint rt_internal_17cc(uint param_1,int *param_2)
 
 {
   if (*param_2 << 0x15 < 0) {
@@ -2133,9 +2135,9 @@ uint FUN_000017cc(uint param_1,int *param_2)
 
 
 
-// ===== FUN_000017de @ 0x017de  size=82  callers=[vprintf_core]
+// ===== rt_internal_17de @ 0x017de  size=82  callers=[vprintf_core]
 
-void FUN_000017de(int *param_1,undefined1 *param_2,uint param_3)
+void rt_internal_17de(int *param_1,undefined1 *param_2,uint param_3)
 
 {
   uint uVar1;
@@ -2154,19 +2156,19 @@ void FUN_000017de(int *param_1,undefined1 *param_2,uint param_3)
   puVar2 = param_2 + uVar1;
   param_1[6] = param_1[6] - uVar1;
   param_1[8] = param_1[8] + uVar1;
-  FUN_0000176e(param_1);
+  rt_internal_176e(param_1);
   for (; param_2 < puVar2; param_2 = param_2 + 1) {
     (*(code *)param_1[1])(*param_2,param_1[2]);
   }
-  FUN_00001798(param_1);
+  rt_internal_1798(param_1);
   return;
 }
 
 
 
-// ===== FUN_000018d2 @ 0x018d2  size=34  callers=[FUN_00001680]
+// ===== rt_vfprintf @ 0x018d2  size=34  callers=[rt_printf_entry]
 
-void FUN_000018d2(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+void rt_vfprintf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined1 auStack_44 [4];
@@ -2181,15 +2183,15 @@ void FUN_000018d2(undefined4 param_1,undefined4 param_2,undefined4 param_3,undef
   local_40 = param_2;
   uStack_3c = param_3;
   uStack_34 = param_1;
-  FUN_00001b80(auStack_44,param_4);
+  rt_printf_dispatch(auStack_44,param_4);
   return;
 }
 
 
 
-// ===== FUN_000018f8 @ 0x018f8  size=10  callers=[FUN_00001680]
+// ===== rt_internal_18f8 @ 0x018f8  size=10  callers=[rt_printf_entry]
 
-void FUN_000018f8(undefined1 param_1,undefined4 *param_2)
+void rt_internal_18f8(undefined1 param_1,undefined4 *param_2)
 
 {
   undefined1 *puVar1;
@@ -2202,9 +2204,9 @@ void FUN_000018f8(undefined1 param_1,undefined4 *param_2)
 
 
 
-// ===== FUN_00001904 @ 0x01904  size=178  callers=[vprintf_core]
+// ===== rt_internal_1904 @ 0x01904  size=178  callers=[vprintf_core]
 
-undefined8 FUN_00001904(int *param_1,int param_2,int param_3)
+undefined8 rt_internal_1904(int *param_1,int param_2,int param_3)
 
 {
   undefined *puVar1;
@@ -2230,16 +2232,16 @@ undefined8 FUN_00001904(int *param_1,int param_2,int param_3)
   do {
     if (((*param_1 << 0x1a < 0) && (param_1[7] <= iVar6)) ||
        ((param_3 <= iVar5 && (*(short *)(param_2 + iVar5 * 2) == 0)))) goto LAB_0000195c;
-    iVar2 = FUN_000022f8(&local_38,*(undefined2 *)(param_2 + iVar5 * 2),&local_30);
+    iVar2 = rt_internal_22f8(&local_38,*(undefined2 *)(param_2 + iVar5 * 2),&local_30);
     if (iVar2 != -1) {
       if ((*param_1 << 0x1a < 0) && ((uint)param_1[7] < (uint)(iVar6 + iVar2))) {
 LAB_0000195c:
         param_1[6] = param_1[6] - iVar6;
-        FUN_0000176e(param_1);
+        rt_internal_176e(param_1);
         local_30 = *puVar7;
         uStack_2c = *(undefined4 *)(puVar1 + 0x191a);
         for (iVar2 = 0; iVar2 < iVar5; iVar2 = iVar2 + 1) {
-          uVar3 = FUN_000022f8(&local_38,*(undefined2 *)(param_2 + iVar2 * 2),&local_30);
+          uVar3 = rt_internal_22f8(&local_38,*(undefined2 *)(param_2 + iVar2 * 2),&local_30);
           if (uVar3 != 0xffffffff) {
             for (uVar4 = 0; uVar4 < uVar3; uVar4 = uVar4 + 1) {
               (*(code *)param_1[1])(*(undefined1 *)((int)&local_38 + uVar4),param_1[2]);
@@ -2247,7 +2249,7 @@ LAB_0000195c:
           }
         }
         param_1[8] = param_1[8] + iVar6;
-        FUN_00001798(param_1);
+        rt_internal_1798(param_1);
         return CONCAT44(iStack_34,local_38);
       }
       iVar6 = iVar6 + iVar2;
@@ -2258,9 +2260,9 @@ LAB_0000195c:
 
 
 
-// ===== FUN_00001b80 @ 0x01b80  size=410  callers=[FUN_000018d2]
+// ===== rt_printf_dispatch @ 0x01b80  size=410  callers=[rt_vfprintf]
 
-uint FUN_00001b80(uint *param_1,uint *param_2)
+uint rt_printf_dispatch(uint *param_1,uint *param_2)
 
 {
   undefined *puVar1;
@@ -2377,9 +2379,9 @@ LAB_00001d0a:
 
 
 
-// ===== FUN_00001d20 @ 0x01d20  size=138  callers=[FUN_00001e5a,vprintf_core]
+// ===== rt_internal_1d20 @ 0x01d20  size=138  callers=[rt_fp_format,vprintf_core]
 
-undefined8 FUN_00001d20(uint param_1,uint param_2)
+undefined8 rt_internal_1d20(uint param_1,uint param_2)
 
 {
   uint uVar1;
@@ -2412,11 +2414,11 @@ undefined8 FUN_00001d20(uint param_1,uint param_2)
 
 
 
-// ===== FUN_00001e5a @ 0x01e5a  size=486  callers=[vprintf_core]
+// ===== rt_fp_format @ 0x01e5a  size=486  callers=[vprintf_core]
 
 /* WARNING: Removing unreachable block (ram,0x00001ea2) */
 
-void FUN_00001e5a(uint *param_1,char *param_2,int *param_3,uint param_4,uint param_5)
+void rt_fp_format(uint *param_1,char *param_2,int *param_3,uint param_4,uint param_5)
 
 {
   char cVar1;
@@ -2491,18 +2493,18 @@ LAB_00001ef2:
     if (iVar3 < 0) {
       iVar4 = -iVar3;
     }
-    FUN_0000242c(local_5c,iVar4,uVar6);
-    uVar9 = FUN_00002526(local_44,local_48);
+    rt_internal_242c(local_5c,iVar4,uVar6);
+    uVar9 = rt_internal_2526(local_44,local_48);
     local_68._4_4_ = (undefined4)((ulonglong)uVar9 >> 0x20);
     local_68._0_4_ = (int)uVar9 + -0x201f;
     if (iVar3 < 1) {
       local_5c[0] = local_5c[0] + -0x201f;
-      local_68 = FUN_00002a30(&local_68,local_5c,0);
+      local_68 = rt_internal_2a30(&local_68,local_5c,0);
       uVar6 = extraout_r2_02;
     }
     else {
       local_5c[0] = local_5c[0] + 0x201f;
-      local_68 = FUN_00002a08(&local_68,local_5c,0);
+      local_68 = rt_internal_2a08(&local_68,local_5c,0);
       uVar6 = extraout_r2_01;
     }
     uVar7 = (undefined4)(local_68 >> 0x20);
@@ -2516,7 +2518,7 @@ LAB_00001ef2:
       uVar8 = 0;
       while( true ) {
         if ((lVar10 == 0) || (0x10 < (int)uVar8)) break;
-        lVar10 = FUN_00001d20((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
+        lVar10 = rt_internal_1d20((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
         param_2[uVar8] = extraout_r2_00 + '0';
         uVar8 = uVar8 + 1;
       }
@@ -2545,7 +2547,7 @@ LAB_0000202a:
     while( true ) {
       uVar8 = uVar8 - 1;
       if ((int)uVar8 < 0) break;
-      lVar10 = FUN_00001d20((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
+      lVar10 = rt_internal_1d20((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
       param_2[uVar8] = extraout_r2 + '0';
     }
     bVar2 = true;
@@ -2568,16 +2570,16 @@ LAB_00001fb4:
 
 
 
-// ===== FUN_000022f8 @ 0x022f8  size=64  callers=[FUN_00001904]
+// ===== rt_internal_22f8 @ 0x022f8  size=64  callers=[rt_internal_1904]
 
-undefined4 FUN_000022f8(undefined1 *param_1,uint param_2,undefined4 param_3)
+undefined4 rt_internal_22f8(undefined1 *param_1,uint param_2,undefined4 param_3)
 
 {
   int *piVar1;
   int iVar2;
   undefined4 uVar3;
   
-  piVar1 = (int *)FUN_00002394();
+  piVar1 = (int *)rt_internal_2394();
   iVar2 = *piVar1;
   if (*(char *)(iVar2 + 0x101) == '\x01') {
                     /* WARNING: Could not recover jumptable at 0x00002322. Too many branches */
@@ -2594,9 +2596,9 @@ undefined4 FUN_000022f8(undefined1 *param_1,uint param_2,undefined4 param_3)
 
 
 
-// ===== FUN_00002338 @ 0x02338  size=16  callers=[vprintf_core]
+// ===== rt_internal_2338 @ 0x02338  size=16  callers=[vprintf_core]
 
-undefined8 FUN_00002338(uint param_1)
+undefined8 rt_internal_2338(uint param_1)
 
 {
   return CONCAT44(param_1 % 10,param_1 / 10);
@@ -2604,9 +2606,9 @@ undefined8 FUN_00002338(uint param_1)
 
 
 
-// ===== FUN_00002348 @ 0x02348  size=74  callers=[rt_entry]
+// ===== rt_heap_init @ 0x02348  size=74  callers=[rt_entry]
 
-void FUN_00002348(void)
+void rt_heap_init(void)
 
 {
   uint uVar1;
@@ -2614,11 +2616,11 @@ void FUN_00002348(void)
   undefined4 unaff_lr;
   uint *puVar3;
   
-  uVar1 = FUN_00002508();
+  uVar1 = rt_internal_2508();
   *(undefined4 *)((uVar1 & 0xfffffff8) + 0x5c) = unaff_lr;
   puVar3 = (uint *)((uVar1 & 0xfffffff8) + 0x58);
   *puVar3 = uVar1;
-  FUN_00001668();
+  rt_internal_1668();
   puVar2 = (undefined4 *)*puVar3;
   *puVar2 = 0;
   puVar2[1] = 0;
@@ -2641,22 +2643,22 @@ void FUN_00002348(void)
 
 
 
-// ===== FUN_00002394 @ 0x02394  size=10  callers=[FUN_000022f8]
+// ===== rt_internal_2394 @ 0x02394  size=10  callers=[rt_internal_22f8]
 
-int FUN_00002394(void)
+int rt_internal_2394(void)
 
 {
   int iVar1;
   
-  iVar1 = FUN_000023a4();
+  iVar1 = rt_internal_23a4();
   return iVar1 + 4;
 }
 
 
 
-// ===== FUN_000023a4 @ 0x023a4  size=4  callers=[FUN_00001608,FUN_00002394,vprintf_core]
+// ===== rt_internal_23a4 @ 0x023a4  size=4  callers=[rt_internal_2394,rt_lib_init,vprintf_core]
 
-undefined * FUN_000023a4(void)
+undefined * rt_internal_23a4(void)
 
 {
   return PTR_DAT_000023ac;
@@ -2664,9 +2666,9 @@ undefined * FUN_000023a4(void)
 
 
 
-// ===== FUN_000023b0 @ 0x023b0  size=108  callers=[vprintf_core]
+// ===== rt_fp_naninf @ 0x023b0  size=108  callers=[vprintf_core]
 
-void FUN_000023b0(uint *param_1,undefined4 param_2,int param_3,int param_4)
+void rt_fp_naninf(uint *param_1,undefined4 param_2,int param_3,int param_4)
 
 {
   uint uVar1;
@@ -2694,7 +2696,7 @@ void FUN_000023b0(uint *param_1,undefined4 param_2,int param_3,int param_4)
   if (param_4 != 0) {
     param_1[6] = uVar1 - 4;
   }
-  FUN_0000176e(param_1);
+  rt_internal_176e(param_1);
   if (param_4 == 0) {
     uVar1 = param_1[8];
   }
@@ -2708,17 +2710,17 @@ void FUN_000023b0(uint *param_1,undefined4 param_2,int param_3,int param_4)
     (*(code *)param_1[1])(*puVar2,param_1[2]);
     puVar2 = puVar2 + 1;
   }
-  FUN_00001798(param_1);
+  rt_internal_1798(param_1);
   return;
 }
 
 
 
-// ===== FUN_0000242c @ 0x0242c  size=202  callers=[FUN_00001e5a]
+// ===== rt_internal_242c @ 0x0242c  size=202  callers=[rt_fp_format]
 
 /* WARNING: Type propagation algorithm not settling */
 
-void FUN_0000242c(undefined8 *param_1,int param_2,int param_3)
+void rt_internal_242c(undefined8 *param_1,int param_2,int param_3)
 
 {
   undefined *puVar1;
@@ -2762,8 +2764,8 @@ void FUN_0000242c(undefined8 *param_1,int param_2,int param_3)
       uVar6 != 0; uVar6 = (int)uVar6 >> 1) {
     if ((uVar6 & 1) != 0) {
       local_2c = auVar10;
-      auVar10 = (undefined1  [8])FUN_00002a30(local_2c,puVar1 + iVar8 * 0xc + 0x23c0,param_3,puVar5)
-      ;
+      auVar10 = (undefined1  [8])
+                rt_internal_2a30(local_2c,puVar1 + iVar8 * 0xc + 0x23c0,param_3,puVar5);
       puVar5 = (undefined8 *)((int)local_2c + 0xc);
       uStack_24 = extraout_r2;
     }
@@ -2779,7 +2781,7 @@ void FUN_0000242c(undefined8 *param_1,int param_2,int param_3)
       if (puVar3[3] + param_3 == 0) {
         local_3c = local_3c + param_3;
       }
-      uVar11 = FUN_00002a30(&local_38,&local_44,param_3);
+      uVar11 = rt_internal_2a30(&local_38,&local_44,param_3);
       puVar5 = (undefined8 *)local_2c;
       uStack_30 = extraout_r2_00;
       auVar10 = local_2c;
@@ -2787,11 +2789,11 @@ void FUN_0000242c(undefined8 *param_1,int param_2,int param_3)
     iVar8 = iVar8 + 1;
   }
   if (bVar9) {
-    uVar11 = FUN_00002a30(&local_38,local_2c,param_3,puVar5);
+    uVar11 = rt_internal_2a30(&local_38,local_2c,param_3,puVar5);
     uVar4 = extraout_r2_02;
   }
   else {
-    uVar11 = FUN_00002a08();
+    uVar11 = rt_internal_2a08();
     uVar4 = extraout_r2_01;
   }
   *param_1 = uVar11;
@@ -2801,20 +2803,20 @@ void FUN_0000242c(undefined8 *param_1,int param_2,int param_3)
 
 
 
-// ===== FUN_000024fc @ 0x024fc  size=12  callers=[rt_entry]
+// ===== rt_internal_24fc @ 0x024fc  size=12  callers=[rt_entry]
 
-undefined * FUN_000024fc(undefined4 param_1)
+undefined * rt_internal_24fc(undefined4 param_1)
 
 {
-  FUN_00001642(param_1);
+  rt_internal_1642(param_1);
   return PTR_DAT_0000250c;
 }
 
 
 
-// ===== FUN_00002508 @ 0x02508  size=4  callers=[FUN_00002348]
+// ===== rt_internal_2508 @ 0x02508  size=4  callers=[rt_heap_init]
 
-undefined * FUN_00002508(void)
+undefined * rt_internal_2508(void)
 
 {
   return PTR_DAT_0000250c;
@@ -2822,9 +2824,9 @@ undefined * FUN_00002508(void)
 
 
 
-// ===== FUN_00002510 @ 0x02510  size=10  callers=[FUN_00001642]
+// ===== rt_internal_2510 @ 0x02510  size=10  callers=[rt_internal_1642]
 
-undefined8 FUN_00002510(void)
+undefined8 rt_internal_2510(void)
 
 {
   software_bkpt(0xab);
@@ -2833,9 +2835,9 @@ undefined8 FUN_00002510(void)
 
 
 
-// ===== FUN_00002526 @ 0x02526  size=228  callers=[FUN_00001e5a]
+// ===== rt_internal_2526 @ 0x02526  size=228  callers=[rt_fp_format]
 
-undefined8 FUN_00002526(uint param_1,uint param_2)
+undefined8 rt_internal_2526(uint param_1,uint param_2)
 
 {
   uint uVar1;
@@ -2919,9 +2921,9 @@ undefined8 FUN_00002526(uint param_1,uint param_2)
 
 
 
-// ===== FUN_0000260a @ 0x0260a  size=696  callers=[FUN_00002a08]
+// ===== rt_fp_digits_a @ 0x0260a  size=696  callers=[rt_internal_2a08]
 
-ulonglong FUN_0000260a(uint param_1,uint param_2,uint param_3,uint param_4)
+ulonglong rt_fp_digits_a(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   bool bVar1;
@@ -3132,9 +3134,9 @@ ulonglong FUN_0000260a(uint param_1,uint param_2,uint param_3,uint param_4)
 
 
 
-// ===== FUN_00002942 @ 0x02942  size=198  callers=[FUN_00002a08,FUN_00002a30]
+// ===== rt_bignum_mul @ 0x02942  size=198  callers=[rt_internal_2a08,rt_internal_2a30]
 
-undefined8 FUN_00002942(uint param_1,uint param_2,uint param_3,uint param_4)
+undefined8 rt_bignum_mul(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   uint uVar1;
@@ -3189,37 +3191,37 @@ undefined8 FUN_00002942(uint param_1,uint param_2,uint param_3,uint param_4)
 
 
 
-// ===== FUN_00002a08 @ 0x02a08  size=40  callers=[FUN_00001e5a,FUN_0000242c]
+// ===== rt_internal_2a08 @ 0x02a08  size=40  callers=[rt_fp_format,rt_internal_242c]
 
-void FUN_00002a08(int *param_1,int *param_2)
+void rt_internal_2a08(int *param_1,int *param_2)
 
 {
   if ((param_1[1] & ~(*param_1 << 1)) < 0 && (param_2[1] & ~(*param_2 << 1)) < 0) {
-    FUN_0000260a(*param_1,param_1[1],param_1[2]);
-    FUN_00002942();
+    rt_fp_digits_a(*param_1,param_1[1],param_1[2]);
+    rt_bignum_mul();
   }
   return;
 }
 
 
 
-// ===== FUN_00002a30 @ 0x02a30  size=40  callers=[FUN_00001e5a,FUN_0000242c]
+// ===== rt_internal_2a30 @ 0x02a30  size=40  callers=[rt_fp_format,rt_internal_242c]
 
-void FUN_00002a30(uint *param_1,uint *param_2)
+void rt_internal_2a30(uint *param_1,uint *param_2)
 
 {
   if ((*param_1 & 0x40000000) == 0 && (*param_2 & 0x40000000) == 0) {
-    FUN_00002a58(*param_1,param_1[1],param_1[2]);
-    FUN_00002942();
+    rt_fp_digits_b(*param_1,param_1[1],param_1[2]);
+    rt_bignum_mul();
   }
   return;
 }
 
 
 
-// ===== FUN_00002a58 @ 0x02a58  size=580  callers=[FUN_00002a30]
+// ===== rt_fp_digits_b @ 0x02a58  size=580  callers=[rt_internal_2a30]
 
-ulonglong FUN_00002a58(uint param_1,uint param_2,uint param_3,uint param_4)
+ulonglong rt_fp_digits_b(uint param_1,uint param_2,uint param_3,uint param_4)
 
 {
   uint uVar1;
@@ -3410,8 +3412,8 @@ void led_or_mode_set(int param_1)
 
 {
   if (param_1 == 1) {
-    bco_send3(0x34,7,0);
-    bco_send3(0x36,7,0x30);
+    i2c_write_reg(0x34,7,0);
+    i2c_write_reg(0x36,7,0x30);
     *PTR_DAT_00002ce8 = 0;
   }
   else {
@@ -3419,17 +3421,17 @@ void led_or_mode_set(int param_1)
       set_master_volume(0);
       *PTR_DAT_00002ce8 = 1;
     }
-    bco_send3(0x34,7,0xff);
-    bco_send3(0x36,7,0xff);
+    i2c_write_reg(0x34,7,0xff);
+    i2c_write_reg(0x36,7,0xff);
   }
   return;
 }
 
 
 
-// ===== FUN_00002cec @ 0x02cec  size=68  callers=[dsp_boot]
+// ===== amp_init_tas5710 @ 0x02cec  size=68  callers=[dsp_boot]
 
-void FUN_00002cec(void)
+void amp_init_tas5710(void)
 
 {
   uint uVar1;
@@ -3439,7 +3441,7 @@ void FUN_00002cec(void)
   GPIOPinWrite(PTR_GPIO_PORTB_00002d30,1);
   delay_ms(0x14);
   for (uVar1 = 0; uVar1 < 10; uVar1 = uVar1 + 1 & 0xff) {
-    bco_send3(0x36,PTR_PTR_00002d34[uVar1 * 2],PTR_PTR_00002d34[uVar1 * 2 + 1]);
+    i2c_write_reg(0x36,PTR_PTR_00002d34[uVar1 * 2],PTR_PTR_00002d34[uVar1 * 2 + 1]);
   }
   return;
 }
@@ -3455,39 +3457,39 @@ void bco_configure_properties(void)
   undefined1 auStack_24 [2];
   undefined1 auStack_22 [2];
   undefined1 local_20;
-  undefined1 auStack_18 [20];
+  char acStack_18 [20];
   
   *PTR_g_sys_ready_00002de8 = 1;
   *PTR_DAT_00002dec = 0;
   *PTR_DAT_00002df0 = 0;
   if (*PTR_DAT_00002df4 == '\0') {
     *PTR_DAT_00002df4 = 1;
-    FUN_00003428(&DAT_00002df8,auStack_18);
-    iVar1 = FUN_00009202(auStack_18,&DAT_00002e20);
+    bco_get_cne(&DAT_00002df8,acStack_18);
+    iVar1 = strcmp(acStack_18,&DAT_00002e20);
     if (iVar1 == 0) {
-      FUN_000096b8(&DAT_00002e24,auStack_24);
+      strcpy_len(&DAT_00002e24,auStack_24);
     }
     else {
-      iVar1 = FUN_00009202(auStack_18,&DAT_00002e28);
+      iVar1 = strcmp(acStack_18,&DAT_00002e28);
       if (iVar1 == 0) {
-        FUN_000096b8(&DAT_00002e2c,auStack_24);
+        strcpy_len(&DAT_00002e2c,auStack_24);
       }
       else {
-        iVar1 = FUN_00009202(auStack_18,&DAT_00002e30);
+        iVar1 = strcmp(acStack_18,&DAT_00002e30);
         if (iVar1 == 0) {
-          FUN_000096b8(&DAT_00002e34,auStack_24);
+          strcpy_len(&DAT_00002e34,auStack_24);
         }
       }
     }
-    FUN_00003428(PTR_s__CommunicationSettings_Shell_00002e38,auStack_18);
-    iVar1 = FUN_00009202(auStack_18,s_UART1_00002e3c);
+    bco_get_cne(PTR_s__CommunicationSettings_Shell_00002e38,acStack_18);
+    iVar1 = strcmp(acStack_18,s_UART1_00002e3c);
     if (iVar1 == 0) {
-      FUN_000096b8(&DAT_00002e44,auStack_22);
+      strcpy_len(&DAT_00002e44,auStack_22);
     }
     else {
-      iVar1 = FUN_00009202(auStack_18,s_TELNET_00002e48);
+      iVar1 = strcmp(acStack_18,s_TELNET_00002e48);
       if (iVar1 == 0) {
-        FUN_000096b8(&DAT_00002e50,auStack_22);
+        strcpy_len(&DAT_00002e50,auStack_22);
       }
     }
     local_20 = 0;
@@ -3704,7 +3706,7 @@ void bco_init_state_machine
 
 
 
-// ===== ssi_xfer_wrap @ 0x032e0  size=16  callers=[FUN_000091a4,bco_read_byte]
+// ===== ssi_xfer_wrap @ 0x032e0  size=16  callers=[bco_read_byte,bco_spi_escape]
 
 undefined4 ssi_xfer_wrap(undefined4 param_1)
 
@@ -3776,15 +3778,15 @@ void bco_msg_field(void)
       puVar1[0x106] = puVar1[7];
       puVar1[0x107] = puVar1[8];
       *(undefined2 *)(puVar1 + 0x104) = 0;
-      FUN_00009304(0x3f);
+      iap_send_ack(0x3f);
     }
     else if (PTR_g_var_456_00003424[4] == 'C') {
       PTR_g_var_456_00003424[0x108] = PTR_g_var_456_00003424[5];
       puVar1[0x109] = puVar1[6];
       puVar1[0x106] = puVar1[7];
       puVar1[0x107] = puVar1[8];
-      FUN_00009304(0x43);
-      FUN_000063c8();
+      iap_send_ack(0x43);
+      iap_state_machine();
     }
   }
   return;
@@ -3792,28 +3794,30 @@ void bco_msg_field(void)
 
 
 
-// ===== FUN_00003428 @ 0x03428  size=98  callers=[bco_configure_properties,bco_write_cne]
+// ===== bco_get_cne @ 0x03428  size=98  callers=[bco_configure_properties,bco_write_cne]
 
-ushort FUN_00003428(undefined4 param_1,int param_2)
+ushort bco_get_cne(char *param_1,int param_2)
 
 {
   ushort uVar1;
-  int iVar2;
+  size_t sVar2;
+  int iVar3;
   undefined1 local_64;
   byte local_63;
-  undefined1 auStack_62 [78];
+  char acStack_62 [78];
   
   local_64 = 0x52;
-  local_63 = FUN_00009250(param_1);
-  FUN_00009238(auStack_62,param_1);
+  sVar2 = strlen(param_1);
+  local_63 = (byte)sVar2;
+  strcpy(acStack_62,param_1);
   bco_send_block(0x45,&local_64,local_63 + 2);
   delay_ms(0x32);
   bco_read_string(0x45,param_2);
   uVar1 = *(ushort *)(param_2 + 2);
-  for (iVar2 = 0; iVar2 < (int)(uint)uVar1; iVar2 = iVar2 + 1) {
-    *(undefined1 *)(param_2 + iVar2) = *(undefined1 *)(param_2 + iVar2 + 4);
+  for (iVar3 = 0; iVar3 < (int)(uint)uVar1; iVar3 = iVar3 + 1) {
+    *(undefined1 *)(param_2 + iVar3) = *(undefined1 *)(param_2 + iVar3 + 4);
   }
-  *(undefined1 *)(param_2 + iVar2) = 0;
+  *(undefined1 *)(param_2 + iVar3) = 0;
   return uVar1;
 }
 
@@ -3821,26 +3825,28 @@ ushort FUN_00003428(undefined4 param_1,int param_2)
 
 // ===== bco_write_cne @ 0x0348c  size=94  callers=[bco_configure_properties,key_event_handler]
 
-bool bco_write_cne(undefined4 param_1,undefined4 param_2)
+bool bco_write_cne(char *param_1,char *param_2)
 
 {
-  undefined2 uVar1;
-  int iVar2;
-  undefined1 local_60;
+  int iVar1;
+  size_t sVar2;
+  char *pcVar3;
+  char local_60;
   undefined1 local_5f;
-  undefined1 auStack_5e [78];
+  char acStack_5e [78];
   
-  FUN_00003428(param_1,&local_60);
-  iVar2 = FUN_00009202(param_2,&local_60);
-  if (iVar2 != 0) {
-    local_60 = 0x57;
-    local_5f = FUN_00009250(param_1);
-    FUN_00009238(auStack_5e,param_1);
-    uVar1 = FUN_000091dc(&local_60,param_2);
-    bco_send_block(0x45,&local_60,uVar1);
+  bco_get_cne(param_1,&local_60);
+  iVar1 = strcmp(param_2,&local_60);
+  if (iVar1 != 0) {
+    local_60 = 'W';
+    sVar2 = strlen(param_1);
+    local_5f = (undefined1)sVar2;
+    strcpy(acStack_5e,param_1);
+    pcVar3 = strcat(&local_60,param_2);
+    bco_send_block(0x45,&local_60,(uint)pcVar3 & 0xffff);
     uart_printf(s_write_cne__s____s_000034ec,param_1,param_2);
   }
-  return iVar2 != 0;
+  return iVar1 != 0;
 }
 
 
@@ -3918,7 +3924,7 @@ dsp_send_cmd5(undefined1 param_1,undefined1 param_2,undefined4 param_3,undefined
 
 
 
-// ===== dsp_txn_verify @ 0x0362c  size=114  callers=[FUN_00003fc4,FUN_00004268,FUN_00004330,dsp_verify_or_reset,fullsound_set,set_master_volume]
+// ===== dsp_txn_verify @ 0x0362c  size=114  callers=[dsp_loudness_by_volume,dsp_set_eq_2band,dsp_set_eq_4band,dsp_verify_or_reset,fullsound_set,set_master_volume]
 
 bool dsp_txn_verify(undefined4 param_1,undefined4 param_2)
 
@@ -4006,7 +4012,7 @@ undefined4 dsp_boot(void)
                 set_master_volume(PTR_g_volume_per_source_000037d8
                                   [(byte)*PTR_g_source_index_000037cc]);
               }
-              FUN_00002cec();
+              amp_init_tas5710();
               uVar1 = 0;
             }
           }
@@ -4105,22 +4111,22 @@ undefined4 dsp_wait_handshake(int param_1)
 void enter_low_power(void)
 
 {
-  FUN_000084c8();
-  SysCtlPeripheralEnable_b(DAT_00003954);
-  SysCtlPeripheralEnable_b(DAT_00003954 + 1);
-  SysCtlPeripheralEnable_b(DAT_00003958);
-  SysCtlPeripheralEnable_b(DAT_00003958 + 0xf);
-  FUN_00004c14(PTR_GPIO_PORTE_0000395c,0x18);
-  FUN_0000475c(PTR_GPIO_PORTE_0000395c,8,0);
-  FUN_0000475c(PTR_GPIO_PORTE_0000395c,0x10,0);
+  SysTickDisable();
+  SysCtlPeripheralReset(DAT_00003954);
+  SysCtlPeripheralReset(DAT_00003954 + 1);
+  SysCtlPeripheralReset(DAT_00003958);
+  SysCtlPeripheralReset(DAT_00003958 + 0xf);
+  GPIOPinIntEnable(PTR_GPIO_PORTE_0000395c,0x18);
+  GPIOIntTypeSet(PTR_GPIO_PORTE_0000395c,8,0);
+  GPIOIntTypeSet(PTR_GPIO_PORTE_0000395c,0x10,0);
   *PTR_g_gpio_edge_flag_00003960 = 1;
-  FUN_00008250();
+  SysCtlDeepSleep();
   return;
 }
 
 
 
-// ===== delay_ms @ 0x03964  size=12  callers=[FUN_00002cec,FUN_00003428,auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,bco_send_value,boot_banner_and_hw_init,buttons_porte_scan,dsp_reset_pulse,fullsound_set,key_event_handler,led_blink_a,led_blink_b,module_poll]
+// ===== delay_ms @ 0x03964  size=12  callers=[amp_init_tas5710,auto_switch_to_airplay,bco_get_cne,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,bco_send_value,boot_banner_and_hw_init,buttons_porte_scan,dsp_reset_pulse,fullsound_set,key_event_handler,led_blink_a,led_blink_b,module_poll]
 
 void delay_ms(undefined4 param_1)
 
@@ -4131,7 +4137,7 @@ void delay_ms(undefined4 param_1)
 
 
 
-// ===== delay_short @ 0x03970  size=24  callers=[FUN_00004e80,FUN_00004f0c,FUN_00004f60,FUN_00004fb0]
+// ===== delay_short @ 0x03970  size=24  callers=[i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bb_start_q]
 
 void delay_short(uint param_1)
 
@@ -4147,9 +4153,9 @@ void delay_short(uint param_1)
 
 
 
-// ===== FUN_00003988 @ 0x03988  size=180  callers=[FUN_000063c8,FUN_00006dfc,FUN_00007268]
+// ===== iap_send_packet @ 0x03988  size=180  callers=[iap_send_capabilities,iap_send_settings,iap_state_machine]
 
-void FUN_00003988(int param_1,int param_2)
+void iap_send_packet(int param_1,int param_2)
 
 {
   undefined1 uVar1;
@@ -4174,7 +4180,7 @@ void FUN_00003988(int param_1,int param_2)
   for (uVar2 = 0; (int)uVar2 < param_2; uVar2 = uVar2 + 1 & 0xff) {
     auStack_2f[uVar2] = *(undefined1 *)(param_1 + uVar2);
   }
-  uVar1 = FUN_00009368(local_36,local_36[0] + 1);
+  uVar1 = iap_checksum(local_36,local_36[0] + 1);
   auStack_2f[uVar2] = uVar1;
   bco_send_block(0x79,&local_38,local_36[0] + 4);
   *(short *)(PTR_g_var_456_00003a3c + 0x104) = *(short *)(PTR_g_var_456_00003a3c + 0x104) + 1;
@@ -4270,9 +4276,9 @@ void settings_init(void)
 
 
 
-// ===== FUN_00003b58 @ 0x03b58  size=120  callers=[key_event_handler]
+// ===== settings_save_eq_volume @ 0x03b58  size=120  callers=[key_event_handler]
 
-void FUN_00003b58(void)
+void settings_save_eq_volume(void)
 
 {
   settings_write_u8(7,PTR_DAT_00003bd0[3]);
@@ -4317,7 +4323,7 @@ void eeprom_clear(void)
 
 
 
-// ===== eq_settings_apply @ 0x03c38  size=808  callers=[FUN_00007c34]
+// ===== eq_settings_apply @ 0x03c38  size=808  callers=[remote_settings_cmd]
 
 void eq_settings_apply(void)
 
@@ -4331,132 +4337,132 @@ void eq_settings_apply(void)
     case 0:
       if (PTR_DAT_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(0,6,6,5);
+          dsp_set_eq_4band(0,6,6,5);
         }
         else {
-          FUN_00004268(1,6,6,5);
+          dsp_set_eq_4band(1,6,6,5);
         }
       }
       else if (PTR_DAT_00003f6c[1] == '\x01') {
-        FUN_00004268(4,6,6,5);
+        dsp_set_eq_4band(4,6,6,5);
       }
       else if (PTR_DAT_00003f6c[1] == '\x02') {
-        FUN_00004268(6,6,6);
+        dsp_set_eq_4band(6,6,6);
       }
       break;
     case 1:
       if (PTR_DAT_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(2,6,6);
+          dsp_set_eq_4band(2,6,6);
         }
         else {
-          FUN_00004268(3,6,6);
+          dsp_set_eq_4band(3,6,6);
         }
       }
       else if (PTR_DAT_00003f6c[1] == '\x01') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(6,6,6);
+          dsp_set_eq_4band(6,6,6);
         }
         else {
-          FUN_00004268(6,6,6);
+          dsp_set_eq_4band(6,6,6);
         }
       }
       else if (PTR_DAT_00003f6c[1] == '\x02') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(8,6,6);
+          dsp_set_eq_4band(8,6,6);
         }
         else {
-          FUN_00004268(7,6,6);
+          dsp_set_eq_4band(7,6,6);
         }
       }
       break;
     case 2:
       if (PTR_DAT_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(4,8,8);
+          dsp_set_eq_4band(4,8,8);
         }
         else if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x3b)
         {
-          FUN_00004268(5,8,8);
+          dsp_set_eq_4band(5,8,8);
         }
         else {
-          FUN_00004268(5,8,8,7);
+          dsp_set_eq_4band(5,8,8,7);
         }
       }
       else if (PTR_DAT_00003f6c[1] == '\x01') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(8,8,8);
+          dsp_set_eq_4band(8,8,8);
         }
         else if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x3b)
         {
-          FUN_00004268(7,8,8);
+          dsp_set_eq_4band(7,8,8);
         }
         else {
-          FUN_00004268(7,8);
+          dsp_set_eq_4band(7,8);
         }
       }
       else if (PTR_DAT_00003f6c[1] == '\x02') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(10,8,8);
+          dsp_set_eq_4band(10,8,8);
         }
         else if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x3b)
         {
-          FUN_00004268(9,8,8);
+          dsp_set_eq_4band(9,8,8);
         }
         else {
-          FUN_00004268(8,8,8,7);
+          dsp_set_eq_4band(8,8,8,7);
         }
       }
       break;
     case 3:
       if (PTR_DAT_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(0,6,8,5);
+          dsp_set_eq_4band(0,6,8,5);
         }
         else {
-          FUN_00004268(1,6,8,5);
+          dsp_set_eq_4band(1,6,8,5);
         }
       }
       else if (PTR_DAT_00003f6c[1] == '\x01') {
-        FUN_00004268(4,6,8,5);
+        dsp_set_eq_4band(4,6,8,5);
       }
       else if (PTR_DAT_00003f6c[1] == '\x02') {
-        FUN_00004268(6,6,8,5);
+        dsp_set_eq_4band(6,6,8,5);
       }
       break;
     case 4:
       if (PTR_DAT_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
-          FUN_00004268(1,8,6);
+          dsp_set_eq_4band(1,8,6);
         }
         else {
-          FUN_00004268(2,8,6);
+          dsp_set_eq_4band(2,8,6);
         }
       }
       else if (PTR_DAT_00003f6c[1] == '\x01') {
-        FUN_00004268(5,8,6);
+        dsp_set_eq_4band(5,8,6);
       }
       else if (PTR_DAT_00003f6c[1] == '\x02') {
-        FUN_00004268(7,8,6);
+        dsp_set_eq_4band(7,8,6);
       }
       break;
     case 5:
-      FUN_00003fc4();
+      dsp_loudness_by_volume();
     }
     if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x19) {
-      FUN_00004330(0xb);
+      dsp_set_eq_2band(0xb);
     }
     else if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x25) {
-      FUN_00004330(10);
+      dsp_set_eq_2band(10);
     }
     else if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x2f) {
-      FUN_00004330(9);
+      dsp_set_eq_2band(9);
     }
     else if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x37) {
-      FUN_00004330(8);
+      dsp_set_eq_2band(8);
     }
     else {
-      FUN_00004330(7);
+      dsp_set_eq_2band(7);
     }
     for (uVar1 = 0; uVar1 < 0xe; uVar1 = uVar1 + 1 & 0xff) {
       dsp_send_words(PTR_DAT_00003fc0 + uVar1 * 8,8);
@@ -4467,13 +4473,13 @@ void eq_settings_apply(void)
 
 
 
-// ===== FUN_00003fc4 @ 0x03fc4  size=650  callers=[eq_settings_apply]
+// ===== dsp_loudness_by_volume @ 0x03fc4  size=650  callers=[eq_settings_apply]
 
-void FUN_00003fc4(void)
+void dsp_loudness_by_volume(void)
 
 {
   if ((PTR_DAT_00004250[2] == '\x01') || (*PTR_DAT_00004254 == '\0')) {
-    FUN_00004268(6,6,6);
+    dsp_set_eq_4band(6,6,6);
   }
   else {
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
@@ -4562,9 +4568,9 @@ void FUN_00003fc4(void)
 
 
 
-// ===== FUN_00004268 @ 0x04268  size=188  callers=[FUN_00003fc4,eq_settings_apply]
+// ===== dsp_set_eq_4band @ 0x04268  size=188  callers=[dsp_loudness_by_volume,eq_settings_apply]
 
-void FUN_00004268(int param_1,int param_2,int param_3,int param_4)
+void dsp_set_eq_4band(int param_1,int param_2,int param_3,int param_4)
 
 {
   undefined *puVar1;
@@ -4599,9 +4605,9 @@ void FUN_00004268(int param_1,int param_2,int param_3,int param_4)
 
 
 
-// ===== FUN_00004330 @ 0x04330  size=74  callers=[eq_settings_apply]
+// ===== dsp_set_eq_2band @ 0x04330  size=74  callers=[eq_settings_apply]
 
-void FUN_00004330(int param_1,int param_2)
+void dsp_set_eq_2band(int param_1,int param_2)
 
 {
   if ((PTR_DAT_0000437c[2] == '\x01') || (*PTR_DAT_00004380 == '\0')) {
@@ -4624,14 +4630,14 @@ void flash_settings_init(void)
 {
   uint uVar1;
   
-  uVar1 = SysCtlPeripheralEnable();
-  FUN_0000458c(uVar1 / DAT_0000439c);
+  uVar1 = SysCtlClockGet();
+  FlashUsecSet(uVar1 / DAT_0000439c);
   return;
 }
 
 
 
-// ===== settings_read_u8 @ 0x043a0  size=14  callers=[FUN_000043ae,boot_banner_and_hw_init,main,settings_init,settings_write_u8]
+// ===== settings_read_u8 @ 0x043a0  size=14  callers=[boot_banner_and_hw_init,main,settings_init,settings_read_block,settings_write_u8]
 
 undefined1 settings_read_u8(uint param_1)
 
@@ -4641,9 +4647,9 @@ undefined1 settings_read_u8(uint param_1)
 
 
 
-// ===== FUN_000043ae @ 0x043ae  size=36  callers=[FUN_00004418]
+// ===== settings_read_block @ 0x043ae  size=36  callers=[settings_page_rmw]
 
-void FUN_000043ae(int param_1,int param_2,int param_3)
+void settings_read_block(int param_1,int param_2,int param_3)
 
 {
   undefined1 uVar1;
@@ -4662,7 +4668,7 @@ void FUN_000043ae(int param_1,int param_2,int param_3)
 
 
 
-// ===== settings_write_u8 @ 0x043d4  size=36  callers=[FUN_00003b58,eeprom_clear,main,module_poll]
+// ===== settings_write_u8 @ 0x043d4  size=36  callers=[eeprom_clear,main,module_poll,settings_save_eq_volume]
 
 void settings_write_u8(undefined4 param_1,int param_2)
 
@@ -4672,32 +4678,32 @@ void settings_write_u8(undefined4 param_1,int param_2)
   iVar1 = settings_read_u8(param_1);
   if (iVar1 != param_2) {
     uart_printf(s_FlashEEPROM_Write__d_____d_000043f8,param_1,param_2);
-    FUN_00004418(param_1,param_2);
+    settings_page_rmw(param_1,param_2);
   }
   return;
 }
 
 
 
-// ===== FUN_00004418 @ 0x04418  size=60  callers=[settings_write_u8]
+// ===== settings_page_rmw @ 0x04418  size=60  callers=[settings_write_u8]
 
-void FUN_00004418(uint param_1,undefined1 param_2)
+void settings_page_rmw(uint param_1,undefined1 param_2)
 
 {
   undefined1 auStack_410 [1024];
   
-  FUN_000043ae(0,auStack_410,0x400);
+  settings_read_block(0,auStack_410,0x400);
   auStack_410[param_1 & 0x3ff] = param_2;
-  FUN_00004454(0xfc00);
-  FUN_000044b4(auStack_410,0xfc00,0x400);
+  FlashErase(0xfc00);
+  FlashProgram(auStack_410,0xfc00,0x400);
   return;
 }
 
 
 
-// ===== FUN_00004454 @ 0x04454  size=64  callers=[FUN_00004418]
+// ===== FlashErase @ 0x04454  size=64  callers=[settings_page_rmw]
 
-undefined4 FUN_00004454(uint param_1)
+undefined4 FlashErase(uint param_1)
 
 {
   undefined *puVar1;
@@ -4723,9 +4729,9 @@ undefined4 FUN_00004454(uint param_1)
 
 
 
-// ===== FUN_000044b4 @ 0x044b4  size=180  callers=[FUN_00004418]
+// ===== FlashProgram @ 0x044b4  size=180  callers=[settings_page_rmw]
 
-undefined4 FUN_000044b4(undefined4 *param_1,uint param_2,uint param_3)
+undefined4 FlashProgram(undefined4 *param_1,uint param_2,uint param_3)
 
 {
   undefined *puVar1;
@@ -4776,9 +4782,9 @@ undefined4 FUN_000044b4(undefined4 *param_1,uint param_2,uint param_3)
 
 
 
-// ===== FUN_0000458c @ 0x0458c  size=8  callers=[flash_settings_init]
+// ===== FlashUsecSet @ 0x0458c  size=8  callers=[flash_settings_init]
 
-void FUN_0000458c(int param_1)
+void FlashUsecSet(int param_1)
 
 {
   *(int *)PTR_DAT_00004594 = param_1 + -1;
@@ -4787,7 +4793,7 @@ void FUN_0000458c(int param_1)
 
 
 
-// ===== fullsound_set @ 0x04598  size=94  callers=[FUN_00007c34,dsp_boot]
+// ===== fullsound_set @ 0x04598  size=94  callers=[dsp_boot,remote_settings_cmd]
 
 void fullsound_set(void)
 
@@ -4817,7 +4823,7 @@ void fullsound_set(void)
 
 
 
-// ===== GPIOBaseValid_tbl @ 0x04630  size=120  callers=[FUN_000046ec,FUN_0000475c,FUN_00004a98,FUN_00004c14,GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinIntClear,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite]
+// ===== GPIOBaseValid_tbl @ 0x04630  size=120  callers=[GPIODirModeSet,GPIOIntTypeSet,GPIOPadConfigSet,GPIOPinIntClear,GPIOPinIntEnable,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite]
 
 undefined1 GPIOBaseValid_tbl(undefined *param_1)
 
@@ -4846,9 +4852,9 @@ undefined1 GPIOBaseValid_tbl(undefined *param_1)
 
 
 
-// ===== FUN_000046ec @ 0x046ec  size=92  callers=[GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinTypeSSI,GPIOPinTypeUART]
+// ===== GPIODirModeSet @ 0x046ec  size=92  callers=[GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART]
 
-void FUN_000046ec(int param_1,uint param_2,uint param_3)
+void GPIODirModeSet(int param_1,uint param_2,uint param_3)
 
 {
   int iVar1;
@@ -4880,9 +4886,9 @@ void FUN_000046ec(int param_1,uint param_2,uint param_3)
 
 
 
-// ===== FUN_0000475c @ 0x0475c  size=128  callers=[enter_low_power,gpio_porte_pullups]
+// ===== GPIOIntTypeSet @ 0x0475c  size=128  callers=[enter_low_power,gpio_porte_pullups]
 
-void FUN_0000475c(int param_1,uint param_2,uint param_3)
+void GPIOIntTypeSet(int param_1,uint param_2,uint param_3)
 
 {
   int iVar1;
@@ -4931,41 +4937,41 @@ void gpio_init_all(void)
   int iVar2;
   uint uVar3;
   
-  SysCtlPeripheralReset_b(PTR_DAT_20000000_1_00004a78);
-  SysCtlPeripheralReset_b(PTR_DAT_20000000_1_00004a78 + 1);
-  SysCtlPeripheralReset_b(PTR_DAT_20000000_1_00004a78 + 3);
-  SysCtlPeripheralReset_b(PTR_DAT_20000000_1_00004a78 + 7);
-  SysCtlPeripheralReset_b(PTR_DAT_20000000_1_00004a78 + 0xf);
-  GPIOPadConfig_q(PTR_GPIO_PORTD_00004a7c,1);
-  GPIODirModeSet_q(PTR_GPIO_PORTD_00004a7c,2);
-  GPIOPadConfig_q(PTR_GPIO_PORTD_00004a7c,4);
-  GPIOPadConfig_q(PTR_GPIO_PORTD_00004a7c,8);
-  GPIODirModeSet_q(&GPIO_PORTA,8);
-  GPIOPadConfig_q(PTR_GPIO_PORTD_00004a7c,0x20);
-  GPIODirModeSet_q(PTR_GPIO_PORTD_00004a7c,0x10);
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004a80,1);
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004a80,2);
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004a80,4);
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004a80,8);
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004a80,0x80);
-  GPIOPadConfig_q(PTR_GPIO_PORTB_00004a80,0x10);
-  GPIOPadConfig_q(PTR_GPIO_PORTB_00004a80,0x20);
-  GPIOPadConfig_q(PTR_GPIO_PORTB_00004a80,0x40);
+  SysCtlPeripheralEnable(PTR_DAT_20000000_1_00004a78);
+  SysCtlPeripheralEnable(PTR_DAT_20000000_1_00004a78 + 1);
+  SysCtlPeripheralEnable(PTR_DAT_20000000_1_00004a78 + 3);
+  SysCtlPeripheralEnable(PTR_DAT_20000000_1_00004a78 + 7);
+  SysCtlPeripheralEnable(PTR_DAT_20000000_1_00004a78 + 0xf);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTD_00004a7c,1);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTD_00004a7c,2);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTD_00004a7c,4);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTD_00004a7c,8);
+  GPIOPinTypeGPIOOutput(&GPIO_PORTA,8);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTD_00004a7c,0x20);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTD_00004a7c,0x10);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004a80,1);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004a80,2);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004a80,4);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004a80,8);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004a80,0x80);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTB_00004a80,0x10);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTB_00004a80,0x20);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTB_00004a80,0x40);
   GPIOPinWrite(PTR_GPIO_PORTB_00004a80,0x80);
-  GPIODirModeSet_q(PTR_GPIO_PORTE_00004a84,1);
-  GPIOPadConfig_q(PTR_GPIO_PORTE_00004a84,2);
-  GPIODirModeSet_q(PTR_GPIO_PORTC_00004a88,0x40);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTE_00004a84,1);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTE_00004a84,2);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTC_00004a88,0x40);
   *(uint *)(PTR_GPIO_PORTC_00004a88 + 0x510) = *(uint *)PTR_DAT_00004a8c | 0x40;
-  GPIODirModeSet_q(PTR_GPIO_PORTC_00004a88,0x80);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTC_00004a88,0x80);
   *(uint *)(PTR_GPIO_PORTC_00004a88 + 0x510) = *(uint *)(PTR_GPIO_PORTC_00004a88 + 0x510) | 0x80;
   GPIOPinWrite(PTR_GPIO_PORTC_00004a88,0x80,0);
-  GPIOPadConfig_q(PTR_GPIO_PORTE_00004a84,0x10);
-  GPIOPadConfig_q(PTR_GPIO_PORTE_00004a84,8);
-  GPIOPadConfig_q(PTR_GPIO_PORTE_00004a84,4);
-  GPIOPadConfig_q(PTR_GPIO_PORTD_00004a7c,0x20);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTE_00004a84,0x10);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTE_00004a84,8);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTE_00004a84,4);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTD_00004a7c,0x20);
   GPIOPinWrite(PTR_GPIO_PORTC_00004a88,0x10);
-  GPIOPadConfig_q(PTR_GPIO_PORTC_00004a88,0x20);
-  GPIODirModeSet_q(PTR_GPIO_PORTC_00004a88,0x10);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTC_00004a88,0x20);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTC_00004a88,0x10);
   *(uint *)(PTR_GPIO_PORTD_00004a7c + 0x510) = *(uint *)PTR_DAT_00004a90 | 0x3d;
   *(uint *)(PTR_GPIO_PORTE_00004a84 + 0x510) = *(uint *)(PTR_GPIO_PORTE_00004a84 + 0x510) | 0x19;
   *(uint *)(PTR_GPIO_PORTB_00004a80 + 0x510) = *(uint *)(PTR_GPIO_PORTB_00004a80 + 0x510) | 0x70;
@@ -4985,11 +4991,11 @@ void gpio_init_all(void)
   GPIOPinWrite(PTR_GPIO_PORTE_00004a84,1);
   GPIOPinWrite(PTR_GPIO_PORTD_00004a7c,0x10);
   GPIOPinWrite(PTR_GPIO_PORTC_00004a88,0x10);
-  SysCtlPeripheralEnable_b(DAT_00004a94);
-  GPIOPadConfig_q(&GPIO_PORTA,1);
+  SysCtlPeripheralReset(DAT_00004a94);
+  GPIOPinTypeGPIOInput(&GPIO_PORTA,1);
   uVar3 = DAT_40004510;
   DAT_40004510 = uVar3 | 1;
-  GPIODirModeSet_q(&GPIO_PORTA,2);
+  GPIOPinTypeGPIOOutput(&GPIO_PORTA,2);
   uVar3 = DAT_40004510;
   DAT_40004510 = uVar3 | 2;
   GPIOPinWrite(&GPIO_PORTA,2,0);
@@ -5002,9 +5008,9 @@ void gpio_init_all(void)
 
 
 
-// ===== FUN_00004a98 @ 0x04a98  size=308  callers=[GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinTypeSSI,GPIOPinTypeUART]
+// ===== GPIOPadConfigSet @ 0x04a98  size=308  callers=[GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART]
 
-void FUN_00004a98(int param_1,uint param_2,uint param_3,uint param_4)
+void GPIOPadConfigSet(int param_1,uint param_2,uint param_3,uint param_4)
 
 {
   int iVar1;
@@ -5107,9 +5113,9 @@ void GPIOPinIntClear(int param_1,undefined4 param_2)
 
 
 
-// ===== FUN_00004c14 @ 0x04c14  size=36  callers=[enter_low_power,gpio_porte_pullups]
+// ===== GPIOPinIntEnable @ 0x04c14  size=36  callers=[enter_low_power,gpio_porte_pullups]
 
-void FUN_00004c14(int param_1,uint param_2)
+void GPIOPinIntEnable(int param_1,uint param_2)
 
 {
   int iVar1;
@@ -5147,7 +5153,7 @@ undefined4 GPIOPinIntStatus(int param_1,int param_2)
 
 
 
-// ===== GPIOPinRead @ 0x04c88  size=34  callers=[FUN_00004e80,app_GPIOE_Handler,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,buttons_porte_scan,dsp_wait_handshake,gpio_init_all,key_event_handler,module_poll,timer0a_periodic_task]
+// ===== GPIOPinRead @ 0x04c88  size=34  callers=[app_GPIOE_Handler,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,buttons_porte_scan,dsp_wait_handshake,gpio_init_all,i2c_bb_start_q,key_event_handler,module_poll,timer0a_periodic_task]
 
 undefined4 GPIOPinRead(int param_1,int param_2)
 
@@ -5163,9 +5169,9 @@ undefined4 GPIOPinRead(int param_1,int param_2)
 
 
 
-// ===== GPIOPadConfig_q @ 0x04cc0  size=48  callers=[FUN_00004e80,FUN_00004f60,gpio_init_all,gpio_porte_pullups,key_event_handler]
+// ===== GPIOPinTypeGPIOInput @ 0x04cc0  size=48  callers=[gpio_init_all,gpio_porte_pullups,i2c_bb_b,i2c_bb_start_q,key_event_handler]
 
-void GPIOPadConfig_q(undefined4 param_1,undefined4 param_2)
+void GPIOPinTypeGPIOInput(undefined4 param_1,undefined4 param_2)
 
 {
   int iVar1;
@@ -5174,16 +5180,16 @@ void GPIOPadConfig_q(undefined4 param_1,undefined4 param_2)
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_gpio_c_00004cf0,0x367);
   }
-  FUN_000046ec(param_1,param_2,0);
-  FUN_00004a98(param_1,param_2,1,8);
+  GPIODirModeSet(param_1,param_2,0);
+  GPIOPadConfigSet(param_1,param_2,1,8);
   return;
 }
 
 
 
-// ===== GPIODirModeSet_q @ 0x04d04  size=48  callers=[FUN_00004ed0,FUN_00004f0c,FUN_00004f60,FUN_00004fb0,gpio_init_all,key_event_handler]
+// ===== GPIOPinTypeGPIOOutput @ 0x04d04  size=48  callers=[gpio_init_all,i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bus_idle_init,key_event_handler]
 
-void GPIODirModeSet_q(undefined4 param_1,undefined4 param_2)
+void GPIOPinTypeGPIOOutput(undefined4 param_1,undefined4 param_2)
 
 {
   int iVar1;
@@ -5192,8 +5198,8 @@ void GPIODirModeSet_q(undefined4 param_1,undefined4 param_2)
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_gpio_c_00004d34,0x38d);
   }
-  FUN_000046ec(param_1,param_2,1);
-  FUN_00004a98(param_1,param_2,1,8);
+  GPIODirModeSet(param_1,param_2,1);
+  GPIOPadConfigSet(param_1,param_2,1,8);
   return;
 }
 
@@ -5210,8 +5216,8 @@ void GPIOPinTypeSSI(undefined4 param_1,undefined4 param_2)
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_gpio_c_00004d78,0x456);
   }
-  FUN_000046ec(param_1,param_2,2);
-  FUN_00004a98(param_1,param_2,4,8);
+  GPIODirModeSet(param_1,param_2,2);
+  GPIOPadConfigSet(param_1,param_2,4,8);
   return;
 }
 
@@ -5228,14 +5234,14 @@ void GPIOPinTypeUART(undefined4 param_1,undefined4 param_2)
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_gpio_c_00004dbc,0x4a8);
   }
-  FUN_000046ec(param_1,param_2,2);
-  FUN_00004a98(param_1,param_2,1,8);
+  GPIODirModeSet(param_1,param_2,2);
+  GPIOPadConfigSet(param_1,param_2,1,8);
   return;
 }
 
 
 
-// ===== GPIOPinWrite @ 0x04dd0  size=36  callers=[FUN_00002cec,FUN_00004e80,FUN_00004ed0,FUN_00004f0c,FUN_00004f60,FUN_00004fb0,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,buttons_porte_scan,dsp_boot,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_send_words,dsp_txn_verify,gpio_init_all,key_event_handler,led_all_off,led_blink_a,led_blink_b]
+// ===== GPIOPinWrite @ 0x04dd0  size=36  callers=[amp_init_tas5710,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,buttons_porte_scan,dsp_boot,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_send_words,dsp_txn_verify,gpio_init_all,i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bb_start_q,i2c_bus_idle_init,key_event_handler,led_all_off,led_blink_a,led_blink_b]
 
 void GPIOPinWrite(int param_1,int param_2,undefined4 param_3)
 
@@ -5306,15 +5312,15 @@ void I2CMasterInit_q(undefined *param_1)
 
 
 
-// ===== FUN_00004e80 @ 0x04e80  size=76  callers=[bco_send3]
+// ===== i2c_bb_start_q @ 0x04e80  size=76  callers=[i2c_write_reg]
 
-bool FUN_00004e80(void)
+bool i2c_bb_start_q(void)
 
 {
   int iVar1;
   
   GPIOPinWrite(PTR_GPIO_PORTB_00004ecc,8);
-  GPIOPadConfig_q(PTR_GPIO_PORTB_00004ecc,8);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTB_00004ecc,8);
   delay_short(1);
   GPIOPinWrite(PTR_GPIO_PORTB_00004ecc,4);
   delay_short(1);
@@ -5326,13 +5332,13 @@ bool FUN_00004e80(void)
 
 
 
-// ===== FUN_00004ed0 @ 0x04ed0  size=40  callers=[boot_banner_and_hw_init]
+// ===== i2c_bus_idle_init @ 0x04ed0  size=40  callers=[boot_banner_and_hw_init]
 
-void FUN_00004ed0(void)
+void i2c_bus_idle_init(void)
 
 {
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004ef8,4);
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004ef8,8);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004ef8,4);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004ef8,8);
   GPIOPinWrite(PTR_GPIO_PORTB_00004ef8,8);
   GPIOPinWrite(PTR_GPIO_PORTB_00004ef8,4);
   return;
@@ -5351,13 +5357,13 @@ void app_I2C0_Handler(void)
 
 
 
-// ===== FUN_00004f0c @ 0x04f0c  size=78  callers=[bco_send3]
+// ===== i2c_bb_a @ 0x04f0c  size=78  callers=[i2c_write_reg]
 
-void FUN_00004f0c(void)
+void i2c_bb_a(void)
 
 {
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004f5c,8);
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004f5c,4);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004f5c,8);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004f5c,4);
   GPIOPinWrite(PTR_GPIO_PORTB_00004f5c,8);
   GPIOPinWrite(PTR_GPIO_PORTB_00004f5c,4);
   delay_short(1);
@@ -5370,33 +5376,33 @@ void FUN_00004f0c(void)
 
 
 
-// ===== FUN_00004f60 @ 0x04f60  size=76  callers=[bco_send3]
+// ===== i2c_bb_b @ 0x04f60  size=76  callers=[i2c_write_reg]
 
-void FUN_00004f60(void)
+void i2c_bb_b(void)
 
 {
-  GPIODirModeSet_q(PTR_GPIO_PORTB_00004fac,8);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004fac,8);
   GPIOPinWrite(PTR_GPIO_PORTB_00004fac,8,0);
   GPIOPinWrite(PTR_GPIO_PORTB_00004fac,4);
   delay_short(1);
   GPIOPinWrite(PTR_GPIO_PORTB_00004fac,8);
   delay_short(1);
-  GPIOPadConfig_q(PTR_GPIO_PORTB_00004fac,4);
-  GPIOPadConfig_q(PTR_GPIO_PORTB_00004fac,8);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTB_00004fac,4);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTB_00004fac,8);
   delay_short(200);
   return;
 }
 
 
 
-// ===== FUN_00004fb0 @ 0x04fb0  size=106  callers=[bco_send3]
+// ===== i2c_bb_c @ 0x04fb0  size=106  callers=[i2c_write_reg]
 
-void FUN_00004fb0(uint param_1)
+void i2c_bb_c(uint param_1)
 
 {
   byte bVar1;
   
-  GPIODirModeSet_q(PTR_GPIO_PORTB_0000501c,8);
+  GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_0000501c,8);
   GPIOPinWrite(PTR_GPIO_PORTB_0000501c,4,0);
   for (bVar1 = 0; bVar1 < 8; bVar1 = bVar1 + 1) {
     if ((param_1 & 0x80) == 0) {
@@ -5417,19 +5423,19 @@ void FUN_00004fb0(uint param_1)
 
 
 
-// ===== bco_send3 @ 0x05020  size=48  callers=[FUN_00002cec,key_event_handler,led_or_mode_set,module_poll]
+// ===== i2c_write_reg @ 0x05020  size=48  callers=[amp_init_tas5710,key_event_handler,led_or_mode_set,module_poll]
 
-void bco_send3(undefined4 param_1,undefined4 param_2,undefined4 param_3)
+void i2c_write_reg(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
-  FUN_00004f0c();
-  FUN_00004fb0(param_1);
-  FUN_00004e80();
-  FUN_00004fb0(param_2);
-  FUN_00004e80();
-  FUN_00004fb0(param_3);
-  FUN_00004e80();
-  FUN_00004f60();
+  i2c_bb_a();
+  i2c_bb_c(param_1);
+  i2c_bb_start_q();
+  i2c_bb_c(param_2);
+  i2c_bb_start_q();
+  i2c_bb_c(param_3);
+  i2c_bb_start_q();
+  i2c_bb_b();
   return;
 }
 
@@ -5444,10 +5450,10 @@ void boot_banner_and_hw_init(void)
   int iVar2;
   
   uVar1 = SysCtlResetCause_read();
-  SysCtlPeripheralEnable();
+  SysCtlClockGet();
   SysCtlPeripheralSleep();
   gpio_init_all();
-  FUN_00004ed0();
+  i2c_bus_idle_init();
   flash_settings_init();
   dsp_reset_pulse();
   iVar2 = settings_read_u8(0x11);
@@ -5497,11 +5503,11 @@ void boot_banner_and_hw_init(void)
 void gpio_porte_pullups(void)
 
 {
-  GPIOPadConfig_q(PTR_GPIO_PORTE_000051d8,2);
-  FUN_0000475c(PTR_GPIO_PORTE_000051d8,2,1);
+  GPIOPinTypeGPIOInput(PTR_GPIO_PORTE_000051d8,2);
+  GPIOIntTypeSet(PTR_GPIO_PORTE_000051d8,2,1);
   *(uint *)(PTR_GPIO_PORTE_000051d8 + 0x510) = *(uint *)PTR_DAT_000051dc | 2;
   IntEnable(0x14);
-  FUN_00004c14(PTR_GPIO_PORTE_000051d8,2);
+  GPIOPinIntEnable(PTR_GPIO_PORTE_000051d8,2);
   PTR_DAT_000051e0[3] = 0;
   return;
 }
@@ -5856,8 +5862,8 @@ void key_event_handler(void)
       else if (*PTR_g_var_5e_00005814 != '\0') {
         uart_printf(&DAT_00005878);
         *PTR_g_var_5e_00005814 = 0;
-        bco_send3(0x34,5,0x9c);
-        FUN_00003b58();
+        i2c_write_reg(0x34,5,0x9c);
+        settings_save_eq_volume();
         GPIOPinWrite(PTR_GPIO_PORTC_00005868,0x40,0);
         GPIOPinWrite(PTR_GPIO_PORTC_00005868,0x80,0);
         bco_send_cmd(0xe2,0);
@@ -5911,7 +5917,7 @@ void key_event_handler(void)
     case '\x11':
       if (*PTR_g_sys_ready_00005c8c != '\0') {
         *PTR_DAT_00005c90 = 1;
-        bco_send3(0x34,5,0x9c);
+        i2c_write_reg(0x34,5,0x9c);
         bco_send_cmd(0x48,0x9e,0);
         led_blink_b(1,500);
         bco_send_cmd(0xe2,0);
@@ -5976,10 +5982,10 @@ void key_event_handler(void)
         bco_reset_pulse();
         delay_ms(400);
         uart_printf(&DAT_00005d04);
-        SysCtlPeripheralEnable_b(DAT_00005d14);
-        GPIOPadConfig_q(&GPIO_PORTA,1);
+        SysCtlPeripheralReset(DAT_00005d14);
+        GPIOPinTypeGPIOInput(&GPIO_PORTA,1);
         DAT_40004510 = *(uint *)PTR_DAT_00005d18 | 1;
-        GPIODirModeSet_q(&GPIO_PORTA,2);
+        GPIOPinTypeGPIOOutput(&GPIO_PORTA,2);
         uVar1 = DAT_40004510;
         DAT_40004510 = uVar1 | 2;
         GPIOPinWrite(&GPIO_PORTA,2,0);
@@ -6285,9 +6291,9 @@ void app_GPIOB_Handler(void)
 
 
 
-// ===== FUN_000063c8 @ 0x063c8  size=288  callers=[bco_msg_field]
+// ===== iap_state_machine @ 0x063c8  size=288  callers=[bco_msg_field]
 
-void FUN_000063c8(void)
+void iap_state_machine(void)
 
 {
   undefined1 local_18;
@@ -6313,7 +6319,7 @@ void FUN_000063c8(void)
     local_17 = 1;
     local_16 = 1;
     local_15 = 2;
-    FUN_00003988(&local_18,4);
+    iap_send_packet(&local_18,4);
     break;
   case 2:
     break;
@@ -6330,7 +6336,7 @@ void FUN_000063c8(void)
     local_11 = 0x93;
     local_10 = 0xe0;
     local_f = 0x27;
-    FUN_00003988(&local_18,10);
+    iap_send_packet(&local_18,10);
     break;
   case 8:
     local_18 = 0xf;
@@ -6349,7 +6355,7 @@ void FUN_000063c8(void)
     local_b = 0x2f;
     local_a = 0x31;
     local_9 = 0x32;
-    FUN_00003988(&local_18,0x10);
+    iap_send_packet(&local_18,0x10);
     break;
   case 0xb:
     break;
@@ -6358,15 +6364,15 @@ void FUN_000063c8(void)
   case 0xe:
     break;
   case 0x10:
-    FUN_00007268(PTR_g_var_456_00006500[0xb]);
+    iap_send_capabilities(PTR_g_var_456_00006500[0xb]);
     break;
   case 0x12:
-    FUN_00006dfc(PTR_g_var_456_00006500[0xb]);
+    iap_send_settings(PTR_g_var_456_00006500[0xb]);
     break;
   case 0x14:
-    FUN_00007c34(PTR_g_var_456_00006500 + 0xb);
+    remote_settings_cmd(PTR_g_var_456_00006500 + 0xb);
     if ((PTR_g_var_456_00006500[0xb] != '\x01') || (PTR_g_var_456_00006500[0xd] != '\x05')) {
-      FUN_00006dfc(PTR_g_var_456_00006500[0xb]);
+      iap_send_settings(PTR_g_var_456_00006500[0xb]);
     }
   }
   return;
@@ -6635,7 +6641,7 @@ void bco_message_handler(void)
 
 
 
-// ===== bco_read_string @ 0x06b0c  size=210  callers=[FUN_00003428,FUN_00006dfc,key_event_handler,module_poll]
+// ===== bco_read_string @ 0x06b0c  size=210  callers=[bco_get_cne,iap_send_settings,key_event_handler,module_poll]
 
 void bco_read_string(undefined1 param_1,char *param_2)
 
@@ -6806,9 +6812,9 @@ void gpioe_isr_body(uint param_1,int param_2)
 
 
 
-// ===== FUN_00006dfc @ 0x06dfc  size=988  callers=[FUN_000063c8]
+// ===== iap_send_settings @ 0x06dfc  size=988  callers=[iap_state_machine]
 
-void FUN_00006dfc(undefined4 param_1)
+void iap_send_settings(undefined4 param_1)
 
 {
   undefined1 local_1c;
@@ -6834,7 +6840,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 0;
     local_19 = 0;
     local_18 = PTR_g_volume_per_source_000071f0[1];
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     break;
   case 2:
     local_1c = 4;
@@ -6842,14 +6848,14 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 2;
     local_19 = 0;
     local_18 = PTR_DAT_000071f4[1];
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
   case 1:
     local_1c = 4;
     local_1b = 0x13;
     local_1a = 1;
     local_19 = 0;
     local_18 = *PTR_DAT_000071f4;
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
   case 0xd:
   case 0xe:
   case 0xf:
@@ -6868,7 +6874,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 0xd;
     local_19 = local_17;
     local_18 = local_16;
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     uart_printf(s_EQ1__x__x_0000720c,local_19,local_18);
     if ((byte)PTR_DAT_000071f4[4] < 6) {
       local_17 = 0xff;
@@ -6883,7 +6889,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 0xe;
     local_19 = local_17;
     local_18 = local_16;
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     uart_printf(s_EQ2__x__x_00007218,local_19,local_18);
     if ((byte)PTR_DAT_000071f4[5] < 6) {
       local_17 = 0xff;
@@ -6898,7 +6904,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 0xf;
     local_19 = local_17;
     local_18 = local_16;
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     uart_printf(s_EQ3__x__x_00007224,local_19,local_18);
     if ((byte)PTR_DAT_000071f4[6] < 6) {
       local_17 = 0xff;
@@ -6913,7 +6919,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 0x10;
     local_19 = local_17;
     local_18 = local_16;
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     uart_printf(s_EQ4__x__x_00007230,local_19,local_18);
     if ((byte)PTR_DAT_000071f4[7] < 6) {
       local_17 = 0xff;
@@ -6928,7 +6934,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 0x11;
     local_19 = local_17;
     local_18 = local_16;
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     uart_printf(s_EQ5__x__x_0000723c,local_19,local_18);
     break;
   case 3:
@@ -6942,7 +6948,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_19 = 0;
     local_18 = PTR_DAT_000071f4[2];
     uart_printf(&DAT_000071f8,local_18);
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     break;
   case 6:
     break;
@@ -6968,7 +6974,7 @@ void FUN_00006dfc(undefined4 param_1)
     local_1a = 0x14;
     local_19 = 0;
     local_18 = PTR_g_volume_per_source_000071f0[1];
-    FUN_00003988(&local_1c,5);
+    iap_send_packet(&local_1c,5);
     break;
   case 0x15:
     break;
@@ -6992,16 +6998,16 @@ void FUN_00006dfc(undefined4 param_1)
     local_10 = PTR_g_module_status_00007248[0xe];
     local_f = PTR_g_module_status_00007248[0xf];
     local_e = PTR_g_module_status_00007248[0x10];
-    FUN_00003988(&local_1c,0xf);
+    iap_send_packet(&local_1c,0xf);
   }
   return;
 }
 
 
 
-// ===== FUN_00007268 @ 0x07268  size=674  callers=[FUN_000063c8]
+// ===== iap_send_capabilities @ 0x07268  size=674  callers=[iap_state_machine]
 
-void FUN_00007268(undefined4 param_1)
+void iap_send_capabilities(undefined4 param_1)
 
 {
   undefined1 local_1c;
@@ -7025,7 +7031,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 0x3f;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 1:
     local_1c = 8;
@@ -7037,7 +7043,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 5;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 2:
     local_1c = 8;
@@ -7049,7 +7055,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 2;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 3:
     break;
@@ -7065,7 +7071,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 1;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 6:
     break;
@@ -7091,7 +7097,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 0xc;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 0xe:
     local_1c = 8;
@@ -7103,7 +7109,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 0xc;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 0xf:
     local_1c = 8;
@@ -7115,7 +7121,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 0xc;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 0x10:
     local_1c = 8;
@@ -7127,7 +7133,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 0xc;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 0x11:
     local_1c = 8;
@@ -7139,7 +7145,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 0xc;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 0x12:
     break;
@@ -7155,7 +7161,7 @@ void FUN_00007268(undefined4 param_1)
     local_16 = 0x3f;
     local_15 = 0;
     local_14 = 1;
-    FUN_00003988(&local_1c,9);
+    iap_send_packet(&local_1c,9);
     break;
   case 0x15:
     break;
@@ -7173,9 +7179,9 @@ void ssi_init(void)
 {
   undefined4 uVar1;
   
-  SysCtlPeripheralReset_b(DAT_00007558);
+  SysCtlPeripheralEnable(DAT_00007558);
   GPIOPinTypeSSI(&GPIO_PORTA,0x34);
-  uVar1 = SysCtlPeripheralEnable();
+  uVar1 = SysCtlClockGet();
   SSIConfigSetExpClk(PTR_SSI0_00007560,uVar1,3,0,DAT_0000755c,8);
   SSIEnable(PTR_SSI0_00007560);
   return;
@@ -7547,7 +7553,7 @@ void auto_switch_to_airplay(void)
 
 
 
-// ===== uart_printf @ 0x07c08  size=40  callers=[FUN_00006dfc,FUN_00007c34,auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,bco_write_cne,boot_banner_and_hw_init,buttons_porte_scan,driverlib_assert_fail,dsp_verify_or_reset,eeprom_clear,eq_settings_apply,fullsound_set,key_event_handler,main,module_poll,set_airplay_volume,set_master_volume,settings_write_u8]
+// ===== uart_printf @ 0x07c08  size=40  callers=[auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,bco_write_cne,boot_banner_and_hw_init,buttons_porte_scan,driverlib_assert_fail,dsp_verify_or_reset,eeprom_clear,eq_settings_apply,fullsound_set,iap_send_settings,key_event_handler,main,module_poll,remote_settings_cmd,set_airplay_volume,set_master_volume,settings_write_u8]
 
 void uart_printf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
@@ -7560,17 +7566,17 @@ void uart_printf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefi
   uStack_c = param_2;
   uStack_8 = param_3;
   uStack_4 = param_4;
-  FUN_00001680(PTR_DAT_00007c30,param_1,&uStack_c);
-  uVar1 = FUN_000016a8(PTR_DAT_00007c30);
+  rt_printf_entry(PTR_DAT_00007c30,param_1,&uStack_c);
+  uVar1 = rt_internal_16a8(PTR_DAT_00007c30);
   uart_putc(PTR_DAT_00007c30,uVar1);
   return;
 }
 
 
 
-// ===== FUN_00007c34 @ 0x07c34  size=460  callers=[FUN_000063c8]
+// ===== remote_settings_cmd @ 0x07c34  size=460  callers=[iap_state_machine]
 
-void FUN_00007c34(undefined1 *param_1)
+void remote_settings_cmd(undefined1 *param_1)
 
 {
   undefined *puVar1;
@@ -7732,23 +7738,23 @@ void SysCtlPeripheralSleep(uint param_1)
 
 
 
-// ===== FUN_00007ef0 @ 0x07ef0  size=30  callers=[module_poll]
+// ===== enter_bootloader_update @ 0x07ef0  size=30  callers=[module_poll]
 
-void FUN_00007ef0(void)
+void enter_bootloader_update(void)
 
 {
   *(undefined4 *)PTR_DAT_00007f10 = 0xffffffff;
   DAT_e000e184 = 0xffffffff;
-  FUN_000084da();
+  SysTickIntDisable();
   (*(code *)SVCall)();
   return;
 }
 
 
 
-// ===== SysCtlPeripheralEnable @ 0x07f14  size=446  callers=[boot_banner_and_hw_init,flash_settings_init,main,ssi_init,timers_init,uart0_init]
+// ===== SysCtlClockGet @ 0x07f14  size=446  callers=[boot_banner_and_hw_init,flash_settings_init,main,ssi_init,timers_init,uart0_init]
 
-uint SysCtlPeripheralEnable(void)
+uint SysCtlClockGet(void)
 
 {
   uint uVar1;
@@ -7869,10 +7875,10 @@ void SysCtlClockSet(uint param_1)
       *(uint *)(PTR_SYSCTL_00008238 + 0x60) = uVar5;
       if ((((uVar6 & 0x80000000) == 0) || (((uVar6 & 0x70) != 0x30 && ((uVar6 & 0x70) != 0x70)))) &&
          (((uVar6 & 0x80000000) != 0 || ((uVar5 & 0x30) != 0x30)))) {
-        FUN_00001660(0x80000);
+        rt_internal_1660(0x80000);
       }
       else {
-        FUN_00001660(0x1000);
+        rt_internal_1660(0x1000);
       }
     }
     puVar1 = PTR_SYSCTL_00008238;
@@ -7889,7 +7895,7 @@ void SysCtlClockSet(uint param_1)
       *(uint *)(puVar1 + 0x70) = uVar6 | uVar4;
       *(uint *)(puVar1 + 0x60) = uVar5;
     }
-    FUN_00001660(0x10);
+    rt_internal_1660(0x10);
     puVar1 = PTR_SYSCTL_00008238;
     uVar5 = uVar5 & DAT_00008248 | ~DAT_00008248 & param_1;
     if ((param_1 & 0x40000000) == 0) {
@@ -7909,22 +7915,22 @@ void SysCtlClockSet(uint param_1)
     }
     *(uint *)(PTR_SYSCTL_00008238 + 0x60) = uVar5;
     *(uint *)(puVar1 + 0x70) = uVar4;
-    FUN_00001660(0x10);
+    rt_internal_1660(0x10);
   }
   return;
 }
 
 
 
-// ===== FUN_00008250 @ 0x08250  size=44  callers=[enter_low_power]
+// ===== SysCtlDeepSleep @ 0x08250  size=44  callers=[enter_low_power]
 
-void FUN_00008250(void)
+void SysCtlDeepSleep(void)
 
 {
   uint uVar1;
   
   DAT_e000ed10 = *(uint *)PTR_DAT_0000827c | 4;
-  FUN_0000165c();
+  cpu_wfi();
   uVar1 = DAT_e000ed10;
   DAT_e000ed10 = uVar1 & 0xfffffffb;
   return;
@@ -7932,14 +7938,14 @@ void FUN_00008250(void)
 
 
 
-// ===== SysCtlPeripheralEnable_b @ 0x08280  size=62  callers=[enter_low_power,gpio_init_all,key_event_handler]
+// ===== SysCtlPeripheralReset @ 0x08280  size=62  callers=[enter_low_power,gpio_init_all,key_event_handler]
 
-void SysCtlPeripheralEnable_b(uint param_1)
+void SysCtlPeripheralReset(uint param_1)
 
 {
   int iVar1;
   
-  iVar1 = FUN_00008338(param_1);
+  iVar1 = SysCtlPeripheralValid(param_1);
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_sysctl_c_000082c0,0x224);
   }
@@ -7951,14 +7957,14 @@ void SysCtlPeripheralEnable_b(uint param_1)
 
 
 
-// ===== SysCtlPeripheralReset_b @ 0x082dc  size=62  callers=[gpio_init_all,ssi_init,timers_init,uart0_init]
+// ===== SysCtlPeripheralEnable @ 0x082dc  size=62  callers=[gpio_init_all,ssi_init,timers_init,uart0_init]
 
-void SysCtlPeripheralReset_b(uint param_1)
+void SysCtlPeripheralEnable(uint param_1)
 
 {
   int iVar1;
   
-  iVar1 = FUN_00008338(param_1);
+  iVar1 = SysCtlPeripheralValid(param_1);
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_sysctl_c_0000831c,0x1f9);
   }
@@ -7970,9 +7976,9 @@ void SysCtlPeripheralReset_b(uint param_1)
 
 
 
-// ===== FUN_00008338 @ 0x08338  size=268  callers=[SysCtlPeripheralEnable_b,SysCtlPeripheralReset_b]
+// ===== SysCtlPeripheralValid @ 0x08338  size=268  callers=[SysCtlPeripheralEnable,SysCtlPeripheralReset]
 
-undefined1 FUN_00008338(dword *param_1)
+undefined1 SysCtlPeripheralValid(dword *param_1)
 
 {
   undefined1 uVar1;
@@ -8061,9 +8067,9 @@ void delay_poll_ms(uint param_1)
 
 
 
-// ===== FUN_000084c8 @ 0x084c8  size=18  callers=[enter_low_power]
+// ===== SysTickDisable @ 0x084c8  size=18  callers=[enter_low_power]
 
-void FUN_000084c8(void)
+void SysTickDisable(void)
 
 {
   uint uVar1;
@@ -8075,9 +8081,9 @@ void FUN_000084c8(void)
 
 
 
-// ===== FUN_000084da @ 0x084da  size=18  callers=[FUN_00007ef0]
+// ===== SysTickIntDisable @ 0x084da  size=18  callers=[enter_bootloader_update]
 
-void FUN_000084da(void)
+void SysTickIntDisable(void)
 
 {
   uint uVar1;
@@ -8104,7 +8110,7 @@ void app_SysTick_Handler(void)
     }
     bVar1 = true;
   }
-  FUN_00009410();
+  sw_timer_tick();
   uart_activity_countdown();
   return;
 }
@@ -8116,7 +8122,7 @@ void app_SysTick_Handler(void)
 void app_Timer0A_Handler(void)
 
 {
-  FUN_000087f0(PTR_TIMER0_0000853c,1);
+  TimerIntClear(PTR_TIMER0_0000853c,1);
   timer0a_periodic_task();
   return;
 }
@@ -8128,15 +8134,15 @@ void app_Timer0A_Handler(void)
 void app_Timer1A_Handler(void)
 
 {
-  FUN_000087f0(PTR_TIMER1_0000854c,1);
+  TimerIntClear(PTR_TIMER1_0000854c,1);
   return;
 }
 
 
 
-// ===== FUN_00008550 @ 0x08550  size=36  callers=[FUN_00008584,FUN_00008678,FUN_000087f0,FUN_00008824,FUN_0000885c]
+// ===== TimerBaseValid @ 0x08550  size=36  callers=[TimerConfigure,TimerEnable,TimerIntClear,TimerIntEnable,TimerLoadSet]
 
-undefined1 FUN_00008550(undefined *param_1)
+undefined1 TimerBaseValid(undefined *param_1)
 
 {
   undefined1 uVar1;
@@ -8153,14 +8159,14 @@ undefined1 FUN_00008550(undefined *param_1)
 
 
 
-// ===== FUN_00008584 @ 0x08584  size=218  callers=[timers_init]
+// ===== TimerConfigure @ 0x08584  size=218  callers=[timers_init]
 
-void FUN_00008584(uint *param_1,uint param_2)
+void TimerConfigure(uint *param_1,uint param_2)
 
 {
   int iVar1;
   
-  iVar1 = FUN_00008550(param_1);
+  iVar1 = TimerBaseValid(param_1);
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_timer_c_00008660,0xab);
   }
@@ -8188,14 +8194,14 @@ void FUN_00008584(uint *param_1,uint param_2)
 
 
 
-// ===== FUN_00008678 @ 0x08678  size=62  callers=[timers_init]
+// ===== TimerEnable @ 0x08678  size=62  callers=[timers_init]
 
-void FUN_00008678(int param_1,uint param_2)
+void TimerEnable(int param_1,uint param_2)
 
 {
   int iVar1;
   
-  iVar1 = FUN_00008550(param_1);
+  iVar1 = TimerBaseValid(param_1);
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_timer_c_000086b8,0x52);
   }
@@ -8216,19 +8222,19 @@ void timers_init(void)
   undefined *puVar1;
   uint uVar2;
   
-  SysCtlPeripheralReset_b(DAT_000087c8);
-  SysCtlPeripheralReset_b(DAT_000087c8 + 1);
-  FUN_00008584(PTR_TIMER0_000087cc,2);
-  FUN_00008584(PTR_TIMER1_000087d0,2);
-  uVar2 = SysCtlPeripheralEnable();
-  FUN_0000885c(PTR_TIMER0_000087cc,0xff,uVar2 / 100);
-  FUN_0000885c(PTR_TIMER1_000087d0,0xff,0xffffffff);
+  SysCtlPeripheralEnable(DAT_000087c8);
+  SysCtlPeripheralEnable(DAT_000087c8 + 1);
+  TimerConfigure(PTR_TIMER0_000087cc,2);
+  TimerConfigure(PTR_TIMER1_000087d0,2);
+  uVar2 = SysCtlClockGet();
+  TimerLoadSet(PTR_TIMER0_000087cc,0xff,uVar2 / 100);
+  TimerLoadSet(PTR_TIMER1_000087d0,0xff,0xffffffff);
   IntEnable(0x23);
   IntEnable(0x25);
-  FUN_00008824(PTR_TIMER0_000087cc,1);
-  FUN_00008824(PTR_TIMER1_000087d0,1);
-  FUN_00008678(PTR_TIMER0_000087cc,0xff);
-  FUN_00008678(PTR_TIMER1_000087d0,0xff);
+  TimerIntEnable(PTR_TIMER0_000087cc,1);
+  TimerIntEnable(PTR_TIMER1_000087d0,1);
+  TimerEnable(PTR_TIMER0_000087cc,0xff);
+  TimerEnable(PTR_TIMER1_000087d0,0xff);
   puVar1 = PTR_DAT_000087d8;
   *(undefined4 *)PTR_DAT_000087d8 = *(undefined4 *)PTR_g_ms_tick_000087d4;
   *(undefined4 *)(puVar1 + -4) = *(undefined4 *)PTR_g_ms_tick_000087d4;
@@ -8254,14 +8260,14 @@ void timers_init(void)
 
 
 
-// ===== FUN_000087f0 @ 0x087f0  size=28  callers=[app_Timer0A_Handler,app_Timer1A_Handler]
+// ===== TimerIntClear @ 0x087f0  size=28  callers=[app_Timer0A_Handler,app_Timer1A_Handler]
 
-void FUN_000087f0(int param_1,undefined4 param_2)
+void TimerIntClear(int param_1,undefined4 param_2)
 
 {
   int iVar1;
   
-  iVar1 = FUN_00008550(param_1);
+  iVar1 = TimerBaseValid(param_1);
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_timer_c_0000880c,0x43c);
   }
@@ -8271,14 +8277,14 @@ void FUN_000087f0(int param_1,undefined4 param_2)
 
 
 
-// ===== FUN_00008824 @ 0x08824  size=32  callers=[timers_init]
+// ===== TimerIntEnable @ 0x08824  size=32  callers=[timers_init]
 
-void FUN_00008824(int param_1,uint param_2)
+void TimerIntEnable(int param_1,uint param_2)
 
 {
   int iVar1;
   
-  iVar1 = FUN_00008550(param_1);
+  iVar1 = TimerBaseValid(param_1);
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_timer_c_00008844,0x3d5);
   }
@@ -8288,14 +8294,14 @@ void FUN_00008824(int param_1,uint param_2)
 
 
 
-// ===== FUN_0000885c @ 0x0885c  size=72  callers=[timers_init]
+// ===== TimerLoadSet @ 0x0885c  size=72  callers=[timers_init]
 
-void FUN_0000885c(int param_1,uint param_2,undefined4 param_3)
+void TimerLoadSet(int param_1,uint param_2,undefined4 param_3)
 
 {
   int iVar1;
   
-  iVar1 = FUN_00008550(param_1);
+  iVar1 = TimerBaseValid(param_1);
   if (iVar1 == 0) {
     driverlib_assert_fail(s____driverlib_timer_c_000088a4,0x28d);
   }
@@ -8313,7 +8319,7 @@ void FUN_0000885c(int param_1,uint param_2,undefined4 param_3)
 
 
 
-// ===== UARTBaseValid @ 0x088bc  size=30  callers=[FUN_00008a14,FUN_00008a5c,FUN_00008adc,UARTCharPut,UARTConfigSetExpClk]
+// ===== UARTBaseValid @ 0x088bc  size=30  callers=[UARTCharPut,UARTConfigSetExpClk,UARTDisable,UARTEnable,UARTIntEnable]
 
 undefined1 UARTBaseValid(undefined *param_1)
 
@@ -8380,7 +8386,7 @@ void UARTConfigSetExpClk(int param_1,uint param_2,uint param_3,undefined4 param_
   if (param_2 < param_3 * iVar1) {
     driverlib_assert_fail(s____driverlib_uart_c_000089f0,0x10f);
   }
-  FUN_00008a14(param_1);
+  UARTDisable(param_1);
   if (param_2 < param_3 << 4) {
     *(uint *)(param_1 + 0x30) = *(uint *)(param_1 + 0x30) | 0x20;
     param_3 = param_3 >> 1;
@@ -8393,15 +8399,15 @@ void UARTConfigSetExpClk(int param_1,uint param_2,uint param_3,undefined4 param_
   *(uint *)(param_1 + 0x28) = uVar2 >> 1 & 0x3f;
   *(undefined4 *)(param_1 + 0x2c) = param_4;
   *(undefined4 *)(param_1 + 0x18) = 0;
-  FUN_00008a5c(param_1);
+  UARTEnable(param_1);
   return;
 }
 
 
 
-// ===== FUN_00008a14 @ 0x08a14  size=52  callers=[UARTConfigSetExpClk]
+// ===== UARTDisable @ 0x08a14  size=52  callers=[UARTConfigSetExpClk]
 
-void FUN_00008a14(int param_1)
+void UARTDisable(int param_1)
 
 {
   int iVar1;
@@ -8419,9 +8425,9 @@ void FUN_00008a14(int param_1)
 
 
 
-// ===== FUN_00008a5c @ 0x08a5c  size=42  callers=[UARTConfigSetExpClk]
+// ===== UARTEnable @ 0x08a5c  size=42  callers=[UARTConfigSetExpClk]
 
-void FUN_00008a5c(int param_1)
+void UARTEnable(int param_1)
 
 {
   int iVar1;
@@ -8444,20 +8450,20 @@ void uart0_init(void)
 {
   undefined4 uVar1;
   
-  SysCtlPeripheralReset_b(DAT_00008ad4);
-  uVar1 = SysCtlPeripheralEnable();
+  SysCtlPeripheralEnable(DAT_00008ad4);
+  uVar1 = SysCtlClockGet();
   UARTConfigSetExpClk(PTR_UART0_00008ad8,uVar1,0x1c200,0x60);
   GPIOPinTypeUART(&GPIO_PORTA,3);
   IntEnable(0x15);
-  FUN_00008adc(PTR_UART0_00008ad8,0x50);
+  UARTIntEnable(PTR_UART0_00008ad8,0x50);
   return;
 }
 
 
 
-// ===== FUN_00008adc @ 0x08adc  size=32  callers=[uart0_init]
+// ===== UARTIntEnable @ 0x08adc  size=32  callers=[uart0_init]
 
-void FUN_00008adc(int param_1,uint param_2)
+void UARTIntEnable(int param_1,uint param_2)
 
 {
   int iVar1;
@@ -8543,7 +8549,7 @@ void app_GPIOD_Handler(void)
 
 
 
-// ===== set_master_volume @ 0x08bc4  size=120  callers=[FUN_00007c34,auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,buttons_porte_scan,dsp_boot,fullsound_set,key_event_handler,led_or_mode_set,main]
+// ===== set_master_volume @ 0x08bc4  size=120  callers=[auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,buttons_porte_scan,dsp_boot,fullsound_set,key_event_handler,led_or_mode_set,main,remote_settings_cmd]
 
 void set_master_volume(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
@@ -8663,7 +8669,7 @@ void module_poll(void)
       case 0x23:
       case 0x26:
         settings_write_u8(4,1);
-        FUN_00007ef0();
+        enter_bootloader_update();
         break;
       case 0x24:
         *PTR_DAT_00008fb8 = 3;
@@ -8673,7 +8679,7 @@ void module_poll(void)
         if (2 < (byte)*puVar1) {
           bco_send_cmd(0xe2,0);
           delay_ms(200);
-          bco_send3(0x34,5,0x9c);
+          i2c_write_reg(0x34,5,0x9c);
           uart_printf(&DAT_00008fc0);
           bco_send_cmd(0x48,0x9f,0);
           delay_ms(200);
@@ -8728,7 +8734,7 @@ void bco_send_cmd(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 
 
-// ===== bco_send_block @ 0x09058  size=128  callers=[FUN_00003428,FUN_00003988,FUN_00009304,bco_message_handler,bco_write_cne,key_event_handler,set_airplay_volume]
+// ===== bco_send_block @ 0x09058  size=128  callers=[bco_get_cne,bco_message_handler,bco_write_cne,iap_send_ack,iap_send_packet,key_event_handler,set_airplay_volume]
 
 void bco_send_block(undefined4 param_1,undefined1 *param_2,uint param_3)
 
@@ -8757,9 +8763,9 @@ void bco_send_block(undefined4 param_1,undefined1 *param_2,uint param_3)
 
 
 
-// ===== FUN_000090e4 @ 0x090e4  size=40  callers=[vprintf_core]
+// ===== rt_internal_90e4 @ 0x090e4  size=40  callers=[vprintf_core]
 
-uint FUN_000090e4(int param_1,uint param_2)
+uint rt_internal_90e4(int param_1,uint param_2)
 
 {
   uint uVar1;
@@ -8782,7 +8788,7 @@ uint FUN_000090e4(int param_1,uint param_2)
 
 
 
-// ===== driverlib_assert_fail @ 0x0910c  size=18  callers=[FUN_00004454,FUN_000044b4,FUN_000046ec,FUN_0000475c,FUN_00004a98,FUN_00004c14,FUN_00008584,FUN_00008678,FUN_000087f0,FUN_00008824,FUN_0000885c,FUN_00008a14,FUN_00008a5c,FUN_00008adc,GPIODirModeSet_q,GPIOPadConfig_q,GPIOPinIntClear,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite,I2CMasterInit_q,IntEnable,SSIConfigSetExpClk,SSIDataGetNonBlocking,SSIDataPutNonBlocking,SSIEnable,SSIIntClear,SSIIntStatus,SysCtlPeripheralEnable_b,SysCtlPeripheralReset_b,UARTCharPut,UARTConfigSetExpClk]
+// ===== driverlib_assert_fail @ 0x0910c  size=18  callers=[FlashErase,FlashProgram,GPIODirModeSet,GPIOIntTypeSet,GPIOPadConfigSet,GPIOPinIntClear,GPIOPinIntEnable,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite,I2CMasterInit_q,IntEnable,SSIConfigSetExpClk,SSIDataGetNonBlocking,SSIDataPutNonBlocking,SSIEnable,SSIIntClear,SSIIntStatus,SysCtlPeripheralEnable,SysCtlPeripheralReset,TimerConfigure,TimerEnable,TimerIntClear,TimerIntEnable,TimerLoadSet,UARTCharPut,UARTConfigSetExpClk,UARTDisable,UARTEnable,UARTIntEnable]
 
 void driverlib_assert_fail(undefined4 param_1,undefined4 param_2)
 
@@ -8848,15 +8854,15 @@ int bco_read_byte(void)
 void bco_spi_byte_escaped(undefined4 param_1)
 
 {
-  FUN_000091a4(param_1);
+  bco_spi_escape(param_1);
   return;
 }
 
 
 
-// ===== FUN_000091a4 @ 0x091a4  size=56  callers=[bco_spi_byte_escaped]
+// ===== bco_spi_escape @ 0x091a4  size=56  callers=[bco_spi_byte_escaped]
 
-void FUN_000091a4(int param_1)
+void bco_spi_escape(int param_1)
 
 {
   if (param_1 == 0xff) {
@@ -8875,40 +8881,40 @@ void FUN_000091a4(int param_1)
 
 
 
-// ===== FUN_000091dc @ 0x091dc  size=38  callers=[bco_write_cne]
+// ===== strcat @ 0x091dc  size=38  callers=[bco_write_cne]
 
-int FUN_000091dc(char *param_1,char *param_2)
+char * strcat(char *__dest,char *__src)
 
 {
-  int iVar1;
+  char *pcVar1;
   
-  iVar1 = 0;
-  for (; *param_1 != '\0'; param_1 = param_1 + 1) {
-    iVar1 = iVar1 + 1;
+  pcVar1 = (char *)0x0;
+  for (; *__dest != '\0'; __dest = __dest + 1) {
+    pcVar1 = pcVar1 + 1;
   }
-  for (; *param_2 != '\0'; param_2 = param_2 + 1) {
-    *param_1 = *param_2;
-    iVar1 = iVar1 + 1;
-    param_1 = param_1 + 1;
+  for (; *__src != '\0'; __src = __src + 1) {
+    *__dest = *__src;
+    pcVar1 = pcVar1 + 1;
+    __dest = __dest + 1;
   }
-  *param_1 = '\0';
-  return iVar1;
+  *__dest = '\0';
+  return pcVar1;
 }
 
 
 
-// ===== FUN_00009202 @ 0x09202  size=54  callers=[bco_configure_properties,bco_write_cne]
+// ===== strcmp @ 0x09202  size=54  callers=[bco_configure_properties,bco_write_cne]
 
-int FUN_00009202(byte *param_1,byte *param_2)
+int strcmp(char *__s1,char *__s2)
 
 {
   int iVar1;
   
-  iVar1 = (uint)*param_1 - (uint)*param_2;
-  while (((iVar1 == 0 && (*param_2 != 0)) && (*param_1 != 0))) {
-    param_1 = param_1 + 1;
-    param_2 = param_2 + 1;
-    iVar1 = (uint)*param_1 - (uint)*param_2;
+  iVar1 = (uint)(byte)*__s1 - (uint)(byte)*__s2;
+  while (((iVar1 == 0 && (*__s2 != 0)) && (*__s1 != 0))) {
+    __s1 = __s1 + 1;
+    __s2 = __s2 + 1;
+    iVar1 = (uint)(byte)*__s1 - (uint)(byte)*__s2;
   }
   if (iVar1 < 1) {
     if (iVar1 < 0) {
@@ -8923,33 +8929,33 @@ int FUN_00009202(byte *param_1,byte *param_2)
 
 
 
-// ===== FUN_00009238 @ 0x09238  size=24  callers=[FUN_00003428,bco_write_cne]
+// ===== strcpy @ 0x09238  size=24  callers=[bco_get_cne,bco_write_cne]
 
-undefined4 FUN_00009238(char *param_1,char *param_2)
+char * strcpy(char *__dest,char *__src)
 
 {
-  for (; *param_2 != '\0'; param_2 = param_2 + 1) {
-    *param_1 = *param_2;
-    param_1 = param_1 + 1;
+  for (; *__src != '\0'; __src = __src + 1) {
+    *__dest = *__src;
+    __dest = __dest + 1;
   }
-  *param_1 = '\0';
-  return 1;
+  *__dest = '\0';
+  return (char *)((int)&MasterStackPointer + 1);
 }
 
 
 
-// ===== FUN_00009250 @ 0x09250  size=18  callers=[FUN_00003428,bco_write_cne]
+// ===== strlen @ 0x09250  size=18  callers=[bco_get_cne,bco_write_cne]
 
-int FUN_00009250(char *param_1)
+size_t strlen(char *__s)
 
 {
-  int iVar1;
+  size_t sVar1;
   
-  iVar1 = 0;
-  for (; *param_1 != '\0'; param_1 = param_1 + 1) {
-    iVar1 = iVar1 + 1;
+  sVar1 = 0;
+  for (; *__s != '\0'; __s = __s + 1) {
+    sVar1 = sVar1 + 1;
   }
-  return iVar1;
+  return sVar1;
 }
 
 
@@ -8995,9 +9001,9 @@ void bco_msg_parse(int param_1)
 
 
 
-// ===== FUN_00009304 @ 0x09304  size=94  callers=[bco_msg_field]
+// ===== iap_send_ack @ 0x09304  size=94  callers=[bco_msg_field]
 
-void FUN_00009304(undefined1 param_1)
+void iap_send_ack(undefined1 param_1)
 
 {
   undefined1 local_1c;
@@ -9020,16 +9026,16 @@ void FUN_00009304(undefined1 param_1)
   local_16 = PTR_g_var_456_00009364[0x109];
   local_15 = 0;
   local_14 = param_1;
-  local_13 = FUN_00009368(&local_1a,7);
+  local_13 = iap_checksum(&local_1a,7);
   bco_send_block(0x79,&local_1c,10);
   return;
 }
 
 
 
-// ===== FUN_00009368 @ 0x09368  size=30  callers=[FUN_00003988,FUN_00009304]
+// ===== iap_checksum @ 0x09368  size=30  callers=[iap_send_ack,iap_send_packet]
 
-char FUN_00009368(int param_1,int param_2)
+char iap_checksum(int param_1,int param_2)
 
 {
   uint uVar1;
@@ -9073,9 +9079,9 @@ void set_airplay_volume(int param_1)
 
 
 
-// ===== FUN_00009410 @ 0x09410  size=30  callers=[app_SysTick_Handler]
+// ===== sw_timer_tick @ 0x09410  size=30  callers=[app_SysTick_Handler]
 
-void FUN_00009410(void)
+void sw_timer_tick(void)
 
 {
   undefined *puVar1;
@@ -9153,7 +9159,7 @@ void main(void)
     }
     key_event_handler();
     if (*PTR_g_gpio_edge_flag_00009690 == '\x02') {
-      SysCtlPeripheralEnable();
+      SysCtlClockGet();
       SysCtlPeripheralSleep();
       timers_init();
       *PTR_g_gpio_edge_flag_00009690 = 3;
@@ -9182,9 +9188,9 @@ void main(void)
 
 
 
-// ===== FUN_000096b8 @ 0x096b8  size=26  callers=[bco_configure_properties]
+// ===== strcpy_len @ 0x096b8  size=26  callers=[bco_configure_properties]
 
-int FUN_000096b8(char *param_1,char *param_2)
+int strcpy_len(char *param_1,char *param_2)
 
 {
   int iVar1;
@@ -9201,15 +9207,15 @@ int FUN_000096b8(char *param_1,char *param_2)
 
 
 
-// ===== FUN_000096d4 @ 0x096d4  size=34  callers=[FUN_00001608]
+// ===== rt_internal_96d4 @ 0x096d4  size=34  callers=[rt_lib_init]
 
-undefined * FUN_000096d4(undefined4 param_1,char *param_2)
+undefined * rt_internal_96d4(undefined4 param_1,char *param_2)
 
 {
   int iVar1;
   
   if (((param_2 == (char *)0x0) || (*param_2 == '\0')) ||
-     (iVar1 = FUN_000016e8(PTR_LAB_00003b60_2_000096f8 + 0x96e6), iVar1 == 0)) {
+     (iVar1 = rt_internal_16e8(PTR_LAB_00003b60_2_000096f8 + 0x96e6), iVar1 == 0)) {
     return PTR_LAB_000096fc + 0x96f6;
   }
   return (undefined *)0x0;
@@ -9217,15 +9223,15 @@ undefined * FUN_000096d4(undefined4 param_1,char *param_2)
 
 
 
-// ===== FUN_00009700 @ 0x09700  size=34  callers=[FUN_00001608]
+// ===== rt_internal_9700 @ 0x09700  size=34  callers=[rt_lib_init]
 
-undefined * FUN_00009700(undefined4 param_1,char *param_2)
+undefined * rt_internal_9700(undefined4 param_1,char *param_2)
 
 {
   int iVar1;
   
   if (((param_2 == (char *)0x0) || (*param_2 == '\0')) ||
-     (iVar1 = FUN_000016e8(PTR_PTR_00009724 + 0x9712), iVar1 == 0)) {
+     (iVar1 = rt_internal_16e8(PTR_PTR_00009724 + 0x9712), iVar1 == 0)) {
     return PTR_LAB_00009728 + 0x9722;
   }
   return (undefined *)0x0;

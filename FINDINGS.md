@@ -802,3 +802,21 @@ This retroactively explains every silent probe on 2 November.
 | 0x7b68 | `Auto Switch to AirPlay` |
 | 0x9388 | `SetAirPlayVolume` |
 | 0x8100 / 0x7f14 / 0x86d0 / 0x7524 / 0x8a9c | SysCtlClockSet / SysCtlPeripheralEnable / timers init / SSI init / UART0 init |
+
+## CORRECTION: the amp never left shutdown; the pops were resets (2026-11-04)
+
+Full decompilation of `dsp_boot` shows **PB0 is the TAS5710 reset line**, and
+`dsp_boot` drives it **low as its very first action**. The amplifier is only configured
+(`amp_init_tas5710`, 10 I2C writes to address 0x36) at the **very end** of a fully
+successful DSP boot.
+
+So the "crack and pop every ~6 s" was **not** the amp coming alive. Each failed
+`dsp_boot` retry pulled the amp into reset, the outputs clicked, and the boot aborted at
+the first DSP status read, before the amp was ever configured. The earlier entry
+"AMP IS ALIVE" is wrong. The amp has never left shutdown except in the two runs where the
+module was alive and the whole DSP boot succeeded.
+
+The crystal question is also settled by evidence already in hand: in the module-alive run
+the DSP accepted its program and audio played, so the DSP and its clock work. The open
+question is narrower: **why does the DSP only answer its first status read when the
+module is alive?**

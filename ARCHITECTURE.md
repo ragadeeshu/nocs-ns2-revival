@@ -151,3 +151,42 @@ active" counter, not a message flag, and nothing reads the RX buffer.
 Bootloader (0x0–0x1400): SSI0 + flash controller (0x400fd000) + UART0 debug prints.
 Receives firmware **over SPI from the BridgeCo module** and programs flash — OTA via
 Wi-Fi. No serial bootloader exists.
+
+## Complete firmware map (2026-11-04)
+
+All 236 functions decompile (Ghidra 12.2, native decompiler built locally) and all are
+named; the per-function table is `FIRMWARE-MAP.md`, the C is `firmware/ghidra/decompiled.c`.
+Names for the ~50 small bootloader/C-runtime helpers are group labels
+(`boot_helper_*`, `rt_internal_*`), not exact identities.
+
+| Subsystem | Key functions | Notes |
+|---|---|---|
+| Startup | `rt_entry` → `main` 0x9434 | Keil/RVCT runtime, `SysCtlClockSet(0x07803b40)` |
+| HW init | `boot_banner_and_hw_init` 0x5050, `gpio_init_all` 0x47f0 | PC5 left without pull-up here |
+| Module link (SPI) | `bco_init_state_machine` 0x2eb0, `module_poll` 0x8c68, `bco_message_handler` 0x65b8 | escaped byte protocol, NIRQ on PC5, CS on PC4 |
+| Module properties | `bco_configure_properties`, `bco_get_cne`, `bco_write_cne` | CNE paths, e.g. `/CommunicationSettings/Shell` |
+| iPod accessory | `iap_state_machine`, `iap_send_*`, `iap_checksum` | Apple iAP framing `FF 55 len … csum`, tunnelled through the module |
+| DSP | `dsp_boot` 0x36a8, `dsp_send_words`, `dsp_read_status_cmp`, `dsp_txn_verify` | SPI CS on PA3, reset PD1, handshakes PD2/PD3 |
+| EQ / loudness | `eq_settings_apply`, `dsp_set_eq_4band/2band`, `dsp_loudness_by_volume`, `fullsound_set` | coefficient tables in flash |
+| Volume | `set_master_volume` 0x8bc4, `set_airplay_volume` | gain table 0xcce0, applied in the DSP |
+| Amplifier | `amp_init_tas5710` 0x2cec, `i2c_write_reg` 0x5020 | bit-banged I2C on PB2/PB3, reset on PB0; 10 writes to 0x36 |
+| Buttons / source | `key_event_handler` 0x5404, `buttons_porte_scan`, `timer0a_periodic_task` | power, volume, source, WPS, reset |
+| Settings | `settings_read_u8`/`write_u8`, `settings_page_rmw`, `FlashErase`/`FlashProgram` | 1 KB flash page at 0xFC00 used as EEPROM |
+| Phone-app control | `remote_settings_cmd` 0x7c34 | volume, DSC EQ, DBB, FullSound |
+| Firmware update | `enter_bootloader_update` 0x7ef0 → `boot_xmodem_update_loop` 0x436 | XMODEM-CRC over SPI from the module; settings byte 4 = update flag |
+| Debug output | `uart_printf` 0x7c08 → `rt_printf_*` | UART0 TX only; RX buffered, never parsed |
+
+### DSP boot sequence (complete)
+```
+PB0 low (amp held in reset) -> PD1 reset pulse
+cmd 0x80, expect status 1 -> upload block 1 (0x9730, 0x928 words), expect 2
+cmd 0x80, expect status 1 -> upload block 2 (0xa058, 0x2590 words), expect 2
+cmd 0x40, expect status 4 -> upload three more blocks (0x98, 0x658, 8 words)
+source-routing block -> FullSound on -> set volume
+amp_init_tas5710: PB0 pulse, then I2C 0x36 writes
+  00=6c 05=40 1b=00 03=a0 08=30 09=30 1a=05 1c=00 05=20 07=ff
+```
+
+### Amplifier register writes (TAS5710 @ I2C 0x36)
+`05=40` enters shutdown, `05=20` leaves it; `07=ff` (master volume) to be checked against
+the datasheet. A second address, 0x34, receives `05=0x9c` on power-down; its identity is open.
