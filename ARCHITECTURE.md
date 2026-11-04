@@ -205,10 +205,13 @@ manual's tables 4-2 to 4-7 and 6-2:
 | `8180001c ffffdfff`, `8180001d ffffdfff` | output port: **DAO_MCLK is an input** (pin 25); the DSP generates DAO_SCLK/DAO_LRCLK from it |
 | `81800010..14 feef0000` + `81400010..14 00001f00` | all input channels: left-justified 24-bit |
 | `81000015 15580000` | chip = CS48520; **both input data lines are clocked by DAI2_SCLK/DAI2_LRCLK** (pins 18/17) |
-| `81000001 1`, `81000027 0`, `81000044 15`, `d50000xx` | application settings, not in the hardware manual |
+| `81000044 15` | PLL_STANDARD_CONFIG (AN298): XTI reference 24.576 MHz (Y201), core 152 MHz |
+| `81000001 1` | IO_CONFIG (AN298): 4-channel PCM input mode |
+| `81000027 0`, `d50000xx` | DAO data format / post-processing settings |
 
-The last block (`0xccd8`, `81000000 00011001`) is in the KICKSTART position of the manual's
-flow.
+The firmware configuration block (`0xc5e8`) sets **SAMPLE_RATE = 44.1 kHz**
+(`81000003 1`). The last block (`0xccd8`) is KICKSTART `00011001`: kick-start, GPIO
+updates and malloc-failure reports on, **hardware watchdog off**.
 
 ## Sources
 - **0 = AUX** (labelled "MP3"): DSP routing block `0xce1c`, volume applied in the DSP.
@@ -305,12 +308,27 @@ The DSP configuration above says what the DSP needs from outside: a master clock
 DAO_MCLK and bit/word clocks on DAI2. Its core runs from its own crystal (Y201).
 **Leading hypothesis: the module was the audio clock master** for the DSP, the AUX ADC and
 the amp. Two things support it:
-- The `AMP_MCLK` test pad sits among the module's signals on the board back.
-- Y201 is a 48 kHz-family crystal, while AirPlay runs at 44.1 kHz.
+- **The sample rate.** The firmware tells the DSP the audio runs at 44.1 kHz, but the only
+  audio crystal (Y201, 24.576 MHz) is 48 kHz-family. So 44.1 kHz clocks had to come from
+  elsewhere.
+- **The board.** The `AMP_MCLK` test pad sits among the module's signals on the board back.
 
-Without those clocks the DSP's audio engine cannot run. It then stops servicing its
-control port, consistent with its watchdog resetting it. The details and the evidence are
-in FINDINGS.md, "The DSP boots without the module".
+Without those clocks the DSP's audio engine cannot run. Its watchdog is disabled, so the
+stall about 5 s after boot is not a watchdog reset. A likely cause, per AN298: the DSP
+posts an unsolicited message and waits for the host to read it, and this firmware never
+reads. The details are in FINDINGS.md, "The DSP boots without the module" and "Can the
+clocks be fixed in firmware".
+
+**Firmware fix options:**
+- **MCU gate and unmute.** Patching these is straightforward.
+- **DSP output master clock and input clocks.** The DSP can generate its own master clock
+  and clock its inputs from its own output clocks. Neither manual gives the configuration
+  words, so they need experimenting.
+- **The AUX ADC.** If it is a clock slave wired only to the module's lines, firmware cannot
+  clock it, and a jumper or external clock is needed.
+
+The board wiring decides which applies. The photos cannot trace it, because the nets drop
+into inner layers. A continuity check can.
 
 ## Open hardware questions (need the board)
 1. What drives **PE2** (forces AUX)? Not on the AUX cable.
@@ -318,7 +336,10 @@ in FINDINGS.md, "The DSP boots without the module".
 3. Which rails do **PE0** and **PD4** switch, and what is **PB7**?
 4. Is there anything at I2C **0x34**? (Code expects it; photos show none.)
 5. Identity of **U203** (QFN near J200; marking unreadable in photos).
-6. **Decisive:** with the module unplugged, is there a clock on the `AMP_MCLK` /
-   `AMP_MCLK1` pads and on `BR_BCLK` / `BR_LRCK`? Better still, probe the DSP's own pins:
-   25 (DAO_MCLK), 18 (DAI2_SCLK) and 17 (DAI2_LRCLK). Which pads connect to which pins is
-   not known from the photos. Scope only.
+6. **Decisive:** how are the audio clocks wired? Run the unpowered continuity checks listed
+   in FINDINGS.md, "Tracing the nets with the multimeter instead". They cover DSP pins 25,
+   43, 17/18 and 21/23, the TAS5710 clock pins, and the PCM1808 clock and mode pins.
+   Powered, with the module unplugged, the scope can then confirm there is no clock on
+   `AMP_MCLK` and `BR_BCLK`/`BR_LRCK`.
+7. Does PD2 (SCP_IRQ) drop just before the DSP stalls after a forced boot? If so, read the
+   DSP's unsolicited message over JTAG.

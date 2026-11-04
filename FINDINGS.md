@@ -1055,3 +1055,90 @@ firmware patch or module emulation to get past the state-0 gate and unmute the a
 | `dsp_boot` "aborts at its first status read" (4 Nov correction, `ARCHITECTURE.md`) | it completed all 51 times with a dead module |
 | "the amp never left shutdown" in the forced runs (4 Nov) | the full amp init, including the shutdown exit, ran after every boot, but the master volume stayed muted. Whether the amp actually ran is unknown; it needs I2S clocks |
 | pass 3: check the DSP boot straps and XTI clock (pins 20/26/27/44) | moot: the DSP boots in SPI slave mode, so the straps and its core clock are fine |
+
+## Can the clocks be fixed in firmware, and can the photos trace them? (2026-11-04)
+
+### More of the DSP configuration, decoded with AN298
+Cirrus's firmware manual AN298 (`datasheets/an298/`, downloaded from Cirrus's CDN) documents
+the OS-manager words (`0x8100xxxx`) that the hardware manual does not:
+
+| Word (block) | AN298 meaning |
+|---|---|
+| `81000044 00000015` (`0xcc40`) | PLL_STANDARD_CONFIG: **XTI reference = 24.576 MHz** (Y201), DSP core 152 MHz |
+| `81000001 00000001` (`0xcc40`) | IO_CONFIG: 4-channel PCM input mode |
+| `81000003 00000001` (`0xc5e8`) | **SAMPLE_RATE = 44.1 kHz** |
+| `81000002 00000007` (`0xc5e8`) | OUTPUT_MODE_CONTROL 3/2 (default) |
+| `81000000 00011001` (`0xccd8`) | KICKSTART: bit 0 kick-start, bit 12 GPIO updates, bit 16 malloc-failure reports. **Bit 8 (hardware watchdog) is clear** |
+
+Consequences:
+- **The audio chain runs at 44.1 kHz, but the only audio crystal is 24.576 MHz**, a 48 kHz
+  family clock that divides to 48 kHz rates, not 44.1. The 44.1 kHz master and bit clocks
+  must come from elsewhere. With the firmware making DAO_MCLK and the DAI2 clocks external
+  inputs, the module is the only candidate on the board. The clock hypothesis is now backed
+  by the firmware itself, not only by a test-pad position.
+- **Correction:** the 5 s stall is **not** the DSP watchdog, which is left disabled. A better
+  candidate from AN298: the DSP can raise an unsolicited message (malloc failure, PLL out of
+  lock) by pulling SCP_IRQ low and then wait for the host to read it. The MCU firmware never
+  reads the DSP after boot, so a waiting DSP would stop accepting writes. Bench check:
+  watch PD2 in the seconds after a forced boot. If it drops before the stall, read the
+  8-byte message over JTAG.
+
+### Firmware options
+- **MCU side: certainly possible.** Skip the state-0 wait, set the ready flag, boot the DSP,
+  unmute the amp, stop polling the module. Flash is unprotected and backed up, and most of
+  it can be tried RAM-only over JTAG first.
+- **DSP side: possible in principle, values undocumented.** The hardware manual says
+  DAO_MCLK "is firmware configurable to be either an input (slave) or an output (master)"
+  using the internal PLL. It also says the input ports "may also be reconfigured to use the
+  DAO serial output clock pins". Neither manual gives the configuration words for these.
+  Table 6-2 lists only the two slave-MCLK modes. Finding them means experimenting over JTAG.
+  That is safe to try, because the DSP is RAM-based and a reset undoes everything.
+- **What firmware cannot do:** the DSP's DAI clock pins are input-only. If the AUX ADC is a
+  clock slave wired only to the module's clock lines, no firmware change can clock it. That
+  case needs a jumper wire, or an external clock such as the ESP32.
+- **Sample-rate cost:** a self-clocked DSP can only make 48 kHz-family clocks from Y201. The
+  DSP would then run at 48 kHz instead of the 44.1 kHz its tuning was set up for. Any filter
+  frequencies in the factory tuning would shift up by about 9 %.
+
+Which of these applies depends on the board wiring, so the photos were checked next.
+
+### What the photos establish, and where they stop
+Full-resolution crops of `mainboard-back-01.jpg`, which despite its name shows the component
+side:
+- **U210 (CS48520) orientation:** pin-1 dot at bottom-left with the text upright. Pins
+  1-12 run along the bottom left to right, 13-24 up the right side, 25-36 along the top right
+  to left, and 37-48 down the left side. Several features fit this numbering:
+  - C291 decouples the top of the right side (pin 24, VDDIO2).
+  - A ferrite bead (FB204) sits by the bottom-left corner (pin 48, VDDA).
+  - Two plated holes beside the lower left side match XTI/XTO (pins 44/45) going to Y201 on
+    the back.
+  - 100 Ohm series resistors line the audio-port sides.
+- **Where the clock pins are:** DAO_MCLK (pin 25) is the right-most pin of the top row.
+  DAI2_LRCLK and DAI2_SCLK (pins 17/18) are the 5th and 6th from the bottom on the right
+  side. XTAL_OUT (pin 43) is 7th from the top on the left side.
+- **U209 = PCM1808** next to U207 (TL072). Its text reads bottom to top, so pin 1 is at the
+  bottom-right. Pins 1-7 run up the right side and 8-14 down the left side, which fits the
+  decoupling caps on its right and the analog parts on its left. SCKI is pin 6, LRCK pin 7,
+  BCK pin 8, and the mode pins MD0/MD1/FMT are pins 10/11/12. The mode pins have internal
+  pull-downs, so if left unconnected the ADC is a clock slave in I2S format.
+- **Where tracing stops:** the clock pins run a few millimetres on the surface and drop into
+  vias, continuing on inner layers of a multilayer board. No photo of the outer layers can
+  follow them. The PCM1808 area is also out of focus in the only straight-on shot, so its
+  mode-pin strapping cannot be read.
+
+### Tracing the nets with the multimeter instead (board unpowered, resistance mode)
+Expect about 100 Ohm instead of 0 where one of the series resistors sits in the path. Chip
+pins are 0.5 mm pitch (0.65 mm on the PCM1808), so a needle on the probe helps; the test
+pads on the back are easy.
+
+| Check | Probe | Tells us |
+|---|---|---|
+| Master clock | DSP pin 25 to `AMP_MCLK`, `AMP_MCLK1`, TAS5710 pin 15 (MCLK), PCM1808 pin 6 (SCKI) | whether the DSP's master-clock pin feeds the amp and the ADC |
+| Crystal output | DSP pin 43 (XTAL_OUT) to the same points | whether the 24.576 MHz is already distributed |
+| Input clocks | DSP pins 18/17 to `BR_BCLK`/`BR_LRCK` and PCM1808 pins 8/7 | whether the module clocked the ADC |
+| Output clocks | DSP pins 23/21 to `AMP_CLK`/`AMP_LRCLK`, TAS5710 pins 21/20 | confirms the DSP clocks the amp |
+| ADC mode | PCM1808 pins 10/11/12 to GND (pin 5) and to 3.3 V (pin 4) | ADC is clock master or slave, I2S or left-justified |
+
+If pin 25 reaches the amp and ADC master-clock inputs, and the ADC is a master (or its
+bit/word clocks join the DSP's output clocks), the fix can be firmware only. If the ADC is a
+slave on the module's clock lines, one or two jumpers or an external clock are needed.
