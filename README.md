@@ -15,7 +15,7 @@ Right/active speaker, mainboard `NOCS NS2 VM1.0 MAINBOARD A16-60201-1` (sticker 
 |---|---|---|
 | U211 | TI Stellaris LM3S800 (Cortex-M3) | system MCU |
 | U210 | Cirrus Logic CS48520 | audio DSP (RAM-based, reloaded every boot) |
-| U201 | TI TAS571x | class-D amp, I2S in, I2C config, boots muted |
+| U201 | TI TAS5710 | class-D amp, I2S in, I2C config, boots muted |
 | U209 | TI PCM1808 | stereo ADC for the AUX path |
 | U207 | TL072 | AUX input buffer |
 | J200 | board-to-board | link to the (dead) AirPlay module |
@@ -25,15 +25,22 @@ Signal chain: `module --I2S--> DSP --I2S--> amp --> drivers`, with
 
 ## Where it stands
 
-**The fault is understood.** The board is healthy — 18 V and 3.3 V rails good, MCU boots
-cleanly every time, I2C works both ways. But both speaker outputs sit at **0 V**: the amp
-is held in shutdown. Audio bring-up (`BCO_Init`) is a function the firmware **never
-calls**, so the DSP is never configured and the amp never unmutes. Nothing plays from any
-source — which is why AUX was always silent too, independent of source selection.
+**The fault is understood down to the code.** The board is healthy: 18 V and 3.3 V rails
+good, MCU boots cleanly every time, I2C works both ways. But both speaker outputs sit at
+**0 V**. The firmware was dumped over JTAG and fully decompiled (253 functions, all named
+and audited three times). It only loads the DSP and configures the amp after the AirPlay
+module announces itself on its message line. The module is dead, so that never happens.
+The DSP stays empty, the amp stays in reset, and nothing plays from any source, AUX
+included.
 
-Remaining unknown: *what gates that call*. It lives in the LM3S800's flash.
+Remaining unknown: forcing past that gate over JTAG makes the firmware try to boot the
+DSP, but the DSP does not answer. It did answer the two times the module came alive. The
+next bench step is to check the DSP's boot-mode strap pins and clock, with and without the
+module.
 
-Full evidence and every disproved hypothesis: [FINDINGS.md](FINDINGS.md).
+Firmware reference: [ARCHITECTURE.md](ARCHITECTURE.md). Per-function table:
+[FIRMWARE-MAP.md](FIRMWARE-MAP.md). Full evidence and every disproved hypothesis:
+[FINDINGS.md](FINDINGS.md).
 
 ## Tools in this repo
 
@@ -46,6 +53,11 @@ Full evidence and every disproved hypothesis: [FINDINGS.md](FINDINGS.md).
 | `find-jtag-pins.sh` | brute-forces JTAG signal order in software, no rewiring |
 | `openocd-pi-lm3s800.cfg` | Raspberry Pi as a bit-banged JTAG adapter |
 | `dump-firmware.sh` | read-only flash dump (halt + dump_image, no write/erase/unlock) |
+| `ghidra_scripts/` | Ghidra headless scripts: memory map and names, data cleanup, exports, audit cards, coverage |
+| `rwdata.py` | replicates the Keil decompressor to recover the firmware's RAM start-up values |
+| `fingerprint.py`, `make-map.py` | per-function strings and peripherals; generates `FIRMWARE-MAP.md` |
+| `make-audit.py`, `readcards.py`, `dataflow.py` | audit verdicts (`firmware/audit.tsv`), card reader, data-flow and pin checks |
+| `analyze.py` | finds and disassembles the code that references a string |
 | `tokens.py` | sums Claude Code token usage for the contest form |
 | `logs/` | every capture, including the failures |
 

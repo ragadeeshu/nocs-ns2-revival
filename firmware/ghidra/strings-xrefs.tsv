@@ -64,7 +64,3 @@ address	string	referenced_from
 0x09120	"Assert error: Line:%d, File:%s\r"	0x09116(driverlib_assert_fail)
 0x095e8	"Update Time is 2011-11-10\r\n"	0x09450(main)
 0x09628	"Beep_switch_enable=0;\r\n"	0x09482(main)
-0x0d120	"/CommunicationSettings/Shell"	0x05c46(key_event_handler) 0x02d9e(bco_configure_properties) 0x02e38(?) 0x05d40(?)
-0x0d141	"HStest1AP"	
-0x0d154	"0123456789ABCDEF@0X"	0x01afe(vprintf_core)
-0x0d168	"0123456789abcdef@0x"	

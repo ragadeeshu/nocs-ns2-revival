@@ -890,3 +890,63 @@ reference. Corrections to statements made earlier in this file:
 ### Open hardware questions (for the bench)
 PE2 source (forces AUX), PB6 source (module-available gate), what PE0/PD4/PB7 switch,
 anything at I2C 0x34, identity of U203.
+
+## Full audit, pass 3 (2026-11-04): corrections
+
+Pass 2 still produced corrections, so pass 3 went over everything again with new tools:
+- `CleanData.java` clears instructions that Ghidra had decoded inside the DSP image and
+  tables, so they can no longer create bogus references.
+- `CoverageExport.java` classifies every flash byte (`firmware/ghidra/coverage.tsv`).
+  Result: no code outside a function. Every unclaimed byte in the code region is a string
+  or a C-library table.
+- `dataflow.py` checks that the C runtime touches no peripheral or app global, lists the
+  writers and readers of each key global, and builds a pin matrix.
+- Every claim in `ARCHITECTURE.md` was checked against the binary.
+- The TAS5710 datasheet and the CS485xx hardware user's manual (DS734UM7) were read for the
+  amp init and DSP boot.
+
+| Earlier statement | Correction | Evidence |
+|---|---|---|
+| Pass 2: every function "read in full" | overstated. 22 cards were read truncated (13 app/driverlib, 9 C-library internals). Pass 3 re-read the 13 in full | session transcript, `readcards.py` line limit |
+| 240 functions | **253**. The 13 new ones are 10 bootloader helpers (flash erase/program, trampolines, SysTick LED tick, checksum, NAK) and 3 Keil runtime routines | `functions.tsv`, `audit.tsv` (verdict `new`, "pass 3") |
+| IR decoder uses NEC-style timing | it is **Philips RC-5**: half-bit 655-1065 us, full bit 1556-1966 us, 13 bits after the start bit, toggle bit for repeats. Keys are address x 128 + command, e.g. mute = system 16, command 13 | `ir_decode_edge`, `ir_code_to_key` |
+| SPI runs at 800 kHz | 800 kHz is requested; the integer divider gives **921.6 kHz** | `ssi_init`, driverlib `SSIConfigSetExpClk` |
+| `strcat` | custom append that returns the resulting **length**. Renamed `strcat_len`; with that, `bco_write_cne` sends the right length | disassembly at `0x91dc` |
+| cold vs warm boot depends on the reset cause | the warm branch also needs settings byte `0x11 == 1`. Only a save-and-reset block writes 1, and its trigger byte is never set anywhere. **Every boot is cold** | `main`, `boot_banner_and_hw_init`, pool scan for `0x200000c5` |
+| standby wakes on PE3/PE4 | the IR pin's interrupt also stays armed, so the remote wakes the MCU too, for a 200 ms window | `enter_low_power`, `app_GPIOE_Handler` |
+| PB4, PB5 unused | PB4, PB5 **and PD0** are inputs with pull-ups and are never read | `gpio_init_all` |
+| Setup short press = WPS | WPS and the Setup long press both need the module up, like the Reset button | `key_event_handler` cases 0x10, 0x11 |
+| TAS5710 init follows the datasheet | it skips the 50 ms wait after the trim write. It exits shutdown with `0x20` where the datasheet says `0x00` (bit 5 is reserved) | `amp_init_tas5710`, TAS5710 datasheet |
+
+### New facts from this pass
+- **DSP boot confirmed against the CS485xx manual.** `dsp_boot` is the documented slave-boot
+  flow: SLAVE_BOOT `0x80000000` and BOOT_START 1, the first .ULD and BOOT_SUCCESS 2, the
+  same for a second .ULD, then SOFT_RESET `0x40000000` and APP_START 4. `0x80`/`0x81` are the
+  DSP's SPI write/read address bytes. The firmware's reset and BSY timing meet the manual.
+- **What the DSP needs before it answers.** It latches its boot-mode straps at the rising
+  edge of reset; slave SPI needs HS2 = 1, HS1 = 0, HS0 = 1. On the CS48520 those straps are
+  shared pins: pin 20 (audio data out), pin 27 and pin 26. It also needs a clock on XTI,
+  pin 44. These are the measurements for the "DSP only answers with the module alive"
+  question.
+- **DSP watchdog.** With `g_sys_ready` set, `module_poll` re-writes the volume to the DSP
+  every 200 ms. On a handshake timeout it prints `DSP reset`, reruns `dsp_boot` and restarts
+  module bring-up from state 0.
+- **Latent bugs**, none of which explains the silence:
+  - BCO state 1's 1 s check is inverted, so a stall of over 1 s there leaves it stuck.
+  - `bco_read_register` never initialises its retry counter.
+  - `dsp_send_cmd5` stores two bytes at one offset; this is harmless with zero arguments.
+  - `iap_report_settings` is missing two `break`s.
+- **Boot-time loopback check.** Before UART init, PA1 is driven low and PA0 read once. If PA0
+  is low (TX looped to RX), the green LED lights.
+- **Small details:**
+  - Restored volumes are clamped to 19-32.
+  - PD4 and PE0 get 8 mA drive.
+  - State 7 waits 6 s instead of 3 after a Setup long press (ad-hoc mode).
+  - The `0x34` I2C writes (register 7 = 0 on unmute, register 5 = `0x9c` on power-down) do
+    not fit a TAS5710, which supports "left over from the Philips design".
+- **Full writer list for `g_sys_ready`** is in `ARCHITECTURE.md`. Only state 7 (with
+  `bco_configure_properties`) sets it on a reachable path.
+
+### Open hardware questions (for the bench)
+Unchanged from pass 2, plus: DSP strap levels on pins 20/26/27 at the PD1 rising edge, and a
+clock on XTI (pin 44), each with and without a live module.

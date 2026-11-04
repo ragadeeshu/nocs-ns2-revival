@@ -79,6 +79,11 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
 10. **A fact hiding in plain sight**: the fast amber blink from day one is literally the
     firmware's start-up LED state with a 62 ms period, recovered only by decompressing the
     firmware's RAM initialisation data.
+11. **"Every function read in full" was itself overstated.** The third audit pass found that
+    22 functions had been read from truncated printouts in pass 2. Pass 3 re-read them and
+    turned up more corrections. The IR remote is Philips RC-5, not NEC. The SPI bus runs at
+    921.6 kHz, not 800. A "strcat" returns a length. The firmware's "warm restart" path can
+    never run. A coverage map now proves that no code sits outside a named function.
 
 ## Photo checklist (1–10 images, 5 MB each)
 Take these **as you go** — several cannot be recreated later.

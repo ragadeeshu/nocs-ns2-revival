@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Write firmware/audit.tsv: one verdict per function from the 2026-11-04 full audit.
+"""Write firmware/audit.tsv: one verdict per function (audit passes 2 and 3, 2026-11-04).
 
-verdict:    confirmed | renamed (this pass or the previous one) | new (found this pass)
+verdict:    confirmed | renamed (pass 1-3) | new (found in pass 2 or 3)
+            | corrected (pass 3: name kept, but the earlier description was wrong)
 confidence: high = read in full and consistent with registers / callers / bench logs
             medium = role clear, exact identity not provable from code alone
             low = group label only (C library internals)
@@ -145,12 +146,47 @@ app = {
  "sw_timer_tick":("renamed","medium","IR repeat timeout countdown"),
  "timers_init":("confirmed","high","Timer0 100 Hz, Timer1 free-run"),
  "driverlib_assert_fail":("confirmed","high","prints assert"),
- "strcat":("renamed","high","strcat"),"strcmp":("renamed","high","strcmp"),"strcpy":("renamed","high","strcpy"),
+ "strcmp":("renamed","high","strcmp"),"strcpy":("renamed","high","strcpy"),
  "strlen":("renamed","high","strlen"),"strcpy_len":("renamed","high","copy, return length"),
  "cpu_wfi":("confirmed","high","WFI"),"cpu_enable_irq":("renamed","high","cpsie i (was rt_memclr)"),
  "SysCtlDelay":("renamed","high","delay loop (was rt_internal_1660)"),
 }
 for n,(a,b,c) in app.items(): v(n,a,b,c)
+
+# ---------------- pass 3 (2026-11-04): new functions, corrections, added detail ----------------
+for n,p in [("boot_call_uart_loader","trampoline to RAM copy of the UART serial loader (0x75e)"),
+            ("boot_call_xmodem_loop","trampoline to RAM copy of the XMODEM update loop (0x436)"),
+            ("boot_systick_led_tick","bootloader SysTick: blink PC7 green (and PC6 in phase 2) during update"),
+            ("boot_flash_erase","FMA = addr, FMC = erase key, wait"),
+            ("boot_flash_program","program N bytes word by word (FMA/FMD/FMC)"),
+            ("boot_flash_size","flash size from DC0: (FLASHSZ+1)*2 KB"),
+            ("boot_flash_int_clear","clear flash controller interrupt (FCMISC)"),
+            ("boot_flash_error","flash access error flag (FCRIS bit 0)"),
+            ("boot_checksum8","8-bit additive checksum of serial-loader packets"),
+            ("boot_uart_send_nak","send 2-byte NAK (no direct callers in the decompile)")]:
+    v(n,"new","high",p+" (pass 3)")
+for n,p in [("rt_decompress","Keil RW-data decompressor, replicated by rwdata.py"),
+            ("rt_zeroinit","Keil zero-init of BSS"),("rt_printf_getc","printf format-string reader")]:
+    v(n,"new","high",p+" (pass 3)")
+P3 = {
+ "strcat_len":("renamed","high","append src to dst, return resulting LENGTH (not a pointer); pass 3, was strcat"),
+ "ir_decode_edge":("corrected","high","Philips RC-5 decoder: half-bit 655-1065 us, full-bit 1556-1966 us at 7.3728 MHz Timer1; vol +/- auto-repeat (was gpioe_isr_body; pass 2 wrongly said NEC)"),
+ "ir_code_to_key":("confirmed","high","RC-5 address*128+command -> key (standby, mute, vol, AUX, AirPlay, transport)"),
+ "main":("corrected","high","init, main loop (BCO machine, module_poll if g_sys_ready, status task, keys, sleep). Warm-restart branch is unreachable: its trigger 0x200000c5 is never set"),
+ "boot_banner_and_hw_init":("corrected","high","HW init, DSP reset pulse, 1 s; 'cold' branch (always taken in practice): clear g_sys_ready, 1 s, module reset (PB1); prints Power On + reset cause"),
+ "ssi_init":("corrected","high","SSI0 mode 3, requests 800 kHz, gets 921.6 kHz (7.3728 MHz / 8); PA2/4/5 (PA3 manual CS)"),
+ "gpio_init_all":("confirmed","high","full pin config: PC5 pull-DOWN, PB4-6 + PD0/2/3/5 + PE3/4 pull-ups, PD4/PE0 8 mA; PD4/PE0/PB7 high; then RX-low-at-boot check lights green LED"),
+ "bco_init_state_machine":("confirmed","high","module bring-up: gated on PB6; wait PC5 high; status '!'; state 7 (3 s, 6 s if ad-hoc) sets g_sys_ready, dsp_boot, unmute. State 1 delay check is inverted (advances only if <=1 s elapsed)"),
+ "bco_read_register":("confirmed","high","module type-1 register read, aborts if PB6 low; retry counter (r6) never initialised"),
+ "dsp_send_cmd5":("confirmed","high","CS485xx boot command: 0x80 + SLAVE_BOOT 0x80000000 / SOFT_RESET 0x40000000. Typo stores two bytes at offset 3; harmless because callers pass zeros"),
+ "dsp_read_status_cmp":("confirmed","high","wait PD2 (SCP_IRQ) low, 0x81 + read 4 bytes, compare with BOOT_START 1 / BOOT_SUCCESS 2 / APP_START 4"),
+ "dsp_boot":("confirmed","high","PB0 amp reset low, PD1 DSP reset; CS485xx slave boot of two .ULD overlays + SOFT_RESET (matches DS734UM7 fig. 2-2); 3 config blocks, source block, FullSound, volume, amp init"),
+ "dsp_verify_or_reset":("confirmed","high","every 200 ms from module_poll: write volume; on handshake failure print 'DSP reset', rerun dsp_boot, back to BCO state 0 with g_sys_ready=0"),
+ "enter_low_power":("confirmed","high","gate Timer0/1, UART0, SSI0; arm PE3/PE4 falling edge; deep sleep. PE1 (IR) interrupt stays armed, so remote activity also wakes"),
+ "iap_report_settings":("confirmed","high","report volume/EQ to phone app; missing breaks: case 2 falls into 1 and then into the band reports"),
+ "amp_init_tas5710":("confirmed","high","PB0 pulse, 10 I2C writes to 0x36, ends muted (07=ff); no 50 ms wait after 1b=00 trim write (datasheet asks for one)"),
+}
+for n,(a,b,c) in P3.items(): v(n,a,b,c)
 
 rows = list(csv.DictReader(open("firmware/ghidra/functions.tsv"), delimiter="\t"))
 missing = []

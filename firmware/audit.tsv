@@ -6,8 +6,11 @@ address	name	verdict	confidence	purpose
 0x000ba	boot_delay_loop	confirmed	high	busy-wait loop
 0x000cc	boot_call_should_enter_uart	renamed	high	trampoline to RAM copy of 0x600
 0x000d6	boot_call_uart_init	renamed	high	trampoline to RAM copy of 0x718
+0x000e0	boot_call_uart_loader	new	high	trampoline to RAM copy of the UART serial loader (0x75e) (pass 3)
 0x000ea	boot_call_update_flag_set	renamed	high	trampoline to RAM copy of 0x652
 0x000f4	boot_call_spi_init	renamed	high	trampoline to RAM copy of 0x18a
+0x000fe	boot_call_xmodem_loop	new	high	trampoline to RAM copy of the XMODEM update loop (0x436) (pass 3)
+0x00108	boot_systick_led_tick	new	high	bootloader SysTick: blink PC7 green (and PC6 in phase 2) during update (pass 3)
 0x0011e	boot_led_toggle	renamed	high	toggle PC6/PC7 LEDs during update
 0x0018a	boot_spi_init	renamed	high	SSI0 mode 3 8-bit; PC4 CS out, PB1 module reset high, PC5 in with PULL-DOWN, PC6/7 LEDs
 0x00306	boot_crc16_ccitt	renamed	high	CRC-16-CCITT poly 0x1021 (XMODEM-CRC)
@@ -16,10 +19,17 @@ address	name	verdict	confidence	purpose
 0x005a2	boot_setup_button_held	new	high	PE3 (Setup) low at power-on -> force UART loader
 0x00600	boot_should_enter_uart	new	high	app image invalid (SP/reset vector check) or Setup held
 0x00652	boot_update_flag_set	new	high	settings[4] in {1,2} -> run XMODEM update
+0x00678	boot_flash_erase	new	high	FMA = addr, FMC = erase key, wait (pass 3)
+0x0068a	boot_flash_program	new	high	program N bytes word by word (FMA/FMD/FMC) (pass 3)
+0x006be	boot_flash_size	new	high	flash size from DC0: (FLASHSZ+1)*2 KB (pass 3)
 0x006ca	boot_flash_range_valid	renamed	high	DOWNLOAD allowed only at 0x1400 or the settings page
+0x006f6	boot_flash_int_clear	new	high	clear flash controller interrupt (FCMISC) (pass 3)
+0x006fe	boot_flash_error	new	high	flash access error flag (FCRIS bit 0) (pass 3)
 0x00718	boot_uart_init	new	high	UART0 115200 8N1 for the serial loader
 0x0075e	boot_uart_serial_loader	renamed	high	TI serial boot loader: PING/DOWNLOAD/RUN/GET_STATUS/SEND_DATA/RESET, status 0x40-0x44
+0x0097c	boot_checksum8	new	high	8-bit additive checksum of serial-loader packets (pass 3)
 0x00990	boot_uart_send_ack	renamed	high	send 2-byte ACK
+0x00998	boot_uart_send_nak	new	high	send 2-byte NAK (no direct callers in the decompile) (pass 3)
 0x009a0	boot_uart_recv_packet	renamed	high	receive [size][csum][data], NAK on checksum error
 0x00a26	boot_uart_send_packet	renamed	high	send packet, wait for 0xCC
 0x00a88	boot_uart_flush	renamed	high	wait for UART0 TX idle (was boot_uart_putc)
@@ -46,6 +56,8 @@ address	name	verdict	confidence	purpose
 0x014c0	app_Default_Handler_28vecs	confirmed	high	unused IRQs, infinite loop
 0x014c4	app_entry	confirmed	high	scatterload + rt_entry
 0x014cc	rt_scatterload	confirmed	high	Keil __scatterload: decompress RW (0xd370->0x20000000, 0x160 B) + zero-init 0x868 B
+0x01500	rt_decompress	new	high	Keil RW-data decompressor, replicated by rwdata.py (pass 3)
+0x0155c	rt_zeroinit	new	high	Keil zero-init of BSS (pass 3)
 0x01578	vprintf_core	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x01608	rt_lib_init	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x0162c	rt_exit_hook	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
@@ -63,6 +75,7 @@ address	name	verdict	confidence	purpose
 0x017ba	rt_printf_sext	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x017cc	rt_printf_zext	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x017de	rt_printf_str	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
+0x018c8	rt_printf_getc	new	high	printf format-string reader (pass 3)
 0x018d2	rt_vfprintf	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x018f8	rt_sprintf_putc	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x01904	rt_printf_wstr	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
@@ -86,23 +99,23 @@ address	name	verdict	confidence	purpose
 0x02a30	rt_internal_2a30	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x02a58	rt_fp_digits_b	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x02c9c	amp_set_unmuted	renamed	high	TAS reg 7 on 0x36 (0x30) and 0x34 (0); mute = 0xff
-0x02cec	amp_init_tas5710	confirmed	high	PB0 pulse, 10 I2C writes to 0x36, ends muted (07=ff)
+0x02cec	amp_init_tas5710	confirmed	high	PB0 pulse, 10 I2C writes to 0x36, ends muted (07=ff); no 50 ms wait after 1b=00 trim write (datasheet asks for one)
 0x02d38	bco_configure_properties	confirmed	high	sets g_sys_ready=1, reads/writes module CNE properties
 0x02e88	bco_reset_pulse	confirmed	high	module reset pulse on PB1
-0x02eb0	bco_init_state_machine	confirmed	high	module bring-up: gated on PB6; wait PC5 high; status '!'; state 7 sets g_sys_ready, dsp_boot, unmute
+0x02eb0	bco_init_state_machine	confirmed	high	module bring-up: gated on PB6; wait PC5 high; status '!'; state 7 (3 s, 6 s if ad-hoc) sets g_sys_ready, dsp_boot, unmute. State 1 delay check is inverted (advances only if <=1 s elapsed)
 0x032e0	ssi_xfer_wrap	confirmed	high	wrapper
-0x032f0	dsp_verify_or_reset	confirmed	high	write volume; on failure DSP_reset + clear g_sys_ready
+0x032f0	dsp_verify_or_reset	confirmed	high	every 200 ms from module_poll: write volume; on handshake failure print 'DSP reset', rerun dsp_boot, back to BCO state 0 with g_sys_ready=0
 0x03378	iap_frame_dispatch	renamed	high	verify iAP checksum, ack, dispatch
 0x03428	bco_get_cne	confirmed	high	read module CNE property via reg 0x45 'R'
 0x0348c	bco_write_cne	confirmed	high	write module CNE property via reg 0x45 'W'
 0x03500	dsp_upload	renamed	high	upload N BYTES in 4-byte transactions (was dsp_send_words)
 0x03588	dsp_reset_pulse	confirmed	high	PD1 low 10 ms, high, 20 ms
-0x035bc	dsp_send_cmd5	confirmed	high	5-byte DSP command
+0x035bc	dsp_send_cmd5	confirmed	high	CS485xx boot command: 0x80 + SLAVE_BOOT 0x80000000 / SOFT_RESET 0x40000000. Typo stores two bytes at offset 3; harmless because callers pass zeros
 0x0362c	dsp_write_cmd	renamed	high	DSP write cmd+value; returns ok if g_sys_ready==0
-0x036a8	dsp_boot	confirmed	high	PB0 amp reset low, PD1 DSP reset, handshake + upload 13,744 B image, source block, FullSound, volume, amp init
-0x037dc	dsp_read_status_cmp	confirmed	high	wait PD2 (SCP_IRQ) low, read 4 status bytes, compare
+0x036a8	dsp_boot	confirmed	high	PB0 amp reset low, PD1 DSP reset; CS485xx slave boot of two .ULD overlays + SOFT_RESET (matches DS734UM7 fig. 2-2); 3 config blocks, source block, FullSound, volume, amp init
+0x037dc	dsp_read_status_cmp	confirmed	high	wait PD2 (SCP_IRQ) low, 0x81 + read 4 bytes, compare with BOOT_START 1 / BOOT_SUCCESS 2 / APP_START 4
 0x0388c	dsp_wait_handshake	confirmed	high	PD3 (SCP_BSY) high or PD2 (SCP_IRQ) low, 500 ms, sticky error
-0x03908	enter_low_power	confirmed	high	gate clocks, arm PE3/PE4 wake, deep sleep
+0x03908	enter_low_power	confirmed	high	gate Timer0/1, UART0, SSI0; arm PE3/PE4 falling edge; deep sleep. PE1 (IR) interrupt stays armed, so remote activity also wakes
 0x03964	delay_ms	confirmed	high	ms delay
 0x03970	delay_short	confirmed	high	busy loop for I2C timing
 0x03988	iap_send_packet	confirmed	high	build/send iAP packet via module reg 0x79
@@ -125,7 +138,7 @@ address	name	verdict	confidence	purpose
 0x04630	GPIOBaseValid_tbl	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
 0x046ec	GPIODirModeSet	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
 0x0475c	GPIOIntTypeSet	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
-0x047f0	gpio_init_all	confirmed	high	full pin config incl. PC5 pull-DOWN, PB4-6 pull-ups, PD4/PE0/PB7 outputs high
+0x047f0	gpio_init_all	confirmed	high	full pin config: PC5 pull-DOWN, PB4-6 + PD0/2/3/5 + PE3/4 pull-ups, PD4/PE0 8 mA; PD4/PE0/PB7 high; then RX-low-at-boot check lights green LED
 0x04a98	GPIOPadConfigSet	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
 0x04be0	GPIOPinIntClear	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
 0x04c14	GPIOPinIntEnable	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
@@ -147,9 +160,9 @@ address	name	verdict	confidence	purpose
 0x04f60	i2c_bb_stop	renamed	high	STOP
 0x04fb0	i2c_bb_write_byte	renamed	high	shift out 8 bits
 0x05020	i2c_write_reg	confirmed	high	bit-banged I2C write, ACK ignored
-0x05050	boot_banner_and_hw_init	confirmed	high	HW init; cold boot: clear g_sys_ready + module reset (PB1); prints Power On + reset cause
+0x05050	boot_banner_and_hw_init	corrected	high	HW init, DSP reset pulse, 1 s; 'cold' branch (always taken in practice): clear g_sys_ready, 1 s, module reset (PB1); prints Power On + reset cause
 0x051a0	ir_receiver_init	renamed	high	PE1 both-edge IRQ, pull-up, INT_GPIOE
-0x051e4	ir_code_to_key	renamed	high	IR code -> key event (source/power/mute/vol/transport)
+0x051e4	ir_code_to_key	confirmed	high	RC-5 address*128+command -> key (standby, mute, vol, AUX, AirPlay, transport)
 0x052bc	app_GPIOE_Handler	confirmed	high	IR edge timestamp via Timer1 -> ir_decode_edge; wake flag
 0x05340	IntEnable	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
 0x053f8	IntMasterEnable	renamed	high	enable interrupts (was bss_clear)
@@ -160,13 +173,13 @@ address	name	verdict	confidence	purpose
 0x06338	led_blink_b	confirmed	high	LED blink pattern
 0x0639c	app_GPIOB_Handler	confirmed	high	wake-flag ISR; GPIO-B IRQ never enabled: dead
 0x063c8	iap_state_machine	confirmed	high	iAP replies incl. identity 'HAV/DS9800W/12'
-0x06504	bco_read_register	confirmed	high	module type-1 register read, aborts if PB6 low
+0x06504	bco_read_register	confirmed	high	module type-1 register read, aborts if PB6 low; retry counter (r6) never initialised
 0x065b8	bco_message_handler	confirmed	high	state 8: read module message when PC5 high; AirPlay volume/state, iAP tunnel
 0x06b0c	bco_read_string	confirmed	high	module type-3 read, aborts if PB6 low
-0x06bec	ir_decode_edge	renamed	high	IR pulse-width decoder (NEC-style timing) (was gpioe_isr_body)
-0x06dfc	iap_report_settings	renamed	high	report volume/EQ to phone app
+0x06bec	ir_decode_edge	corrected	high	Philips RC-5 decoder: half-bit 655-1065 us, full-bit 1556-1966 us at 7.3728 MHz Timer1; vol +/- auto-repeat (was gpioe_isr_body; pass 2 wrongly said NEC)
+0x06dfc	iap_report_settings	confirmed	high	report volume/EQ to phone app; missing breaks: case 2 falls into 1 and then into the band reports
 0x07268	iap_report_capabilities	renamed	high	report capabilities to phone app
-0x07524	ssi_init	confirmed	high	SSI0 mode 3, 800 kHz, PA2/4/5 (PA3 manual CS)
+0x07524	ssi_init	corrected	high	SSI0 mode 3, requests 800 kHz, gets 921.6 kHz (7.3728 MHz / 8); PA2/4/5 (PA3 manual CS)
 0x07564	app_SSI0_Handler	confirmed	high	IRQ-driven SSI transfer; SSI0 IRQ never enabled: dead
 0x07670	SSIConfigSetExpClk	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
 0x07784	SSIDataGetNonBlocking	confirmed	high	TI StellarisWare driverlib (register offsets + assert line numbers)
@@ -226,7 +239,7 @@ address	name	verdict	confidence	purpose
 0x0916c	bco_read_byte	confirmed	high	SPI read with unescaping
 0x09198	bco_spi_byte_escaped	confirmed	high	wrapper
 0x091a4	bco_spi_escape	confirmed	high	0xFF->27 01, 0x27->27 27
-0x091dc	strcat	renamed	high	strcat
+0x091dc	strcat_len	renamed	high	append src to dst, return resulting LENGTH (not a pointer); pass 3, was strcat
 0x09202	strcmp	renamed	high	strcmp
 0x09238	strcpy	renamed	high	strcpy
 0x09250	strlen	renamed	high	strlen
@@ -235,7 +248,7 @@ address	name	verdict	confidence	purpose
 0x09368	iap_checksum	confirmed	high	two's-complement sum
 0x09388	set_airplay_volume	confirmed	high	send volume to module (source 1 only)
 0x09410	sw_timer_tick	renamed	medium	IR repeat timeout countdown
-0x09434	main	confirmed	high	init, warm/cold start decision, main loop: BCO machine, module_poll (only if g_sys_ready), status task, keys, sleep
+0x09434	main	corrected	high	init, main loop (BCO machine, module_poll if g_sys_ready, status task, keys, sleep). Warm-restart branch is unreachable: its trigger 0x200000c5 is never set
 0x096b8	strcpy_len	renamed	high	copy, return length
 0x096d4	rt_locale_init_a	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
 0x09700	rt_locale_init_b	confirmed	low	Keil C library internal (printf / float formatting / locale / exit)
