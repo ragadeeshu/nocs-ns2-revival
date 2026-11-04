@@ -71,6 +71,15 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
 8. **Too many background jobs** — the owner called out that instructions were flashing
    past; reworked to a single long-running logger read on demand.
 
+9. **The firmware audit overturned five of my own conclusions.** A second, function-by-function
+   pass found: PC5 is deliberately pulled *down*, not floating; the boot message I read as
+   "listening to the dead module" actually selects AUX; the "no jack detect" conclusion was
+   wrong (PE2 forces AUX); the DSP image size and units were wrong; and a log I had explained
+   as a reset-hold boot was a factory reset. Each correction is backed by code and bench logs.
+10. **A fact hiding in plain sight**: the fast amber blink from day one is literally the
+    firmware's start-up LED state with a 62 ms period, recovered only by decompressing the
+    firmware's RAM initialisation data.
+
 ## Photo checklist (1–10 images, 5 MB each)
 Take these **as you go** — several cannot be recreated later.
 - [ ] The speaker, intact, before work (the "patient")

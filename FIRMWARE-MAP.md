@@ -19,38 +19,38 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x014cc` | 44 | `rt_scatterload` |  |  | 1 |
 | `0x01578` | 1578 | `vprintf_core` |  |  | 1 |
 | `0x01608` | 36 | `rt_lib_init` |  |  | 1 |
-| `0x0162c` | 4 | `rt_internal_162c` |  |  | 1 |
+| `0x0162c` | 4 | `rt_exit_hook` |  |  | 1 |
 | `0x01630` | 18 | `rt_entry` |  |  | 2 |
-| `0x01642` | 18 | `rt_internal_1642` |  |  | 1 |
-| `0x01654` | 8 | `rt_memclr` |  |  | 1 |
+| `0x01642` | 18 | `rt_exit` |  |  | 1 |
+| `0x01654` | 8 | `cpu_enable_irq` |  |  | 1 |
 | `0x0165c` | 4 | `cpu_wfi` |  |  | 1 |
-| `0x01660` | 6 | `rt_internal_1660` |  |  | 1 |
-| `0x01668` | 10 | `rt_internal_1668` |  |  | 1 |
-| `0x01680` | 34 | `rt_printf_entry` |  |  | 1 |
-| `0x016a8` | 62 | `rt_internal_16a8` |  |  | 1 |
-| `0x016e8` | 126 | `rt_internal_16e8` |  |  | 2 |
-| `0x0176e` | 42 | `rt_internal_176e` |  |  | 4 |
-| `0x01798` | 34 | `rt_internal_1798` |  |  | 4 |
-| `0x017ba` | 18 | `rt_internal_17ba` |  |  | 1 |
-| `0x017cc` | 18 | `rt_internal_17cc` |  |  | 1 |
-| `0x017de` | 82 | `rt_internal_17de` |  |  | 1 |
+| `0x01660` | 6 | `SysCtlDelay` |  |  | 1 |
+| `0x01668` | 10 | `rt_initial_stackheap` |  |  | 1 |
+| `0x01680` | 34 | `rt_sprintf` |  |  | 1 |
+| `0x016a8` | 62 | `rt_strlen_fast` |  |  | 1 |
+| `0x016e8` | 126 | `rt_strcmp_fast` |  |  | 2 |
+| `0x0176e` | 42 | `rt_printf_pad_left` |  |  | 4 |
+| `0x01798` | 34 | `rt_printf_pad_right` |  |  | 4 |
+| `0x017ba` | 18 | `rt_printf_sext` |  |  | 1 |
+| `0x017cc` | 18 | `rt_printf_zext` |  |  | 1 |
+| `0x017de` | 82 | `rt_printf_str` |  |  | 1 |
 | `0x018d2` | 34 | `rt_vfprintf` |  |  | 1 |
-| `0x018f8` | 10 | `rt_internal_18f8` |  |  | 1 |
-| `0x01904` | 178 | `rt_internal_1904` |  |  | 1 |
+| `0x018f8` | 10 | `rt_sprintf_putc` |  |  | 1 |
+| `0x01904` | 178 | `rt_printf_wstr` |  |  | 1 |
 | `0x01b80` | 410 | `rt_printf_dispatch` |  |  | 1 |
-| `0x01d20` | 138 | `rt_internal_1d20` |  |  | 2 |
+| `0x01d20` | 138 | `rt_udiv64_by10` |  |  | 2 |
 | `0x01e5a` | 486 | `rt_fp_format` |  |  | 1 |
-| `0x022f8` | 64 | `rt_internal_22f8` |  |  | 1 |
-| `0x02338` | 16 | `rt_internal_2338` |  |  | 1 |
+| `0x022f8` | 64 | `rt_wctomb` |  |  | 1 |
+| `0x02338` | 16 | `rt_udiv_by10` |  |  | 1 |
 | `0x02348` | 74 | `rt_heap_init` |  |  | 1 |
-| `0x02394` | 10 | `rt_internal_2394` |  |  | 1 |
-| `0x023a4` | 4 | `rt_internal_23a4` |  |  | 3 |
+| `0x02394` | 10 | `rt_locale_ctype` |  |  | 1 |
+| `0x023a4` | 4 | `rt_libspace` |  |  | 3 |
 | `0x023b0` | 108 | `rt_fp_naninf` | NAN ⏐ nan ⏐ INF ⏐ inf |  | 1 |
-| `0x0242c` | 202 | `rt_internal_242c` |  |  | 1 |
-| `0x024fc` | 12 | `rt_internal_24fc` |  |  | 1 |
-| `0x02508` | 4 | `rt_internal_2508` |  |  | 1 |
-| `0x02510` | 10 | `rt_internal_2510` |  |  | 1 |
-| `0x02526` | 228 | `rt_internal_2526` |  |  | 1 |
+| `0x0242c` | 202 | `rt_fp_scale_pow10` |  |  | 1 |
+| `0x024fc` | 12 | `rt_exit_wrapper` |  |  | 1 |
+| `0x02508` | 4 | `rt_user_libspace` |  |  | 1 |
+| `0x02510` | 10 | `rt_sys_exit_semihost` |  |  | 1 |
+| `0x02526` | 228 | `rt_fp_d2ext` |  |  | 1 |
 | `0x0260a` | 696 | `rt_fp_digits_a` |  |  | 1 |
 | `0x02942` | 198 | `rt_bignum_mul` |  |  | 2 |
 | `0x02a08` | 40 | `rt_internal_2a08` |  |  | 2 |
@@ -66,7 +66,7 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x03378` | 172 | `iap_frame_dispatch` |  |  | 1 |
 | `0x03428` | 98 | `bco_get_cne` |  |  | 2 |
 | `0x0348c` | 94 | `bco_write_cne` | write cne %s = %s |  | 2 |
-| `0x03500` | 126 | `dsp_send_words` |  | PC | 5 |
+| `0x03500` | 126 | `dsp_upload` |  | PC | 5 |
 | `0x03588` | 48 | `dsp_reset_pulse` |  | PD | 2 |
 | `0x035bc` | 104 | `dsp_send_cmd5` |  | PC | 1 |
 | `0x0362c` | 114 | `dsp_write_cmd` |  | PC | 6 |
@@ -84,7 +84,7 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x03fc4` | 650 | `dsp_loudness_by_volume` |  |  | 1 |
 | `0x04268` | 188 | `dsp_set_eq_4band` |  |  | 2 |
 | `0x04330` | 74 | `dsp_set_eq_2band` |  |  | 1 |
-| `0x04388` | 20 | `flash_settings_init` |  |  | 1 |
+| `0x04388` | 20 | `flash_timing_init` |  |  | 1 |
 | `0x043a0` | 14 | `settings_read_u8` |  |  | 5 |
 | `0x043ae` | 36 | `settings_read_block` |  |  | 1 |
 | `0x043d4` | 36 | `settings_write_u8` | FlashEEPROM_Write[%d] = %d |  | 4 |
@@ -111,22 +111,22 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x04e24` | 14 | `ssi_read_byte` |  |  | 1 |
 | `0x04e32` | 12 | `ssi_write_byte` |  |  | 1 |
 | `0x04e40` | 34 | `I2CMasterIntClear` |  | I2C0,I2C1 | 1 |
-| `0x04e80` | 76 | `i2c_bb_start_q` |  | PB | 1 |
+| `0x04e80` | 76 | `i2c_bb_read_ack` |  | PB | 1 |
 | `0x04ed0` | 40 | `i2c_bus_idle_init` |  | PB | 1 |
 | `0x04efc` | 10 | `app_I2C0_Handler` |  | I2C0 | 0 |
-| `0x04f0c` | 78 | `i2c_bb_a` |  | PB | 1 |
-| `0x04f60` | 76 | `i2c_bb_b` |  | PB | 1 |
-| `0x04fb0` | 106 | `i2c_bb_c` |  | PB | 1 |
+| `0x04f0c` | 78 | `i2c_bb_start` |  | PB | 1 |
+| `0x04f60` | 76 | `i2c_bb_stop` |  | PB | 1 |
+| `0x04fb0` | 106 | `i2c_bb_write_byte` |  | PB | 1 |
 | `0x05020` | 48 | `i2c_write_reg` |  |  | 4 |
 | `0x05050` | 226 | `boot_banner_and_hw_init` | Power On ⏐ SysCtlResetCauseReason = 0x… |  | 3 |
 | `0x051a0` | 56 | `ir_receiver_init` |  | P40024510,PE | 1 |
 | `0x051e4` | 212 | `ir_code_to_key` |  |  | 1 |
 | `0x052bc` | 108 | `app_GPIOE_Handler` |  | PE,TMR1 | 0 |
 | `0x05340` | 148 | `IntEnable` |  |  | 3 |
-| `0x053f8` | 10 | `bss_clear` |  |  | 1 |
+| `0x053f8` | 10 | `IntMasterEnable` |  |  | 1 |
 | `0x05404` | 1996 | `key_event_handler` | Switch to iPod_iPhone ⏐ Switch to MP3 ⏐ Power Down ⏐ WPS key enable ⏐ WPS key enable1 ⏐ JB | P40004510,P40007510,PB,PC,PD,PE | 1 |
-| `0x05d48` | 1154 | `buttons_porte_scan` | _LED_Newwork_Connected ⏐ LED_State=%x ⏐ Beep_switch_enable=%x | PC,PD,PE | 1 |
-| `0x06284` | 34 | `led_set_idle` |  | PC,PD | 1 |
+| `0x05d48` | 1154 | `status_led_and_aux_task` | _LED_Newwork_Connected ⏐ LED_State=%x ⏐ Beep_switch_enable=%x | PC,PD,PE | 1 |
+| `0x06284` | 34 | `led_amber_on` |  | PC,PD | 1 |
 | `0x062b0` | 128 | `led_blink_a` |  | PC,PD | 1 |
 | `0x06338` | 92 | `led_blink_b` |  | PC,PD | 1 |
 | `0x0639c` | 36 | `app_GPIOB_Handler` |  | PB | 0 |
@@ -134,9 +134,9 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x06504` | 166 | `bco_read_register` |  | PB,PC | 2 |
 | `0x065b8` | 1008 | `bco_message_handler` | FixedLengthRegister[%d]==:C… ⏐ WPS_JB_State=%d ⏐ VariableReg[%d]:%d== ⏐ VR[%d]=0x%x, ⏐ Air | PB,PC | 1 |
 | `0x06b0c` | 210 | `bco_read_string` |  | PB,PC | 4 |
-| `0x06bec` | 518 | `gpioe_isr_body` |  |  | 1 |
-| `0x06dfc` | 988 | `iap_send_settings` | Property_FULL=%d ⏐ EQ1=%x,%x ⏐ EQ2=%x,%x ⏐ EQ3=%x,%x ⏐ EQ4=%x,%x ⏐ EQ5=%x,%x ⏐ BCo Firmwar |  | 1 |
-| `0x07268` | 674 | `iap_send_capabilities` |  |  | 1 |
+| `0x06bec` | 518 | `ir_decode_edge` |  |  | 1 |
+| `0x06dfc` | 988 | `iap_report_settings` | Property_FULL=%d ⏐ EQ1=%x,%x ⏐ EQ2=%x,%x ⏐ EQ3=%x,%x ⏐ EQ4=%x,%x ⏐ EQ5=%x,%x ⏐ BCo Firmwar |  | 1 |
+| `0x07268` | 674 | `iap_report_capabilities` |  |  | 1 |
 | `0x07524` | 52 | `ssi_init` |  | SSI0 | 1 |
 | `0x07564` | 254 | `app_SSI0_Handler` |  | SSI0 | 0 |
 | `0x07670` | 248 | `SSIConfigSetExpClk` |  | P40009000,SSI0 | 1 |
@@ -156,7 +156,7 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x07f14` | 446 | `SysCtlClockGet` |  | SYSCTL | 6 |
 | `0x08100` | 310 | `SysCtlClockSet` |  | SYSCTL | 1 |
 | `0x08250` | 44 | `SysCtlDeepSleep` |  |  | 1 |
-| `0x08280` | 62 | `SysCtlPeripheralReset` |  |  | 3 |
+| `0x08280` | 62 | `SysCtlPeripheralDisable` |  |  | 3 |
 | `0x082dc` | 62 | `SysCtlPeripheralEnable` |  |  | 4 |
 | `0x08338` | 268 | `SysCtlPeripheralValid` |  |  | 2 |
 | `0x08480` | 10 | `SysCtlReset` |  |  | 1 |
@@ -183,7 +183,7 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x08a9c` | 54 | `uart0_init` |  | UART0 | 2 |
 | `0x08adc` | 32 | `UARTIntEnable` |  |  | 1 |
 | `0x08b10` | 68 | `app_UART0_Handler` |  | UART0 | 0 |
-| `0x08b60` | 28 | `uart_putc` |  | UART0 | 1 |
+| `0x08b60` | 28 | `uart_write` |  | UART0 | 1 |
 | `0x08b80` | 18 | `uart_activity_countdown` |  |  | 1 |
 | `0x08b98` | 36 | `app_GPIOD_Handler` |  | PD | 0 |
 | `0x08bc4` | 120 | `set_master_volume` | MasterVolume=%d |  | 10 |
@@ -208,8 +208,8 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x09410` | 30 | `sw_timer_tick` |  |  | 1 |
 | `0x09434` | 390 | `main` | nocs Firmware Version is vM… ⏐ Update Time is 2011-11-10 ⏐ BCO_start_up_finished=1 ⏐ Beep_ |  | 1 |
 | `0x096b8` | 26 | `strcpy_len` |  |  | 1 |
-| `0x096d4` | 34 | `rt_internal_96d4` |  |  | 1 |
-| `0x09700` | 34 | `rt_internal_9700` |  |  | 1 |
+| `0x096d4` | 34 | `rt_locale_init_a` |  |  | 1 |
+| `0x09700` | 34 | `rt_locale_init_b` |  |  | 1 |
 
 ## bootloader (41 functions)
 
@@ -238,7 +238,7 @@ Columns: **strings** = debug text the function prints (identifies purpose); **pe
 | `0x00990` | 8 | `boot_uart_send_ack` |  |  | 1 |
 | `0x009a0` | 134 | `boot_uart_recv_packet` |  |  | 1 |
 | `0x00a26` | 90 | `boot_uart_send_packet` |  |  | 1 |
-| `0x00a88` | 20 | `boot_uart_putc` |  | UART0 | 1 |
+| `0x00a88` | 20 | `boot_uart_flush` |  | UART0 | 1 |
 | `0x00a9c` | 42 | `boot_uart_send` |  | UART0 | 3 |
 | `0x00ac6` | 38 | `boot_uart_recv` |  | UART0 | 2 |
 | `0x00af0` | 12 | `boot_settings_read` |  |  | 2 |

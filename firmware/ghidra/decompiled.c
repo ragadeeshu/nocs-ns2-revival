@@ -671,7 +671,7 @@ LAB_00000780:
              uVar11 >> 0x18;
     *(uint *)(puVar1 + 8) = uVar11;
     if (uVar11 < ((*(uint *)(puVar5 + 8) & 0xffff) + 1) * 0x800) {
-      boot_uart_putc();
+      boot_uart_flush();
       puVar2 = PTR_SYSCTL_0000096c;
       *(uint *)(PTR_SYSCTL_0000096c + 0x104) = *(uint *)(PTR_SYSCTL_0000096c + 0x104) & 0xfffffffe;
       *(undefined4 *)(puVar2 + 0x44) = 1;
@@ -738,7 +738,7 @@ LAB_00000780:
     break;
   case 0x25:
     boot_uart_send_ack();
-    boot_uart_putc();
+    boot_uart_flush();
     *(undefined4 *)PTR_DAT_00000978 = DAT_00000974;
     do {
                     /* WARNING: Do nothing block with infinite loop */
@@ -848,9 +848,9 @@ undefined4 boot_uart_send_packet(char *param_1,int param_2)
 
 
 
-// ===== boot_uart_putc @ 0x00a88  size=20  callers=[boot_uart_serial_loader]
+// ===== boot_uart_flush @ 0x00a88  size=20  callers=[boot_uart_serial_loader]
 
-void boot_uart_putc(void)
+void boot_uart_flush(void)
 
 {
   do {
@@ -1577,10 +1577,10 @@ undefined4 vprintf_core(uint *param_1,uint param_2,uint *param_3)
       iVar9 = 0;
       puVar13 = (undefined *)0x1890;
       if (param_2 == 0x75) {
-        iVar14 = rt_internal_17cc(*param_3,param_1,param_3,uVar8);
+        iVar14 = rt_printf_zext(*param_3,param_1,param_3,uVar8);
       }
       else {
-        iVar14 = rt_internal_17ba();
+        iVar14 = rt_printf_sext();
         if (iVar14 < 0) {
           iVar14 = -iVar14;
           puVar13 = (undefined *)0x1894;
@@ -1597,14 +1597,14 @@ undefined4 vprintf_core(uint *param_1,uint param_2,uint *param_3)
 LAB_0000186a:
       iVar11 = 0;
       while (iVar14 != 0) {
-        iVar14 = rt_internal_2338();
+        iVar14 = rt_udiv_by10();
         *(char *)((int)param_1 + iVar11 + 0x24) = extraout_r1 + '0';
         iVar11 = iVar11 + 1;
       }
       goto LAB_00001daa;
     }
     if (param_2 == 0x6f) {
-      uVar8 = rt_internal_17cc(*param_3,param_1,param_3,uVar8);
+      uVar8 = rt_printf_zext(*param_3,param_1,param_3,uVar8);
       uVar10 = 0;
 LAB_00001a48:
       iVar11 = 0;
@@ -1623,7 +1623,7 @@ LAB_00001a48:
     }
     else {
       if (param_2 == 0x78) {
-        uVar8 = rt_internal_17cc(*param_3,param_1,param_3,uVar8);
+        uVar8 = rt_printf_zext(*param_3,param_1,param_3,uVar8);
         uVar10 = 0;
       }
       else {
@@ -1654,7 +1654,7 @@ LAB_000019fe:
           iVar11 = 0;
           while( true ) {
             if (lVar18 == 0) break;
-            lVar18 = rt_internal_1d20((int)lVar18,(int)((ulonglong)lVar18 >> 0x20));
+            lVar18 = rt_udiv64_by10((int)lVar18,(int)((ulonglong)lVar18 >> 0x20));
             *(char *)((int)param_1 + iVar11 + 0x24) = extraout_r2 + '0';
             iVar11 = iVar11 + 1;
           }
@@ -1692,7 +1692,7 @@ LAB_000019fe:
                 uVar7 = 0xffffffff;
               }
               if (param_1[5] == 0) {
-                rt_internal_1904(param_1,puVar5,uVar7);
+                rt_printf_wstr(param_1,puVar5,uVar7);
               }
               return 1;
             }
@@ -1700,7 +1700,7 @@ LAB_000019fe:
             uVar7 = 0xffffffff;
           }
           if (param_1[5] == 0) {
-            rt_internal_17de(param_1,puVar5,uVar7);
+            rt_printf_str(param_1,puVar5,uVar7);
           }
           return 1;
         }
@@ -1747,14 +1747,14 @@ LAB_00001daa:
     }
     param_1[6] = param_1[6] - (iVar14 + iVar11 + iVar9);
     if (-1 < (int)(*param_1 << 0x1b)) {
-      rt_internal_176e(param_1);
+      rt_printf_pad_left(param_1);
     }
     for (iVar12 = 0; iVar12 < iVar9; iVar12 = iVar12 + 1) {
       (*(code *)param_1[1])(puVar13[iVar12],param_1[2]);
       param_1[8] = param_1[8] + 1;
     }
     if ((int)(*param_1 << 0x1b) < 0) {
-      rt_internal_176e(param_1);
+      rt_printf_pad_left(param_1);
     }
     for (; 0 < iVar14; iVar14 = iVar14 + -1) {
       (*(code *)param_1[1])(0x30,param_1[2]);
@@ -1764,7 +1764,7 @@ LAB_00001daa:
       (*(code *)param_1[1])(*(undefined1 *)((int)param_1 + iVar11 + 0x23),param_1[2]);
       param_1[8] = param_1[8] + 1;
     }
-    rt_internal_1798(param_1);
+    rt_printf_pad_right(param_1);
     uVar7 = 2;
     if (-1 < (int)(*param_1 << 0x18)) {
       uVar7 = 1;
@@ -1863,7 +1863,7 @@ LAB_00002176:
       cVar2 = '-';
     }
     while ((0 < iVar9 || (unaff_r9 != 0))) {
-      unaff_r9 = rt_internal_2338(unaff_r9);
+      unaff_r9 = rt_udiv_by10(unaff_r9);
       pcVar15 = pcVar15 + -1;
       *pcVar15 = extraout_r1_00 + '0';
       iVar9 = iVar9 + -1;
@@ -1879,14 +1879,14 @@ LAB_00002176:
   pcVar16 = local_53 + (2 - (int)pcVar15);
   param_1[6] = (param_1[6] - (int)(pcVar16 + (iVar14 != 0) + unaff_r5 + (unaff_r10 >> 0x1f))) - 1;
   if (-1 < (int)(*param_1 << 0x1b)) {
-    rt_internal_176e(param_1);
+    rt_printf_pad_left(param_1);
   }
   if (iVar14 != 0) {
     (*(code *)param_1[1])(iVar14,param_1[2]);
     param_1[8] = param_1[8] + 1;
   }
   if ((int)(*param_1 << 0x1b) < 0) {
-    rt_internal_176e(param_1);
+    rt_printf_pad_left(param_1);
   }
   while (uVar8 = unaff_r5 - 1, 0 < (int)unaff_r5) {
     if ((unaff_r6 < 0) || ((int)local_2c <= unaff_r6)) {
@@ -1905,7 +1905,7 @@ LAB_00002176:
     unaff_r10 = unaff_r10 + -1;
     unaff_r5 = uVar8;
     if (unaff_r10 == 0) {
-      iVar9 = rt_internal_23a4();
+      iVar9 = rt_libspace();
       (*(code *)param_1[1])
                 (*(undefined1 *)((int)*(int **)(iVar9 + 0xc) + **(int **)(iVar9 + 0xc)),param_1[2]);
       param_1[8] = param_1[8] + 1;
@@ -1916,7 +1916,7 @@ LAB_00002176:
     param_1[8] = param_1[8] + 1;
     pcVar15 = pcVar15 + 1;
   }
-  rt_internal_1798(param_1);
+  rt_printf_pad_right(param_1);
   return 2;
 }
 
@@ -1931,19 +1931,19 @@ undefined8 rt_lib_init(undefined4 param_1,undefined4 param_2)
   int iVar2;
   undefined4 uVar3;
   
-  iVar1 = rt_internal_23a4();
-  iVar2 = rt_internal_9700(0,0);
+  iVar1 = rt_libspace();
+  iVar2 = rt_locale_init_b(0,0);
   *(int *)(iVar1 + 4) = iVar2 + 1;
-  uVar3 = rt_internal_96d4(0,0);
+  uVar3 = rt_locale_init_a(0,0);
   *(undefined4 *)(iVar1 + 0xc) = uVar3;
   return CONCAT44(param_2,param_1);
 }
 
 
 
-// ===== rt_internal_162c @ 0x0162c  size=4  callers=[rt_internal_1642]
+// ===== rt_exit_hook @ 0x0162c  size=4  callers=[rt_exit]
 
-void rt_internal_162c(void)
+void rt_exit_hook(void)
 
 {
   return;
@@ -1963,9 +1963,9 @@ void rt_entry(void)
   uVar2 = rt_heap_init();
   rt_lib_init(uVar2,extraout_r2);
   main();
-  rt_internal_24fc();
-  rt_internal_162c();
-  rt_internal_2510();
+  rt_exit_wrapper();
+  rt_exit_hook();
+  rt_sys_exit_semihost();
   do {
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
@@ -1977,15 +1977,15 @@ void rt_entry(void)
 
 
 
-// ===== rt_internal_1642 @ 0x01642  size=18  callers=[rt_internal_24fc]
+// ===== rt_exit @ 0x01642  size=18  callers=[rt_exit_wrapper]
 
-void rt_internal_1642(void)
+void rt_exit(void)
 
 {
   bool bVar1;
   
-  rt_internal_162c();
-  rt_internal_2510();
+  rt_exit_hook();
+  rt_sys_exit_semihost();
   do {
     bVar1 = (bool)isCurrentModePrivileged();
     if (bVar1) {
@@ -1997,9 +1997,9 @@ void rt_internal_1642(void)
 
 
 
-// ===== rt_memclr @ 0x01654  size=8  callers=[bss_clear]
+// ===== cpu_enable_irq @ 0x01654  size=8  callers=[IntMasterEnable]
 
-undefined4 rt_memclr(void)
+undefined4 cpu_enable_irq(void)
 
 {
   bool bVar1;
@@ -2027,9 +2027,9 @@ void cpu_wfi(void)
 
 
 
-// ===== rt_internal_1660 @ 0x01660  size=6  callers=[SysCtlClockSet]
+// ===== SysCtlDelay @ 0x01660  size=6  callers=[SysCtlClockSet]
 
-void rt_internal_1660(int param_1)
+void SysCtlDelay(int param_1)
 
 {
   do {
@@ -2040,9 +2040,9 @@ void rt_internal_1660(int param_1)
 
 
 
-// ===== rt_internal_1668 @ 0x01668  size=10  callers=[rt_heap_init]
+// ===== rt_initial_stackheap @ 0x01668  size=10  callers=[rt_heap_init]
 
-undefined8 rt_internal_1668(void)
+undefined8 rt_initial_stackheap(void)
 
 {
   return CONCAT44(PTR_DAT_00001678,PTR_DAT_00001674);
@@ -2050,10 +2050,9 @@ undefined8 rt_internal_1668(void)
 
 
 
-// ===== rt_printf_entry @ 0x01680  size=34  callers=[uart_printf]
+// ===== rt_sprintf @ 0x01680  size=34  callers=[uart_printf]
 
-undefined4
-rt_printf_entry(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
+undefined4 rt_sprintf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
 {
   undefined4 uVar1;
@@ -2063,15 +2062,15 @@ rt_printf_entry(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefin
   local_10 = param_1;
   uStack_c = param_4;
   uVar1 = rt_vfprintf(param_2,DAT_000016a4 + 0x168e,&local_10,param_3);
-  rt_internal_18f8(0,&local_10);
+  rt_sprintf_putc(0,&local_10);
   return uVar1;
 }
 
 
 
-// ===== rt_internal_16a8 @ 0x016a8  size=62  callers=[uart_printf]
+// ===== rt_strlen_fast @ 0x016a8  size=62  callers=[uart_printf]
 
-int rt_internal_16a8(uint *param_1)
+int rt_strlen_fast(uint *param_1)
 
 {
   uint *puVar1;
@@ -2110,9 +2109,9 @@ int rt_internal_16a8(uint *param_1)
 
 
 
-// ===== rt_internal_16e8 @ 0x016e8  size=126  callers=[rt_internal_96d4,rt_internal_9700]
+// ===== rt_strcmp_fast @ 0x016e8  size=126  callers=[rt_locale_init_a,rt_locale_init_b]
 
-int rt_internal_16e8(uint *param_1,uint *param_2)
+int rt_strcmp_fast(uint *param_1,uint *param_2)
 
 {
   uint *puVar1;
@@ -2158,9 +2157,9 @@ int rt_internal_16e8(uint *param_1,uint *param_2)
 
 
 
-// ===== rt_internal_176e @ 0x0176e  size=42  callers=[rt_fp_naninf,rt_internal_17de,rt_internal_1904,vprintf_core]
+// ===== rt_printf_pad_left @ 0x0176e  size=42  callers=[rt_fp_naninf,rt_printf_str,rt_printf_wstr,vprintf_core]
 
-void rt_internal_176e(uint *param_1)
+void rt_printf_pad_left(uint *param_1)
 
 {
   uint uVar1;
@@ -2182,9 +2181,9 @@ void rt_internal_176e(uint *param_1)
 
 
 
-// ===== rt_internal_1798 @ 0x01798  size=34  callers=[rt_fp_naninf,rt_internal_17de,rt_internal_1904,vprintf_core]
+// ===== rt_printf_pad_right @ 0x01798  size=34  callers=[rt_fp_naninf,rt_printf_str,rt_printf_wstr,vprintf_core]
 
-void rt_internal_1798(uint *param_1)
+void rt_printf_pad_right(uint *param_1)
 
 {
   uint uVar1;
@@ -2201,9 +2200,9 @@ void rt_internal_1798(uint *param_1)
 
 
 
-// ===== rt_internal_17ba @ 0x017ba  size=18  callers=[vprintf_core]
+// ===== rt_printf_sext @ 0x017ba  size=18  callers=[vprintf_core]
 
-int rt_internal_17ba(int param_1,int *param_2)
+int rt_printf_sext(int param_1,int *param_2)
 
 {
   if (*param_2 << 0x15 < 0) {
@@ -2217,9 +2216,9 @@ int rt_internal_17ba(int param_1,int *param_2)
 
 
 
-// ===== rt_internal_17cc @ 0x017cc  size=18  callers=[vprintf_core]
+// ===== rt_printf_zext @ 0x017cc  size=18  callers=[vprintf_core]
 
-uint rt_internal_17cc(uint param_1,int *param_2)
+uint rt_printf_zext(uint param_1,int *param_2)
 
 {
   if (*param_2 << 0x15 < 0) {
@@ -2233,9 +2232,9 @@ uint rt_internal_17cc(uint param_1,int *param_2)
 
 
 
-// ===== rt_internal_17de @ 0x017de  size=82  callers=[vprintf_core]
+// ===== rt_printf_str @ 0x017de  size=82  callers=[vprintf_core]
 
-void rt_internal_17de(int *param_1,undefined1 *param_2,uint param_3)
+void rt_printf_str(int *param_1,undefined1 *param_2,uint param_3)
 
 {
   uint uVar1;
@@ -2254,17 +2253,17 @@ void rt_internal_17de(int *param_1,undefined1 *param_2,uint param_3)
   puVar2 = param_2 + uVar1;
   param_1[6] = param_1[6] - uVar1;
   param_1[8] = param_1[8] + uVar1;
-  rt_internal_176e(param_1);
+  rt_printf_pad_left(param_1);
   for (; param_2 < puVar2; param_2 = param_2 + 1) {
     (*(code *)param_1[1])(*param_2,param_1[2]);
   }
-  rt_internal_1798(param_1);
+  rt_printf_pad_right(param_1);
   return;
 }
 
 
 
-// ===== rt_vfprintf @ 0x018d2  size=34  callers=[rt_printf_entry]
+// ===== rt_vfprintf @ 0x018d2  size=34  callers=[rt_sprintf]
 
 void rt_vfprintf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
@@ -2287,9 +2286,9 @@ void rt_vfprintf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefi
 
 
 
-// ===== rt_internal_18f8 @ 0x018f8  size=10  callers=[rt_printf_entry]
+// ===== rt_sprintf_putc @ 0x018f8  size=10  callers=[rt_sprintf]
 
-void rt_internal_18f8(undefined1 param_1,undefined4 *param_2)
+void rt_sprintf_putc(undefined1 param_1,undefined4 *param_2)
 
 {
   undefined1 *puVar1;
@@ -2302,9 +2301,9 @@ void rt_internal_18f8(undefined1 param_1,undefined4 *param_2)
 
 
 
-// ===== rt_internal_1904 @ 0x01904  size=178  callers=[vprintf_core]
+// ===== rt_printf_wstr @ 0x01904  size=178  callers=[vprintf_core]
 
-undefined8 rt_internal_1904(int *param_1,int param_2,int param_3)
+undefined8 rt_printf_wstr(int *param_1,int param_2,int param_3)
 
 {
   undefined *puVar1;
@@ -2330,16 +2329,16 @@ undefined8 rt_internal_1904(int *param_1,int param_2,int param_3)
   do {
     if (((*param_1 << 0x1a < 0) && (param_1[7] <= iVar6)) ||
        ((param_3 <= iVar5 && (*(short *)(param_2 + iVar5 * 2) == 0)))) goto LAB_0000195c;
-    iVar2 = rt_internal_22f8(&local_38,*(undefined2 *)(param_2 + iVar5 * 2),&local_30);
+    iVar2 = rt_wctomb(&local_38,*(undefined2 *)(param_2 + iVar5 * 2),&local_30);
     if (iVar2 != -1) {
       if ((*param_1 << 0x1a < 0) && ((uint)param_1[7] < (uint)(iVar6 + iVar2))) {
 LAB_0000195c:
         param_1[6] = param_1[6] - iVar6;
-        rt_internal_176e(param_1);
+        rt_printf_pad_left(param_1);
         local_30 = *puVar7;
         uStack_2c = *(undefined4 *)(puVar1 + 0x191a);
         for (iVar2 = 0; iVar2 < iVar5; iVar2 = iVar2 + 1) {
-          uVar3 = rt_internal_22f8(&local_38,*(undefined2 *)(param_2 + iVar2 * 2),&local_30);
+          uVar3 = rt_wctomb(&local_38,*(undefined2 *)(param_2 + iVar2 * 2),&local_30);
           if (uVar3 != 0xffffffff) {
             for (uVar4 = 0; uVar4 < uVar3; uVar4 = uVar4 + 1) {
               (*(code *)param_1[1])(*(undefined1 *)((int)&local_38 + uVar4),param_1[2]);
@@ -2347,7 +2346,7 @@ LAB_0000195c:
           }
         }
         param_1[8] = param_1[8] + iVar6;
-        rt_internal_1798(param_1);
+        rt_printf_pad_right(param_1);
         return CONCAT44(iStack_34,local_38);
       }
       iVar6 = iVar6 + iVar2;
@@ -2477,9 +2476,9 @@ LAB_00001d0a:
 
 
 
-// ===== rt_internal_1d20 @ 0x01d20  size=138  callers=[rt_fp_format,vprintf_core]
+// ===== rt_udiv64_by10 @ 0x01d20  size=138  callers=[rt_fp_format,vprintf_core]
 
-undefined8 rt_internal_1d20(uint param_1,uint param_2)
+undefined8 rt_udiv64_by10(uint param_1,uint param_2)
 
 {
   uint uVar1;
@@ -2591,8 +2590,8 @@ LAB_00001ef2:
     if (iVar3 < 0) {
       iVar4 = -iVar3;
     }
-    rt_internal_242c(local_5c,iVar4,uVar6);
-    uVar9 = rt_internal_2526(local_44,local_48);
+    rt_fp_scale_pow10(local_5c,iVar4,uVar6);
+    uVar9 = rt_fp_d2ext(local_44,local_48);
     local_68._4_4_ = (undefined4)((ulonglong)uVar9 >> 0x20);
     local_68._0_4_ = (int)uVar9 + -0x201f;
     if (iVar3 < 1) {
@@ -2616,7 +2615,7 @@ LAB_00001ef2:
       uVar8 = 0;
       while( true ) {
         if ((lVar10 == 0) || (0x10 < (int)uVar8)) break;
-        lVar10 = rt_internal_1d20((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
+        lVar10 = rt_udiv64_by10((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
         param_2[uVar8] = extraout_r2_00 + '0';
         uVar8 = uVar8 + 1;
       }
@@ -2645,7 +2644,7 @@ LAB_0000202a:
     while( true ) {
       uVar8 = uVar8 - 1;
       if ((int)uVar8 < 0) break;
-      lVar10 = rt_internal_1d20((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
+      lVar10 = rt_udiv64_by10((int)lVar10,(int)((ulonglong)lVar10 >> 0x20));
       param_2[uVar8] = extraout_r2 + '0';
     }
     bVar2 = true;
@@ -2668,16 +2667,16 @@ LAB_00001fb4:
 
 
 
-// ===== rt_internal_22f8 @ 0x022f8  size=64  callers=[rt_internal_1904]
+// ===== rt_wctomb @ 0x022f8  size=64  callers=[rt_printf_wstr]
 
-undefined4 rt_internal_22f8(undefined1 *param_1,uint param_2,undefined4 param_3)
+undefined4 rt_wctomb(undefined1 *param_1,uint param_2,undefined4 param_3)
 
 {
   int *piVar1;
   int iVar2;
   undefined4 uVar3;
   
-  piVar1 = (int *)rt_internal_2394();
+  piVar1 = (int *)rt_locale_ctype();
   iVar2 = *piVar1;
   if (*(char *)(iVar2 + 0x101) == '\x01') {
                     /* WARNING: Could not recover jumptable at 0x00002322. Too many branches */
@@ -2694,9 +2693,9 @@ undefined4 rt_internal_22f8(undefined1 *param_1,uint param_2,undefined4 param_3)
 
 
 
-// ===== rt_internal_2338 @ 0x02338  size=16  callers=[vprintf_core]
+// ===== rt_udiv_by10 @ 0x02338  size=16  callers=[vprintf_core]
 
-undefined8 rt_internal_2338(uint param_1)
+undefined8 rt_udiv_by10(uint param_1)
 
 {
   return CONCAT44(param_1 % 10,param_1 / 10);
@@ -2714,11 +2713,11 @@ void rt_heap_init(void)
   undefined4 unaff_lr;
   uint *puVar3;
   
-  uVar1 = rt_internal_2508();
+  uVar1 = rt_user_libspace();
   *(undefined4 *)((uVar1 & 0xfffffff8) + 0x5c) = unaff_lr;
   puVar3 = (uint *)((uVar1 & 0xfffffff8) + 0x58);
   *puVar3 = uVar1;
-  rt_internal_1668();
+  rt_initial_stackheap();
   puVar2 = (undefined4 *)*puVar3;
   *puVar2 = 0;
   puVar2[1] = 0;
@@ -2741,22 +2740,22 @@ void rt_heap_init(void)
 
 
 
-// ===== rt_internal_2394 @ 0x02394  size=10  callers=[rt_internal_22f8]
+// ===== rt_locale_ctype @ 0x02394  size=10  callers=[rt_wctomb]
 
-int rt_internal_2394(void)
+int rt_locale_ctype(void)
 
 {
   int iVar1;
   
-  iVar1 = rt_internal_23a4();
+  iVar1 = rt_libspace();
   return iVar1 + 4;
 }
 
 
 
-// ===== rt_internal_23a4 @ 0x023a4  size=4  callers=[rt_internal_2394,rt_lib_init,vprintf_core]
+// ===== rt_libspace @ 0x023a4  size=4  callers=[rt_lib_init,rt_locale_ctype,vprintf_core]
 
-undefined * rt_internal_23a4(void)
+undefined * rt_libspace(void)
 
 {
   return PTR_DAT_000023ac;
@@ -2794,7 +2793,7 @@ void rt_fp_naninf(uint *param_1,undefined4 param_2,int param_3,int param_4)
   if (param_4 != 0) {
     param_1[6] = uVar1 - 4;
   }
-  rt_internal_176e(param_1);
+  rt_printf_pad_left(param_1);
   if (param_4 == 0) {
     uVar1 = param_1[8];
   }
@@ -2808,17 +2807,17 @@ void rt_fp_naninf(uint *param_1,undefined4 param_2,int param_3,int param_4)
     (*(code *)param_1[1])(*puVar2,param_1[2]);
     puVar2 = puVar2 + 1;
   }
-  rt_internal_1798(param_1);
+  rt_printf_pad_right(param_1);
   return;
 }
 
 
 
-// ===== rt_internal_242c @ 0x0242c  size=202  callers=[rt_fp_format]
+// ===== rt_fp_scale_pow10 @ 0x0242c  size=202  callers=[rt_fp_format]
 
 /* WARNING: Type propagation algorithm not settling */
 
-void rt_internal_242c(undefined8 *param_1,int param_2,int param_3)
+void rt_fp_scale_pow10(undefined8 *param_1,int param_2,int param_3)
 
 {
   undefined *puVar1;
@@ -2901,20 +2900,20 @@ void rt_internal_242c(undefined8 *param_1,int param_2,int param_3)
 
 
 
-// ===== rt_internal_24fc @ 0x024fc  size=12  callers=[rt_entry]
+// ===== rt_exit_wrapper @ 0x024fc  size=12  callers=[rt_entry]
 
-undefined * rt_internal_24fc(undefined4 param_1)
+undefined * rt_exit_wrapper(undefined4 param_1)
 
 {
-  rt_internal_1642(param_1);
+  rt_exit(param_1);
   return PTR_DAT_0000250c;
 }
 
 
 
-// ===== rt_internal_2508 @ 0x02508  size=4  callers=[rt_heap_init]
+// ===== rt_user_libspace @ 0x02508  size=4  callers=[rt_heap_init]
 
-undefined * rt_internal_2508(void)
+undefined * rt_user_libspace(void)
 
 {
   return PTR_DAT_0000250c;
@@ -2922,9 +2921,9 @@ undefined * rt_internal_2508(void)
 
 
 
-// ===== rt_internal_2510 @ 0x02510  size=10  callers=[rt_internal_1642]
+// ===== rt_sys_exit_semihost @ 0x02510  size=10  callers=[rt_exit]
 
-undefined8 rt_internal_2510(void)
+undefined8 rt_sys_exit_semihost(void)
 
 {
   software_bkpt(0xab);
@@ -2933,9 +2932,9 @@ undefined8 rt_internal_2510(void)
 
 
 
-// ===== rt_internal_2526 @ 0x02526  size=228  callers=[rt_fp_format]
+// ===== rt_fp_d2ext @ 0x02526  size=228  callers=[rt_fp_format]
 
-undefined8 rt_internal_2526(uint param_1,uint param_2)
+undefined8 rt_fp_d2ext(uint param_1,uint param_2)
 
 {
   uint uVar1;
@@ -3289,7 +3288,7 @@ undefined8 rt_bignum_mul(uint param_1,uint param_2,uint param_3,uint param_4)
 
 
 
-// ===== rt_internal_2a08 @ 0x02a08  size=40  callers=[rt_fp_format,rt_internal_242c]
+// ===== rt_internal_2a08 @ 0x02a08  size=40  callers=[rt_fp_format,rt_fp_scale_pow10]
 
 void rt_internal_2a08(int *param_1,int *param_2)
 
@@ -3303,7 +3302,7 @@ void rt_internal_2a08(int *param_1,int *param_2)
 
 
 
-// ===== rt_internal_2a30 @ 0x02a30  size=40  callers=[rt_fp_format,rt_internal_242c]
+// ===== rt_internal_2a30 @ 0x02a30  size=40  callers=[rt_fp_format,rt_fp_scale_pow10]
 
 void rt_internal_2a30(uint *param_1,uint *param_2)
 
@@ -3559,7 +3558,7 @@ void bco_configure_properties(void)
   
   *PTR_g_sys_ready_00002de8 = 1;
   *PTR_DAT_00002dec = 0;
-  *PTR_DAT_00002df0 = 0;
+  *PTR_g_pending_key_00002df0 = 0;
   if (*PTR_DAT_00002df4 == '\0') {
     *PTR_DAT_00002df4 = 1;
     bco_get_cne(&DAT_00002df8,acStack_18);
@@ -3637,35 +3636,34 @@ void bco_init_state_machine
       iVar5 = GPIOPinRead(PTR_GPIO_PORTC_0000323c,0x20);
       if (iVar5 != 0) {
         uart_printf(&DAT_00003244);
-        *(undefined4 *)PTR_g_var_110_00003268 = *(undefined4 *)PTR_g_ms_tick_00003264;
+        *(undefined4 *)PTR_g_bco_t0_00003268 = *(undefined4 *)PTR_g_ms_tick_00003264;
         *PTR_g_bco_state_00003240 = 1;
       }
     default:
       break;
     case 1:
-      if ((uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)PTR_g_var_110_00003268) < 0x3e9) {
+      if ((uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)PTR_g_bco_t0_00003268) < 0x3e9) {
         *PTR_g_bco_state_00003240 = 2;
       }
       break;
     case 2:
       delay_ms(2);
       GPIOPinWrite(PTR_GPIO_PORTC_0000323c,0x10,0);
-      *PTR_g_var_104_0000326c = 0;
+      *PTR_g_module_cs_idle_0000326c = 0;
       delay_ms(2);
       bco_spi_byte_escaped(1);
       bco_spi_byte_escaped(0);
       bco_spi_byte_escaped(0);
       bco_spi_byte_escaped(0);
       *PTR_g_bco_state_00003240 = 3;
-      puVar2 = PTR_g_var_110_00003268;
-      PTR_g_var_110_00003268[-4] = 0;
+      puVar2 = PTR_g_bco_t0_00003268;
+      PTR_g_bco_t0_00003268[-4] = 0;
       *(undefined4 *)(puVar2 + -8) = *(undefined4 *)PTR_g_ms_tick_00003264;
       break;
     case 3:
-      if (PTR_g_var_110_00003268[-4] == '\0') {
-        if (15000 < (uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)(PTR_g_var_110_00003268 + -8)))
-        {
-          PTR_g_var_110_00003268[-4] = 1;
+      if (PTR_g_bco_t0_00003268[-4] == '\0') {
+        if (15000 < (uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)(PTR_g_bco_t0_00003268 + -8))) {
+          PTR_g_bco_t0_00003268[-4] = 1;
           uart_printf(&DAT_0000327c);
         }
         uVar3 = bco_read_byte();
@@ -3709,8 +3707,8 @@ void bco_init_state_machine
           }
           delay_ms(2);
           GPIOPinWrite(PTR_GPIO_PORTC_0000323c,0x10);
-          *PTR_g_var_104_0000326c = 1;
-          *(undefined4 *)(PTR_g_var_110_00003268 + -8) = *(undefined4 *)PTR_g_ms_tick_00003264;
+          *PTR_g_module_cs_idle_0000326c = 1;
+          *(undefined4 *)(PTR_g_bco_t0_00003268 + -8) = *(undefined4 *)PTR_g_ms_tick_00003264;
         }
       }
       else {
@@ -3719,28 +3717,27 @@ void bco_init_state_machine
         if (iVar5 == 0) {
           *PTR_g_bco_state_00003240 = 0;
           *PTR_g_sys_ready_00003270 = 0;
-          *PTR_DAT_00003274 = 0;
-          *(undefined4 *)PTR_g_timer_68_00003278 = 0x3e;
+          *PTR_g_led_state_00003274 = 0;
+          *(undefined4 *)PTR_g_led_period_ms_00003278 = 0x3e;
         }
       }
       break;
     case 5:
       delay_ms(2);
       GPIOPinWrite(PTR_GPIO_PORTC_0000323c,0x10,0);
-      *PTR_g_var_104_0000326c = 0;
+      *PTR_g_module_cs_idle_0000326c = 0;
       delay_ms(2);
       bco_spi_byte_escaped(1);
       bco_spi_byte_escaped(0x11);
       bco_spi_byte_escaped(0);
       bco_spi_byte_escaped(0);
       *PTR_g_bco_state_00003240 = 6;
-      PTR_g_var_110_00003268[-4] = 0;
+      PTR_g_bco_t0_00003268[-4] = 0;
       break;
     case 6:
-      if (PTR_g_var_110_00003268[-4] == '\0') {
-        if (15000 < (uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)(PTR_g_var_110_00003268 + -8)))
-        {
-          PTR_g_var_110_00003268[-4] = 1;
+      if (PTR_g_bco_t0_00003268[-4] == '\0') {
+        if (15000 < (uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)(PTR_g_bco_t0_00003268 + -8))) {
+          PTR_g_bco_t0_00003268[-4] = 1;
           uart_printf(&DAT_00003294);
         }
         iVar5 = bco_read_byte();
@@ -3750,9 +3747,9 @@ void bco_init_state_machine
           bco_read_byte();
           delay_ms(2);
           GPIOPinWrite(PTR_GPIO_PORTC_0000323c,0x10);
-          *PTR_g_var_104_0000326c = 1;
+          *PTR_g_module_cs_idle_0000326c = 1;
           if (cVar4 == '!') {
-            *(undefined4 *)PTR_g_var_110_00003268 = *(undefined4 *)PTR_g_ms_tick_00003264;
+            *(undefined4 *)PTR_g_bco_t0_00003268 = *(undefined4 *)PTR_g_ms_tick_00003264;
             *PTR_g_bco_state_00003240 = 7;
           }
           else {
@@ -3766,25 +3763,25 @@ void bco_init_state_machine
         if (iVar5 == 0) {
           *PTR_g_bco_state_00003240 = 0;
           *PTR_g_sys_ready_00003270 = 0;
-          *PTR_DAT_00003274 = 0;
-          *(undefined4 *)PTR_g_timer_68_00003278 = 0x3e;
+          *PTR_g_led_state_00003274 = 0;
+          *(undefined4 *)PTR_g_led_period_ms_00003278 = 0x3e;
         }
       }
       break;
     case 7:
-      if (*PTR_DAT_000032a8 == '\0') {
+      if (*PTR_g_adhoc_request_000032a8 == '\0') {
         uVar6 = 3000;
       }
       else {
         uVar6 = 6000;
       }
-      if (uVar6 < (uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)PTR_g_var_110_00003268)) {
+      if (uVar6 < (uint)(*(int *)PTR_g_ms_tick_00003264 - *(int *)PTR_g_bco_t0_00003268)) {
         uart_printf(&DAT_000032ac);
         *PTR_g_bco_state_00003240 = 8;
         *PTR_g_sys_ready_00003270 = 1;
         *PTR_DAT_000032c0 = 0;
         *(undefined4 *)PTR_DAT_000032c4 = *(undefined4 *)PTR_g_ms_tick_00003264;
-        *(undefined4 *)PTR_g_timer_68_00003278 = 500;
+        *(undefined4 *)PTR_g_led_period_ms_00003278 = 500;
         iVar5 = dsp_boot();
         if (iVar5 != 0) {
           uart_printf(&DAT_000032c8);
@@ -3863,23 +3860,23 @@ void iap_frame_dispatch(void)
   uint uVar2;
   char cVar3;
   
-  puVar1 = PTR_g_var_456_00003424;
-  cVar3 = PTR_g_var_456_00003424[2];
-  for (uVar2 = 0; uVar2 < (byte)PTR_g_var_456_00003424[2]; uVar2 = uVar2 + 1 & 0xff) {
-    cVar3 = PTR_g_var_456_00003424[uVar2 + 3] + cVar3;
+  puVar1 = PTR_g_iap_rx_00003424;
+  cVar3 = PTR_g_iap_rx_00003424[2];
+  for (uVar2 = 0; uVar2 < (byte)PTR_g_iap_rx_00003424[2]; uVar2 = uVar2 + 1 & 0xff) {
+    cVar3 = PTR_g_iap_rx_00003424[uVar2 + 3] + cVar3;
   }
-  if ((PTR_g_var_456_00003424[(byte)PTR_g_var_456_00003424[2] + 3] == -cVar3) &&
-     (PTR_g_var_456_00003424[3] == '\0')) {
-    if (PTR_g_var_456_00003424[4] == '?') {
-      PTR_g_var_456_00003424[0x108] = PTR_g_var_456_00003424[5];
+  if ((PTR_g_iap_rx_00003424[(byte)PTR_g_iap_rx_00003424[2] + 3] == -cVar3) &&
+     (PTR_g_iap_rx_00003424[3] == '\0')) {
+    if (PTR_g_iap_rx_00003424[4] == '?') {
+      PTR_g_iap_rx_00003424[0x108] = PTR_g_iap_rx_00003424[5];
       puVar1[0x109] = puVar1[6];
       puVar1[0x106] = puVar1[7];
       puVar1[0x107] = puVar1[8];
       *(undefined2 *)(puVar1 + 0x104) = 0;
       iap_send_ack(0x3f);
     }
-    else if (PTR_g_var_456_00003424[4] == 'C') {
-      PTR_g_var_456_00003424[0x108] = PTR_g_var_456_00003424[5];
+    else if (PTR_g_iap_rx_00003424[4] == 'C') {
+      PTR_g_iap_rx_00003424[0x108] = PTR_g_iap_rx_00003424[5];
       puVar1[0x109] = puVar1[6];
       puVar1[0x106] = puVar1[7];
       puVar1[0x107] = puVar1[8];
@@ -3949,9 +3946,9 @@ bool bco_write_cne(char *param_1,char *param_2)
 
 
 
-// ===== dsp_send_words @ 0x03500  size=126  callers=[auto_switch_to_airplay,buttons_porte_scan,dsp_boot,eq_settings_apply,key_event_handler]
+// ===== dsp_upload @ 0x03500  size=126  callers=[auto_switch_to_airplay,dsp_boot,eq_settings_apply,key_event_handler,status_led_and_aux_task]
 
-undefined4 dsp_send_words(int param_1,int param_2,undefined4 param_3)
+undefined4 dsp_upload(int param_1,int param_2,undefined4 param_3)
 
 {
   uint uVar1;
@@ -4072,7 +4069,7 @@ undefined4 dsp_boot(void)
       uVar1 = 1;
     }
     else {
-      dsp_send_words(PTR_dsp_program_block1_000037bc,0x928);
+      dsp_upload(PTR_dsp_program_block1_000037bc,0x928);
       iVar2 = dsp_read_status_cmp(0,0,0,2);
       if (iVar2 == 1) {
         uVar1 = 1;
@@ -4084,7 +4081,7 @@ undefined4 dsp_boot(void)
           uVar1 = 1;
         }
         else {
-          dsp_send_words(PTR_dsp_program_block2_000037c0,0x2590);
+          dsp_upload(PTR_dsp_program_block2_000037c0,0x2590);
           iVar2 = dsp_read_status_cmp(0,0,0,2);
           if (iVar2 == 1) {
             uVar1 = 1;
@@ -4096,17 +4093,17 @@ undefined4 dsp_boot(void)
               uVar1 = 1;
             }
             else {
-              dsp_send_words(PTR_DAT_000037c4,0x98);
-              dsp_send_words(PTR_DAT_000037c8,0x658);
-              dsp_send_words(PTR_DAT_000037c4 + 0x98,8);
+              dsp_upload(PTR_DAT_000037c4,0x98);
+              dsp_upload(PTR_DAT_000037c8,0x658);
+              dsp_upload(PTR_DAT_000037c4 + 0x98,8);
               if (*PTR_g_source_index_000037cc == '\0') {
-                dsp_send_words(PTR_dsp_source_switch_block_000037d0 + 0x10,0x10);
+                dsp_upload(PTR_dsp_source_switch_block_000037d0 + 0x10,0x10);
               }
               else {
-                dsp_send_words(PTR_dsp_source_switch_block_000037d0,0x10);
+                dsp_upload(PTR_dsp_source_switch_block_000037d0,0x10);
               }
               fullsound_set(1);
-              if (*PTR_g_var_61_000037d4 == '\0') {
+              if (*PTR_g_muted_000037d4 == '\0') {
                 set_master_volume(PTR_g_volume_per_source_000037d8
                                   [(byte)*PTR_g_source_index_000037cc]);
               }
@@ -4170,7 +4167,7 @@ undefined4 dsp_read_status_cmp(uint param_1,uint param_2,uint param_3,uint param
 
 
 
-// ===== dsp_wait_handshake @ 0x0388c  size=112  callers=[dsp_read_status_cmp,dsp_send_cmd5,dsp_send_words,dsp_write_cmd]
+// ===== dsp_wait_handshake @ 0x0388c  size=112  callers=[dsp_read_status_cmp,dsp_send_cmd5,dsp_upload,dsp_write_cmd]
 
 undefined4 dsp_wait_handshake(int param_1)
 
@@ -4210,21 +4207,21 @@ void enter_low_power(void)
 
 {
   SysTickDisable();
-  SysCtlPeripheralReset(DAT_00003954);
-  SysCtlPeripheralReset(DAT_00003954 + 1);
-  SysCtlPeripheralReset(DAT_00003958);
-  SysCtlPeripheralReset(DAT_00003958 + 0xf);
+  SysCtlPeripheralDisable(DAT_00003954);
+  SysCtlPeripheralDisable(DAT_00003954 + 1);
+  SysCtlPeripheralDisable(DAT_00003958);
+  SysCtlPeripheralDisable(DAT_00003958 + 0xf);
   GPIOPinIntEnable(PTR_GPIO_PORTE_0000395c,0x18);
   GPIOIntTypeSet(PTR_GPIO_PORTE_0000395c,8,0);
   GPIOIntTypeSet(PTR_GPIO_PORTE_0000395c,0x10,0);
-  *PTR_g_gpio_edge_flag_00003960 = 1;
+  *PTR_g_wake_flag_00003960 = 1;
   SysCtlDeepSleep();
   return;
 }
 
 
 
-// ===== delay_ms @ 0x03964  size=12  callers=[amp_init_tas5710,auto_switch_to_airplay,bco_get_cne,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,bco_wait_reg_e3,boot_banner_and_hw_init,buttons_porte_scan,dsp_reset_pulse,fullsound_set,key_event_handler,led_blink_a,led_blink_b,module_poll]
+// ===== delay_ms @ 0x03964  size=12  callers=[amp_init_tas5710,auto_switch_to_airplay,bco_get_cne,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,bco_wait_reg_e3,boot_banner_and_hw_init,dsp_reset_pulse,fullsound_set,key_event_handler,led_blink_a,led_blink_b,module_poll,status_led_and_aux_task]
 
 void delay_ms(undefined4 param_1)
 
@@ -4235,7 +4232,7 @@ void delay_ms(undefined4 param_1)
 
 
 
-// ===== delay_short @ 0x03970  size=24  callers=[i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bb_start_q]
+// ===== delay_short @ 0x03970  size=24  callers=[i2c_bb_read_ack,i2c_bb_start,i2c_bb_stop,i2c_bb_write_byte]
 
 void delay_short(uint param_1)
 
@@ -4251,7 +4248,7 @@ void delay_short(uint param_1)
 
 
 
-// ===== iap_send_packet @ 0x03988  size=180  callers=[iap_send_capabilities,iap_send_settings,iap_state_machine]
+// ===== iap_send_packet @ 0x03988  size=180  callers=[iap_report_capabilities,iap_report_settings,iap_state_machine]
 
 void iap_send_packet(int param_1,int param_2)
 
@@ -4271,17 +4268,17 @@ void iap_send_packet(int param_1,int param_2)
   local_36[0] = (char)param_2 + 6;
   local_36[1] = 0;
   local_36[2] = 0x42;
-  local_36[3] = (byte)((ushort)*(undefined2 *)(PTR_g_var_456_00003a3c + 0x104) >> 8);
-  local_32 = (undefined1)*(undefined2 *)(PTR_g_var_456_00003a3c + 0x104);
-  local_31 = PTR_g_var_456_00003a3c[0x106];
-  local_30 = PTR_g_var_456_00003a3c[0x107];
+  local_36[3] = (byte)((ushort)*(undefined2 *)(PTR_g_iap_rx_00003a3c + 0x104) >> 8);
+  local_32 = (undefined1)*(undefined2 *)(PTR_g_iap_rx_00003a3c + 0x104);
+  local_31 = PTR_g_iap_rx_00003a3c[0x106];
+  local_30 = PTR_g_iap_rx_00003a3c[0x107];
   for (uVar2 = 0; (int)uVar2 < param_2; uVar2 = uVar2 + 1 & 0xff) {
     auStack_2f[uVar2] = *(undefined1 *)(param_1 + uVar2);
   }
   uVar1 = iap_checksum(local_36,local_36[0] + 1);
   auStack_2f[uVar2] = uVar1;
   bco_send_block(0x79,&local_38,local_36[0] + 4);
-  *(short *)(PTR_g_var_456_00003a3c + 0x104) = *(short *)(PTR_g_var_456_00003a3c + 0x104) + 1;
+  *(short *)(PTR_g_iap_rx_00003a3c + 0x104) = *(short *)(PTR_g_iap_rx_00003a3c + 0x104) + 1;
   return;
 }
 
@@ -4301,50 +4298,50 @@ void settings_init(void)
     eeprom_clear();
   }
   uVar2 = settings_read_u8(7);
-  puVar1 = PTR_DAT_00003b50;
-  PTR_DAT_00003b50[3] = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  PTR_g_eq_settings_00003b50[3] = uVar2;
   if (0xc < (byte)puVar1[3]) {
     puVar1[3] = 6;
   }
   uVar2 = settings_read_u8(8);
-  puVar1 = PTR_DAT_00003b50;
-  PTR_DAT_00003b50[4] = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  PTR_g_eq_settings_00003b50[4] = uVar2;
   if (0xc < (byte)puVar1[4]) {
     puVar1[4] = 6;
   }
   uVar2 = settings_read_u8(9);
-  puVar1 = PTR_DAT_00003b50;
-  PTR_DAT_00003b50[5] = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  PTR_g_eq_settings_00003b50[5] = uVar2;
   if (0xc < (byte)puVar1[5]) {
     puVar1[5] = 6;
   }
   uVar2 = settings_read_u8(10);
-  puVar1 = PTR_DAT_00003b50;
-  PTR_DAT_00003b50[6] = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  PTR_g_eq_settings_00003b50[6] = uVar2;
   if (0xc < (byte)puVar1[6]) {
     puVar1[6] = 6;
   }
   uVar2 = settings_read_u8(0xb);
-  puVar1 = PTR_DAT_00003b50;
-  PTR_DAT_00003b50[7] = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  PTR_g_eq_settings_00003b50[7] = uVar2;
   if (0xc < (byte)puVar1[7]) {
     puVar1[7] = 6;
   }
   uVar2 = settings_read_u8(0xd);
-  puVar1 = PTR_DAT_00003b50;
-  *PTR_DAT_00003b50 = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  *PTR_g_eq_settings_00003b50 = uVar2;
   if (5 < (byte)*puVar1) {
     *puVar1 = 1;
   }
   uVar2 = settings_read_u8(0xc);
-  puVar1 = PTR_DAT_00003b50;
-  PTR_DAT_00003b50[1] = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  PTR_g_eq_settings_00003b50[1] = uVar2;
   if (2 < (byte)puVar1[1]) {
     puVar1[1] = 0;
   }
   uVar2 = settings_read_u8(0xe);
-  puVar1 = PTR_DAT_00003b50;
-  PTR_DAT_00003b50[2] = uVar2;
+  puVar1 = PTR_g_eq_settings_00003b50;
+  PTR_g_eq_settings_00003b50[2] = uVar2;
   if (1 < (byte)puVar1[2]) {
     puVar1[2] = 0;
   }
@@ -4379,14 +4376,14 @@ void settings_init(void)
 void settings_save_eq_volume(void)
 
 {
-  settings_write_u8(7,PTR_DAT_00003bd0[3]);
-  settings_write_u8(8,PTR_DAT_00003bd0[4]);
-  settings_write_u8(9,PTR_DAT_00003bd0[5]);
-  settings_write_u8(10,PTR_DAT_00003bd0[6]);
-  settings_write_u8(0xb,PTR_DAT_00003bd0[7]);
-  settings_write_u8(0xc,PTR_DAT_00003bd0[1]);
-  settings_write_u8(0xd,*PTR_DAT_00003bd0);
-  settings_write_u8(0xe,PTR_DAT_00003bd0[2]);
+  settings_write_u8(7,PTR_g_eq_settings_00003bd0[3]);
+  settings_write_u8(8,PTR_g_eq_settings_00003bd0[4]);
+  settings_write_u8(9,PTR_g_eq_settings_00003bd0[5]);
+  settings_write_u8(10,PTR_g_eq_settings_00003bd0[6]);
+  settings_write_u8(0xb,PTR_g_eq_settings_00003bd0[7]);
+  settings_write_u8(0xc,PTR_g_eq_settings_00003bd0[1]);
+  settings_write_u8(0xd,*PTR_g_eq_settings_00003bd0);
+  settings_write_u8(0xe,PTR_g_eq_settings_00003bd0[2]);
   if ((byte)PTR_g_volume_per_source_00003bd4[1] < 0x40) {
     settings_write_u8(0,PTR_g_volume_per_source_00003bd4[1]);
   }
@@ -4429,11 +4426,11 @@ void eq_settings_apply(void)
   uint uVar1;
   
   if (*PTR_g_dsp_boot_skip_00003f68 == '\0') {
-    uart_printf(&DAT_00003f70,*PTR_DAT_00003f6c);
-    uart_printf(s_EQsettingmode_DBB_value___0x_x_00003f94,PTR_DAT_00003f6c[1]);
-    switch(*PTR_DAT_00003f6c) {
+    uart_printf(&DAT_00003f70,*PTR_g_eq_settings_00003f6c);
+    uart_printf(s_EQsettingmode_DBB_value___0x_x_00003f94,PTR_g_eq_settings_00003f6c[1]);
+    switch(*PTR_g_eq_settings_00003f6c) {
     case 0:
-      if (PTR_DAT_00003f6c[1] == '\0') {
+      if (PTR_g_eq_settings_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(0,6,6,5);
         }
@@ -4441,15 +4438,15 @@ void eq_settings_apply(void)
           dsp_set_eq_4band(1,6,6,5);
         }
       }
-      else if (PTR_DAT_00003f6c[1] == '\x01') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x01') {
         dsp_set_eq_4band(4,6,6,5);
       }
-      else if (PTR_DAT_00003f6c[1] == '\x02') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x02') {
         dsp_set_eq_4band(6,6,6);
       }
       break;
     case 1:
-      if (PTR_DAT_00003f6c[1] == '\0') {
+      if (PTR_g_eq_settings_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(2,6,6);
         }
@@ -4457,7 +4454,7 @@ void eq_settings_apply(void)
           dsp_set_eq_4band(3,6,6);
         }
       }
-      else if (PTR_DAT_00003f6c[1] == '\x01') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x01') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(6,6,6);
         }
@@ -4465,7 +4462,7 @@ void eq_settings_apply(void)
           dsp_set_eq_4band(6,6,6);
         }
       }
-      else if (PTR_DAT_00003f6c[1] == '\x02') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x02') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(8,6,6);
         }
@@ -4475,7 +4472,7 @@ void eq_settings_apply(void)
       }
       break;
     case 2:
-      if (PTR_DAT_00003f6c[1] == '\0') {
+      if (PTR_g_eq_settings_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(4,8,8);
         }
@@ -4487,7 +4484,7 @@ void eq_settings_apply(void)
           dsp_set_eq_4band(5,8,8,7);
         }
       }
-      else if (PTR_DAT_00003f6c[1] == '\x01') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x01') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(8,8,8);
         }
@@ -4499,7 +4496,7 @@ void eq_settings_apply(void)
           dsp_set_eq_4band(7,8);
         }
       }
-      else if (PTR_DAT_00003f6c[1] == '\x02') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x02') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(10,8,8);
         }
@@ -4513,7 +4510,7 @@ void eq_settings_apply(void)
       }
       break;
     case 3:
-      if (PTR_DAT_00003f6c[1] == '\0') {
+      if (PTR_g_eq_settings_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(0,6,8,5);
         }
@@ -4521,15 +4518,15 @@ void eq_settings_apply(void)
           dsp_set_eq_4band(1,6,8,5);
         }
       }
-      else if (PTR_DAT_00003f6c[1] == '\x01') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x01') {
         dsp_set_eq_4band(4,6,8,5);
       }
-      else if (PTR_DAT_00003f6c[1] == '\x02') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x02') {
         dsp_set_eq_4band(6,6,8,5);
       }
       break;
     case 4:
-      if (PTR_DAT_00003f6c[1] == '\0') {
+      if (PTR_g_eq_settings_00003f6c[1] == '\0') {
         if ((byte)PTR_g_volume_per_source_00003fb8[(byte)*PTR_g_source_index_00003fbc] < 0x35) {
           dsp_set_eq_4band(1,8,6);
         }
@@ -4537,10 +4534,10 @@ void eq_settings_apply(void)
           dsp_set_eq_4band(2,8,6);
         }
       }
-      else if (PTR_DAT_00003f6c[1] == '\x01') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x01') {
         dsp_set_eq_4band(5,8,6);
       }
-      else if (PTR_DAT_00003f6c[1] == '\x02') {
+      else if (PTR_g_eq_settings_00003f6c[1] == '\x02') {
         dsp_set_eq_4band(7,8,6);
       }
       break;
@@ -4563,7 +4560,7 @@ void eq_settings_apply(void)
       dsp_set_eq_2band(7);
     }
     for (uVar1 = 0; uVar1 < 0xe; uVar1 = uVar1 + 1 & 0xff) {
-      dsp_send_words(PTR_DAT_00003fc0 + uVar1 * 8,8);
+      dsp_upload(PTR_DAT_00003fc0 + uVar1 * 8,8);
     }
   }
   return;
@@ -4576,7 +4573,7 @@ void eq_settings_apply(void)
 void dsp_loudness_by_volume(void)
 
 {
-  if ((PTR_DAT_00004250[2] == '\x01') || (*PTR_DAT_00004254 == '\0')) {
+  if ((PTR_g_eq_settings_00004250[2] == '\x01') || (*PTR_DAT_00004254 == '\0')) {
     dsp_set_eq_4band(6,6,6);
   }
   else {
@@ -4593,9 +4590,9 @@ void dsp_loudness_by_volume(void)
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x9c;
     }
     dsp_write_cmd(PTR_DAT_00004264,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[3] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[3] * 4);
     dsp_write_cmd(PTR_DAT_00004264 + 4,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[3] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[3] * 4);
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
     }
@@ -4609,9 +4606,9 @@ void dsp_loudness_by_volume(void)
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x68;
     }
     dsp_write_cmd(PTR_DAT_00004264 + 8,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[4] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[4] * 4);
     dsp_write_cmd(PTR_DAT_00004264 + 0xc,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[4] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[4] * 4);
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
     }
@@ -4625,9 +4622,9 @@ void dsp_loudness_by_volume(void)
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x34;
     }
     dsp_write_cmd(PTR_DAT_00004264 + 0x10,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[5] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[5] * 4);
     dsp_write_cmd(PTR_DAT_00004264 + 0x14,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[5] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[5] * 4);
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
     }
@@ -4641,9 +4638,9 @@ void dsp_loudness_by_volume(void)
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x68;
     }
     dsp_write_cmd(PTR_DAT_00004264 + 0x18,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[6] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[6] * 4);
     dsp_write_cmd(PTR_DAT_00004264 + 0x1c,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[6] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[6] * 4);
     if ((byte)PTR_g_volume_per_source_00004258[(byte)*PTR_g_source_index_0000425c] < 0x29) {
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004264 + 0x28;
     }
@@ -4657,9 +4654,9 @@ void dsp_loudness_by_volume(void)
       *(undefined **)(PTR_DAT_00004254 + 0xe) = PTR_DAT_00004260 + -0x68;
     }
     dsp_write_cmd(PTR_DAT_00004264 + 0x20,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[7] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[7] * 4);
     dsp_write_cmd(PTR_DAT_00004264 + 0x24,
-                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_DAT_00004250[7] * 4);
+                  *(int *)(PTR_DAT_00004254 + 0xe) + (uint)(byte)PTR_g_eq_settings_00004250[7] * 4);
   }
   return;
 }
@@ -4673,18 +4670,18 @@ void dsp_set_eq_4band(int param_1,int param_2,int param_3,int param_4)
 {
   undefined *puVar1;
   
-  puVar1 = PTR_DAT_00004324;
-  if ((PTR_DAT_00004324[2] == '\x01') || (*PTR_DAT_00004328 == '\0')) {
+  puVar1 = PTR_g_eq_settings_00004324;
+  if ((PTR_g_eq_settings_00004324[2] == '\x01') || (*PTR_DAT_00004328 == '\0')) {
     param_1 = 6;
     param_2 = 6;
     param_3 = 6;
     param_4 = 6;
   }
-  if ((*PTR_DAT_00004328 != '\0') && (PTR_DAT_00004324[2] == '\0')) {
-    PTR_DAT_00004324[3] = (char)param_1;
+  if ((*PTR_DAT_00004328 != '\0') && (PTR_g_eq_settings_00004324[2] == '\0')) {
+    PTR_g_eq_settings_00004324[3] = (char)param_1;
     puVar1[4] = (char)param_2;
-    puVar1 = PTR_DAT_00004324;
-    PTR_DAT_00004324[5] = 6;
+    puVar1 = PTR_g_eq_settings_00004324;
+    PTR_g_eq_settings_00004324[5] = 6;
     puVar1[6] = (char)param_3;
     puVar1[7] = (char)param_4;
   }
@@ -4708,7 +4705,7 @@ void dsp_set_eq_4band(int param_1,int param_2,int param_3,int param_4)
 void dsp_set_eq_2band(int param_1,int param_2)
 
 {
-  if ((PTR_DAT_0000437c[2] == '\x01') || (*PTR_DAT_00004380 == '\0')) {
+  if ((PTR_g_eq_settings_0000437c[2] == '\x01') || (*PTR_DAT_00004380 == '\0')) {
     param_1 = 6;
     param_2 = 6;
   }
@@ -4721,9 +4718,9 @@ void dsp_set_eq_2band(int param_1,int param_2)
 
 
 
-// ===== flash_settings_init @ 0x04388  size=20  callers=[boot_banner_and_hw_init]
+// ===== flash_timing_init @ 0x04388  size=20  callers=[boot_banner_and_hw_init]
 
-void flash_settings_init(void)
+void flash_timing_init(void)
 
 {
   uint uVar1;
@@ -4880,7 +4877,7 @@ undefined4 FlashProgram(undefined4 *param_1,uint param_2,uint param_3)
 
 
 
-// ===== FlashUsecSet @ 0x0458c  size=8  callers=[flash_settings_init]
+// ===== FlashUsecSet @ 0x0458c  size=8  callers=[flash_timing_init]
 
 void FlashUsecSet(int param_1)
 
@@ -4901,11 +4898,11 @@ void fullsound_set(void)
   
   if (*PTR_g_dsp_boot_skip_000045f8 == '\0') {
     local_10 = in_r3;
-    if (*PTR_g_var_61_000045fc == '\0') {
+    if (*PTR_g_muted_000045fc == '\0') {
       set_master_volume(PTR_g_volume_per_source_00004600[(byte)*PTR_g_source_index_00004604]);
     }
     local_10 = local_10 & 0xff000000;
-    if (PTR_DAT_00004608[2] == '\x01') {
+    if (PTR_g_eq_settings_00004608[2] == '\x01') {
       uart_printf(&DAT_0000460c);
       local_10 = local_10 & 0xffffff;
     }
@@ -5089,7 +5086,7 @@ void gpio_init_all(void)
   GPIOPinWrite(PTR_GPIO_PORTE_00004a84,1);
   GPIOPinWrite(PTR_GPIO_PORTD_00004a7c,0x10);
   GPIOPinWrite(PTR_GPIO_PORTC_00004a88,0x10);
-  SysCtlPeripheralReset(DAT_00004a94);
+  SysCtlPeripheralDisable(DAT_00004a94);
   GPIOPinTypeGPIOInput(&GPIO_PORTA,1);
   uVar3 = DAT_40004510;
   DAT_40004510 = uVar3 | 1;
@@ -5251,7 +5248,7 @@ undefined4 GPIOPinIntStatus(int param_1,int param_2)
 
 
 
-// ===== GPIOPinRead @ 0x04c88  size=34  callers=[app_GPIOE_Handler,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,buttons_porte_scan,dsp_wait_handshake,gpio_init_all,i2c_bb_start_q,key_event_handler,module_poll,timer0a_periodic_task]
+// ===== GPIOPinRead @ 0x04c88  size=34  callers=[app_GPIOE_Handler,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,dsp_wait_handshake,gpio_init_all,i2c_bb_read_ack,key_event_handler,module_poll,status_led_and_aux_task,timer0a_periodic_task]
 
 undefined4 GPIOPinRead(int param_1,int param_2)
 
@@ -5267,7 +5264,7 @@ undefined4 GPIOPinRead(int param_1,int param_2)
 
 
 
-// ===== GPIOPinTypeGPIOInput @ 0x04cc0  size=48  callers=[gpio_init_all,i2c_bb_b,i2c_bb_start_q,ir_receiver_init,key_event_handler]
+// ===== GPIOPinTypeGPIOInput @ 0x04cc0  size=48  callers=[gpio_init_all,i2c_bb_read_ack,i2c_bb_stop,ir_receiver_init,key_event_handler]
 
 void GPIOPinTypeGPIOInput(undefined4 param_1,undefined4 param_2)
 
@@ -5285,7 +5282,7 @@ void GPIOPinTypeGPIOInput(undefined4 param_1,undefined4 param_2)
 
 
 
-// ===== GPIOPinTypeGPIOOutput @ 0x04d04  size=48  callers=[gpio_init_all,i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bus_idle_init,key_event_handler]
+// ===== GPIOPinTypeGPIOOutput @ 0x04d04  size=48  callers=[gpio_init_all,i2c_bb_start,i2c_bb_stop,i2c_bb_write_byte,i2c_bus_idle_init,key_event_handler]
 
 void GPIOPinTypeGPIOOutput(undefined4 param_1,undefined4 param_2)
 
@@ -5339,7 +5336,7 @@ void GPIOPinTypeUART(undefined4 param_1,undefined4 param_2)
 
 
 
-// ===== GPIOPinWrite @ 0x04dd0  size=36  callers=[amp_init_tas5710,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,buttons_porte_scan,dsp_boot,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_send_words,dsp_write_cmd,gpio_init_all,i2c_bb_a,i2c_bb_b,i2c_bb_c,i2c_bb_start_q,i2c_bus_idle_init,key_event_handler,led_blink_a,led_blink_b,led_set_idle]
+// ===== GPIOPinWrite @ 0x04dd0  size=36  callers=[amp_init_tas5710,bco_init_state_machine,bco_message_handler,bco_read_register,bco_read_string,bco_reset_pulse,bco_send_block,bco_send_cmd,dsp_boot,dsp_read_status_cmp,dsp_reset_pulse,dsp_send_cmd5,dsp_upload,dsp_write_cmd,gpio_init_all,i2c_bb_read_ack,i2c_bb_start,i2c_bb_stop,i2c_bb_write_byte,i2c_bus_idle_init,key_event_handler,led_amber_on,led_blink_a,led_blink_b,status_led_and_aux_task]
 
 void GPIOPinWrite(int param_1,int param_2,undefined4 param_3)
 
@@ -5356,7 +5353,7 @@ void GPIOPinWrite(int param_1,int param_2,undefined4 param_3)
 
 
 
-// ===== ssi_write_buf @ 0x04e08  size=28  callers=[dsp_send_cmd5,dsp_send_words,dsp_write_cmd]
+// ===== ssi_write_buf @ 0x04e08  size=28  callers=[dsp_send_cmd5,dsp_upload,dsp_write_cmd]
 
 void ssi_write_buf(int param_1,uint param_2)
 
@@ -5410,9 +5407,9 @@ void I2CMasterIntClear(undefined *param_1)
 
 
 
-// ===== i2c_bb_start_q @ 0x04e80  size=76  callers=[i2c_write_reg]
+// ===== i2c_bb_read_ack @ 0x04e80  size=76  callers=[i2c_write_reg]
 
-bool i2c_bb_start_q(void)
+bool i2c_bb_read_ack(void)
 
 {
   int iVar1;
@@ -5455,9 +5452,9 @@ void app_I2C0_Handler(void)
 
 
 
-// ===== i2c_bb_a @ 0x04f0c  size=78  callers=[i2c_write_reg]
+// ===== i2c_bb_start @ 0x04f0c  size=78  callers=[i2c_write_reg]
 
-void i2c_bb_a(void)
+void i2c_bb_start(void)
 
 {
   GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004f5c,8);
@@ -5474,9 +5471,9 @@ void i2c_bb_a(void)
 
 
 
-// ===== i2c_bb_b @ 0x04f60  size=76  callers=[i2c_write_reg]
+// ===== i2c_bb_stop @ 0x04f60  size=76  callers=[i2c_write_reg]
 
-void i2c_bb_b(void)
+void i2c_bb_stop(void)
 
 {
   GPIOPinTypeGPIOOutput(PTR_GPIO_PORTB_00004fac,8);
@@ -5493,9 +5490,9 @@ void i2c_bb_b(void)
 
 
 
-// ===== i2c_bb_c @ 0x04fb0  size=106  callers=[i2c_write_reg]
+// ===== i2c_bb_write_byte @ 0x04fb0  size=106  callers=[i2c_write_reg]
 
-void i2c_bb_c(uint param_1)
+void i2c_bb_write_byte(uint param_1)
 
 {
   byte bVar1;
@@ -5526,14 +5523,14 @@ void i2c_bb_c(uint param_1)
 void i2c_write_reg(undefined4 param_1,undefined4 param_2,undefined4 param_3)
 
 {
-  i2c_bb_a();
-  i2c_bb_c(param_1);
-  i2c_bb_start_q();
-  i2c_bb_c(param_2);
-  i2c_bb_start_q();
-  i2c_bb_c(param_3);
-  i2c_bb_start_q();
-  i2c_bb_b();
+  i2c_bb_start();
+  i2c_bb_write_byte(param_1);
+  i2c_bb_read_ack();
+  i2c_bb_write_byte(param_2);
+  i2c_bb_read_ack();
+  i2c_bb_write_byte(param_3);
+  i2c_bb_read_ack();
+  i2c_bb_stop();
   return;
 }
 
@@ -5552,7 +5549,7 @@ void boot_banner_and_hw_init(void)
   systick_init_1ms();
   gpio_init_all();
   i2c_bus_idle_init();
-  flash_settings_init();
+  flash_timing_init();
   dsp_reset_pulse();
   iVar2 = settings_read_u8(0x11);
   delay_ms(1000);
@@ -5567,12 +5564,12 @@ void boot_banner_and_hw_init(void)
     *PTR_DAT_0000513c = 0;
     *PTR_DAT_00005138 = 0;
   }
-  *(undefined4 *)PTR_g_timer_68_00005140 = 0x3e;
+  *(undefined4 *)PTR_g_led_period_ms_00005140 = 0x3e;
   if (1 < (byte)*PTR_g_source_index_00005144) {
     *PTR_g_source_index_00005144 = 0;
   }
   timers_init();
-  bss_clear();
+  IntMasterEnable();
   uart0_init();
   settings_init();
   ir_receiver_init();
@@ -5581,15 +5578,15 @@ void boot_banner_and_hw_init(void)
   uart_printf(s_SysCtlResetCauseReason___0x_x_00005154,uVar1 & 0x18);
   *PTR_DAT_00005174 = 2;
   *PTR_DAT_00005178 = 0;
-  *PTR_DAT_0000517c = 0;
+  *PTR_g_adhoc_request_0000517c = 0;
   *(undefined2 *)PTR_g_volume_u16_00005180 = 0x1ff;
-  *PTR_DAT_00005184 = 0;
-  *PTR_g_var_80_00005188 = 1;
+  *PTR_g_pending_key_00005184 = 0;
+  *PTR_g_vol_key_enable_00005188 = 1;
   *PTR_DAT_0000518c = 0;
-  *PTR_g_var_61_00005190 = 0;
+  *PTR_g_muted_00005190 = 0;
   PTR_DAT_0000513c[0x3e] = 1;
-  *PTR_DAT_00005194 = 0;
-  *PTR_DAT_00005198 = 0;
+  *PTR_g_status25_count_00005194 = 0;
+  *PTR_g_led_state_00005198 = 0;
   *PTR_g_dsp_boot_skip_0000519c = 0;
   return;
 }
@@ -5716,8 +5713,8 @@ void app_GPIOE_Handler(void)
   *(undefined4 *)PTR_DAT_0000532c = *(undefined4 *)PTR_g_ms_tick_00005328;
   bVar2 = GPIOPinIntStatus(PTR_GPIO_PORTE_00005330,1);
   GPIOPinIntClear(PTR_GPIO_PORTE_00005330,bVar2);
-  if ((*PTR_g_gpio_edge_flag_00005334 == '\x01') || (*PTR_g_gpio_edge_flag_00005334 == '\x02')) {
-    *PTR_g_gpio_edge_flag_00005334 = 2;
+  if ((*PTR_g_wake_flag_00005334 == '\x01') || (*PTR_g_wake_flag_00005334 == '\x02')) {
+    *PTR_g_wake_flag_00005334 = 2;
   }
   else if ((bVar2 & 2) == 2) {
     iVar3 = GPIOPinRead(PTR_GPIO_PORTE_00005330,2);
@@ -5725,7 +5722,7 @@ void app_GPIOE_Handler(void)
     iVar4 = *(int *)(PTR_TIMER1_00005338 + 0x48);
     *(int *)(PTR_DAT_0000533c + 0x1c) = *(int *)(PTR_DAT_0000533c + 0x18) - iVar4;
     *(int *)(puVar1 + 0x18) = iVar4;
-    gpioe_isr_body(*(undefined4 *)(puVar1 + 0x1c),iVar3 == 0);
+    ir_decode_edge(*(undefined4 *)(puVar1 + 0x1c),iVar3 == 0);
   }
   return;
 }
@@ -5768,14 +5765,14 @@ void IntEnable(uint param_1)
 
 
 
-// ===== bss_clear @ 0x053f8  size=10  callers=[boot_banner_and_hw_init]
+// ===== IntMasterEnable @ 0x053f8  size=10  callers=[boot_banner_and_hw_init]
 
-undefined1 bss_clear(void)
+undefined1 IntMasterEnable(void)
 
 {
   undefined1 uVar1;
   
-  uVar1 = rt_memclr();
+  uVar1 = cpu_enable_irq();
   return uVar1;
 }
 
@@ -5798,7 +5795,7 @@ void key_event_handler(void)
   char local_d;
   
   if (*PTR_DAT_00005808 == '\0') {
-    if (*PTR_DAT_0000580c == '\0') {
+    if (*PTR_g_pending_key_0000580c == '\0') {
       if (PTR_DAT_00005810[10] == '\x01') {
         PTR_DAT_00005810[10] = 0;
         local_1c[0] = ir_code_to_key();
@@ -5808,10 +5805,10 @@ void key_event_handler(void)
       }
     }
     else {
-      local_1c[0] = *PTR_DAT_0000580c;
-      *PTR_DAT_0000580c = 0;
+      local_1c[0] = *PTR_g_pending_key_0000580c;
+      *PTR_g_pending_key_0000580c = 0;
     }
-    if ((local_1c[0] != '\0') && (*PTR_g_var_5e_00005814 == '\0')) {
+    if ((local_1c[0] != '\0') && (*PTR_g_powered_on_00005814 == '\0')) {
       if (local_1c[0] == '\x03') {
         *PTR_g_source_index_00005818 = 1;
       }
@@ -5822,20 +5819,20 @@ void key_event_handler(void)
     }
     switch(local_1c[0]) {
     case '\x01':
-      if (((*PTR_g_var_80_0000581c != '\0') &&
+      if (((*PTR_g_vol_key_enable_0000581c != '\0') &&
           (0x95 < (uint)(*(int *)PTR_g_ms_tick_00005820 - *(int *)PTR_DAT_00005824))) ||
          (*PTR_g_source_index_00005818 == '\0')) {
-        *PTR_g_var_80_0000581c = 0;
+        *PTR_g_vol_key_enable_0000581c = 0;
         puVar2 = PTR_DAT_00005824;
         *(undefined4 *)(PTR_DAT_00005824 + -4) = *(undefined4 *)PTR_g_ms_tick_00005820;
         *(undefined4 *)puVar2 = *(undefined4 *)PTR_g_ms_tick_00005820;
-        if (*PTR_g_var_61_00005828 == '\0') {
-          *PTR_g_var_61_00005828 = 1;
+        if (*PTR_g_muted_00005828 == '\0') {
+          *PTR_g_muted_00005828 = 1;
           set_master_volume(0);
           set_airplay_volume(0);
         }
         else {
-          *PTR_g_var_61_00005828 = 0;
+          *PTR_g_muted_00005828 = 0;
           set_master_volume(PTR_g_volume_per_source_0000582c[(byte)*PTR_g_source_index_00005818]);
           set_airplay_volume(PTR_g_volume_per_source_0000582c[(byte)*PTR_g_source_index_00005818]);
         }
@@ -5847,15 +5844,15 @@ void key_event_handler(void)
         set_master_volume();
         *PTR_g_source_index_00005818 = 1;
         delay_ms(200);
-        dsp_send_words(PTR_dsp_source_switch_block_00005830,0x10);
+        dsp_upload(PTR_dsp_source_switch_block_00005830,0x10);
         bco_send_cmd(0x48,0xdf,0);
         bco_wait_reg_e3(0);
         bco_send_cmd(0x48,0xe2,0);
         bco_wait_reg_e3(5);
-        if (*PTR_g_var_61_00005828 == '\0') {
+        if (*PTR_g_muted_00005828 == '\0') {
           set_master_volume(PTR_g_volume_per_source_0000582c[(byte)*PTR_g_source_index_00005818]);
         }
-        *PTR_g_var_92_00005834 = 1;
+        *PTR_g_airplay_playing_00005834 = 1;
         uart_printf(&DAT_00005838);
       }
       break;
@@ -5873,12 +5870,12 @@ void key_event_handler(void)
           bco_wait_reg_e3(0);
         }
         *PTR_g_source_index_00005818 = 0;
-        dsp_send_words(PTR_dsp_source_switch_block_00005830 + 0x10,0x10);
+        dsp_upload(PTR_dsp_source_switch_block_00005830 + 0x10,0x10);
         delay_ms(100);
-        if (*PTR_g_var_61_00005828 == '\0') {
+        if (*PTR_g_muted_00005828 == '\0') {
           set_master_volume(PTR_g_volume_per_source_0000582c[(byte)*PTR_g_source_index_00005818]);
         }
-        *PTR_g_var_92_00005834 = 0;
+        *PTR_g_airplay_playing_00005834 = 0;
         *(undefined4 *)PTR_DAT_00005854 = *(undefined4 *)PTR_g_ms_tick_00005820;
         uart_printf(&DAT_00005858);
       }
@@ -5909,11 +5906,11 @@ void key_event_handler(void)
       }
       break;
     case '\r':
-      if (((*PTR_g_var_80_0000581c != '\0') &&
+      if (((*PTR_g_vol_key_enable_0000581c != '\0') &&
           (0x95 < (uint)(*(int *)PTR_g_ms_tick_00005820 - *(int *)PTR_DAT_00005824))) ||
          (*PTR_g_source_index_00005818 == '\0')) {
-        *PTR_g_var_61_00005828 = 0;
-        *PTR_g_var_80_0000581c = 0;
+        *PTR_g_muted_00005828 = 0;
+        *PTR_g_vol_key_enable_0000581c = 0;
         puVar2 = PTR_DAT_00005824;
         *(undefined4 *)(PTR_DAT_00005824 + -4) = *(undefined4 *)PTR_g_ms_tick_00005820;
         *(undefined4 *)puVar2 = *(undefined4 *)PTR_g_ms_tick_00005820;
@@ -5928,11 +5925,11 @@ void key_event_handler(void)
       }
       break;
     case '\x0e':
-      if (((*PTR_g_var_80_0000581c != '\0') &&
+      if (((*PTR_g_vol_key_enable_0000581c != '\0') &&
           (0x95 < (uint)(*(int *)PTR_g_ms_tick_00005820 - *(int *)PTR_DAT_00005824))) ||
          (*PTR_g_source_index_00005818 == '\0')) {
-        *PTR_g_var_61_00005828 = 0;
-        *PTR_g_var_80_0000581c = 0;
+        *PTR_g_muted_00005828 = 0;
+        *PTR_g_vol_key_enable_0000581c = 0;
         puVar2 = PTR_DAT_00005824;
         *(undefined4 *)(PTR_DAT_00005824 + -4) = *(undefined4 *)PTR_g_ms_tick_00005820;
         *(undefined4 *)puVar2 = *(undefined4 *)PTR_g_ms_tick_00005820;
@@ -5947,19 +5944,19 @@ void key_event_handler(void)
       }
       break;
     case '\x0f':
-      if (*PTR_g_var_5e_00005814 == '\0') {
+      if (*PTR_g_powered_on_00005814 == '\0') {
         GPIOPinWrite(PTR_GPIO_PORTC_00005868,0x40);
         stub_nop(0);
         boot_banner_and_hw_init();
-        *PTR_g_var_5e_00005814 = 1;
-        *PTR_g_gpio_edge_flag_0000586c = 0;
-        *PTR_DAT_00005870 = 0;
+        *PTR_g_powered_on_00005814 = 1;
+        *PTR_g_wake_flag_0000586c = 0;
+        *PTR_g_led_state_00005870 = 0;
         *PTR_g_bco_state_00005874 = 0;
         *PTR_g_sys_ready_00005850 = 0;
       }
-      else if (*PTR_g_var_5e_00005814 != '\0') {
+      else if (*PTR_g_powered_on_00005814 != '\0') {
         uart_printf(&DAT_00005878);
-        *PTR_g_var_5e_00005814 = 0;
+        *PTR_g_powered_on_00005814 = 0;
         i2c_write_reg(0x34,5,0x9c);
         settings_save_eq_volume();
         GPIOPinWrite(PTR_GPIO_PORTC_00005868,0x40,0);
@@ -5970,7 +5967,7 @@ void key_event_handler(void)
         delay_ms(200);
         GPIOPinWrite(PTR_GPIO_PORTE_00005888,1,0);
         GPIOPinWrite(PTR_GPIO_PORTD_0000588c,0x10,0);
-        *PTR_DAT_00005870 = 0xd;
+        *PTR_g_led_state_00005870 = 0xd;
         *PTR_g_sys_ready_00005850 = 0;
         *(undefined4 *)PTR_DAT_00005890 = 0x20;
         GPIOPinWrite(PTR_GPIO_PORTB_00005894,8,0);
@@ -6005,7 +6002,7 @@ void key_event_handler(void)
         *PTR_DAT_00005c90 = 1;
         led_blink_a(1,500);
         *PTR_DAT_00005c94 = 0;
-        *PTR_DAT_00005c98 = 6;
+        *PTR_g_led_state_00005c98 = 6;
         uart_printf(&DAT_00005c9c);
         *(undefined4 *)(PTR_DAT_00005c90 + -0x1c) = *(undefined4 *)PTR_g_ms_tick_00005cb0;
         *PTR_DAT_00005cb4 = 0;
@@ -6023,10 +6020,10 @@ void key_event_handler(void)
         bco_reset_pulse();
         led_blink_b(2,500);
         *PTR_DAT_00005c94 = 2;
-        *PTR_DAT_00005c98 = 0;
+        *PTR_g_led_state_00005c98 = 0;
         *PTR_g_bco_state_00005ccc = 0;
         *PTR_g_sys_ready_00005c8c = 0;
-        *PTR_DAT_00005cd0 = 1;
+        *PTR_g_adhoc_request_00005cd0 = 1;
         uart_printf(&DAT_00005cd4);
       }
       uart_printf(s_JB_key_enable1_00005ce4);
@@ -6039,7 +6036,7 @@ void key_event_handler(void)
       break;
     case '\x15':
       if (*PTR_g_sys_ready_00005c8c != '\0') {
-        led_set_idle();
+        led_amber_on();
         eeprom_clear();
         set_master_volume(PTR_g_volume_per_source_00005d1c[(byte)*PTR_g_source_index_00005d20]);
         bco_send_cmd(0x48,0x9e,0);
@@ -6051,7 +6048,7 @@ void key_event_handler(void)
         delay_ms(400);
         bco_send_cmd(0x48,0x9f,0);
         delay_ms(400);
-        *PTR_DAT_00005c98 = 0;
+        *PTR_g_led_state_00005c98 = 0;
         boot_banner_and_hw_init();
         *PTR_g_bco_state_00005ccc = 0;
         *PTR_g_sys_ready_00005c8c = 0;
@@ -6061,26 +6058,26 @@ void key_event_handler(void)
       break;
     case '\x16':
       if (*PTR_g_sys_ready_00005c8c != '\0') {
-        dsp_send_words(PTR_DAT_00005cf8,0x48);
+        dsp_upload(PTR_DAT_00005cf8,0x48);
         set_master_volume(0x3f);
         builtin_strncpy(local_1c,"NONE",4);
         bco_send_block(0x5c,local_1c,4);
         delay_ms(100);
         builtin_strncpy(local_1c,"HStest2AP",9);
         bco_send_block(0x5e,local_1c,9);
-        led_set_idle();
+        led_amber_on();
         delay_ms(400);
         bco_send_cmd(0xe2,0);
         delay_ms(400);
         *PTR_g_dsp_boot_skip_00005cfc = 1;
         *PTR_g_bco_state_00005ccc = 0;
         *PTR_g_sys_ready_00005c8c = 0;
-        *(undefined4 *)PTR_g_timer_68_00005d00 = 0x3e;
-        *PTR_DAT_00005c98 = 0;
+        *(undefined4 *)PTR_g_led_period_ms_00005d00 = 0x3e;
+        *PTR_g_led_state_00005c98 = 0;
         bco_reset_pulse();
         delay_ms(400);
         uart_printf(&DAT_00005d04);
-        SysCtlPeripheralReset(DAT_00005d14);
+        SysCtlPeripheralDisable(DAT_00005d14);
         GPIOPinTypeGPIOInput(&GPIO_PORTA,1);
         DAT_40004510 = *(uint *)PTR_DAT_00005d18 | 1;
         GPIOPinTypeGPIOOutput(&GPIO_PORTA,2);
@@ -6100,8 +6097,8 @@ void key_event_handler(void)
       bco_write_cne(PTR_s__CommunicationSettings_Shell_00005d40,s_TELNET_00005d38);
       delay_ms(200);
       bco_reset_pulse();
-      *PTR_DAT_00005c98 = 0;
-      *(undefined4 *)PTR_g_timer_68_00005d00 = 0x3e;
+      *PTR_g_led_state_00005c98 = 0;
+      *(undefined4 *)PTR_g_led_period_ms_00005d00 = 0x3e;
       *PTR_g_bco_state_00005ccc = 0;
       *PTR_g_sys_ready_00005c8c = 0;
       *PTR_DAT_00005d44 = 1;
@@ -6112,31 +6109,31 @@ void key_event_handler(void)
 
 
 
-// ===== buttons_porte_scan @ 0x05d48  size=1154  callers=[main]
+// ===== status_led_and_aux_task @ 0x05d48  size=1154  callers=[main]
 
-void buttons_porte_scan(void)
+void status_led_and_aux_task(void)
 
 {
   undefined *puVar1;
   int iVar2;
   
   if (1000 < (uint)(*(int *)PTR_g_ms_tick_0000613c - *(int *)PTR_DAT_00006140)) {
-    *PTR_g_var_80_00006144 = 1;
+    *PTR_g_vol_key_enable_00006144 = 1;
   }
   iVar2 = GPIOPinRead(PTR_GPIO_PORTE_00006148,4);
   if ((iVar2 != 0) && (*PTR_g_source_index_0000614c == '\x01')) {
-    if (*PTR_g_var_92_00006150 == '\0') {
-      *PTR_DAT_00006154 = 3;
+    if (*PTR_g_airplay_playing_00006150 == '\0') {
+      *PTR_g_pending_key_00006154 = 3;
     }
-    else if (*PTR_DAT_00006158 != '\x02') {
-      *PTR_DAT_00006154 = 3;
+    else if (*PTR_g_led_state_00006158 != '\x02') {
+      *PTR_g_pending_key_00006154 = 3;
     }
   }
   if ((*PTR_DAT_0000615c == '\x01') &&
      (DAT_00006160 < (uint)(*(int *)PTR_g_ms_tick_0000613c - *(int *)(PTR_DAT_00006140 + 0x28)))) {
     *PTR_DAT_0000615c = 0;
-    *PTR_DAT_00006158 = 0xc;
-    *(undefined4 *)PTR_g_timer_68_00006164 = 0x3e;
+    *PTR_g_led_state_00006158 = 0xc;
+    *(undefined4 *)PTR_g_led_period_ms_00006164 = 0x3e;
   }
   puVar1 = PTR_DAT_00006140;
   if (s_Beep_switch_enable__x_000061a4 + 4 <
@@ -6149,15 +6146,15 @@ void buttons_porte_scan(void)
     *(undefined4 *)(PTR_DAT_00006140 + -4) = *(undefined4 *)PTR_g_ms_tick_0000613c;
   }
   if ((uint)(*(int *)PTR_g_ms_tick_0000613c - *(int *)(PTR_DAT_00006140 + -0x10)) <
-      *(uint *)PTR_g_timer_68_00006164) {
+      *(uint *)PTR_g_led_period_ms_00006164) {
     return;
   }
   *(undefined4 *)(PTR_DAT_00006140 + -0x10) = *(undefined4 *)PTR_g_ms_tick_0000613c;
-  switch(*PTR_DAT_00006158) {
+  switch(*PTR_g_led_state_00006158) {
   case 0:
   case 1:
   case 9:
-    *PTR_g_var_90_00006174 = 0;
+    *PTR_g_led_beep_state_00006174 = 0;
     if (*PTR_DAT_000061c8 == '\0') {
       if (PTR_DAT_00006140[0x19] == '\0') {
         GPIOPinWrite(PTR_GPIO_PORTD_0000616c,0x80,0);
@@ -6192,17 +6189,17 @@ void buttons_porte_scan(void)
     GPIOPinWrite(PTR_GPIO_PORTD_0000616c,0x80,0);
     GPIOPinWrite(PTR_GPIO_PORTC_00006170,0x40);
     GPIOPinWrite(PTR_GPIO_PORTC_00006170,0x80,0);
-    if (*PTR_g_var_90_00006174 != '\x02') {
+    if (*PTR_g_led_beep_state_00006174 != '\x02') {
       uart_printf(&DAT_00006178);
-      uart_printf(s_LED_State__x_00006194,*PTR_DAT_00006158);
+      uart_printf(s_LED_State__x_00006194,*PTR_g_led_state_00006158);
       uart_printf(s_Beep_switch_enable__x_000061a4,PTR_DAT_00006140[0x18]);
       if (PTR_DAT_00006140[0x18] != '\0') {
         PTR_DAT_00006140[0x56] = 0;
         set_master_volume();
         delay_ms(100);
-        dsp_send_words(PTR_DAT_000061bc,0x10);
+        dsp_upload(PTR_DAT_000061bc,0x10);
         delay_ms(100);
-        if (*PTR_g_var_61_000061c0 == '\0') {
+        if (*PTR_g_muted_000061c0 == '\0') {
           set_master_volume(0x1e);
         }
         delay_ms(200);
@@ -6210,24 +6207,24 @@ void buttons_porte_scan(void)
         delay_ms(100);
         PTR_DAT_00006140[0x56] = 1;
         if (*PTR_g_source_index_0000614c == '\0') {
-          dsp_send_words(PTR_DAT_000061bc + -0x10,0x10);
+          dsp_upload(PTR_DAT_000061bc + -0x10,0x10);
         }
         else {
-          dsp_send_words(PTR_DAT_000061bc + -0x20,0x10);
+          dsp_upload(PTR_DAT_000061bc + -0x20,0x10);
         }
         delay_ms(100);
-        if (*PTR_g_var_61_000061c0 == '\0') {
+        if (*PTR_g_muted_000061c0 == '\0') {
           set_master_volume(PTR_g_volume_per_source_000061c4[(byte)*PTR_g_source_index_0000614c]);
         }
         puVar1 = PTR_DAT_00006140;
         PTR_DAT_00006140[0x18] = 0;
         *(undefined4 *)(puVar1 + -8) = *(undefined4 *)PTR_g_ms_tick_0000613c;
       }
-      *PTR_g_var_90_00006174 = 2;
+      *PTR_g_led_beep_state_00006174 = 2;
     }
     break;
   case 3:
-    *PTR_g_var_90_00006174 = 0;
+    *PTR_g_led_beep_state_00006174 = 0;
     if (PTR_DAT_00006140[0x19] == '\0') {
       GPIOPinWrite(PTR_GPIO_PORTD_0000616c,0x80,0);
       GPIOPinWrite(PTR_GPIO_PORTC_00006170,0x40,0);
@@ -6244,7 +6241,7 @@ void buttons_porte_scan(void)
   case 4:
     goto LAB_00006104;
   case 6:
-    *PTR_g_var_90_00006174 = 0;
+    *PTR_g_led_beep_state_00006174 = 0;
     if (PTR_DAT_00006140[0x60] == '\0') {
       GPIOPinWrite(PTR_GPIO_PORTD_0000616c,0x80,0);
       GPIOPinWrite(PTR_GPIO_PORTC_00006170,0x40);
@@ -6266,7 +6263,7 @@ void buttons_porte_scan(void)
     break;
   case 7:
 LAB_00006104:
-    *PTR_g_var_90_00006174 = 0;
+    *PTR_g_led_beep_state_00006174 = 0;
     if (PTR_DAT_00006140[0x19] == '\0') {
       GPIOPinWrite(PTR_GPIO_PORTD_00006268,0x80,0);
       GPIOPinWrite(PTR_GPIO_PORTC_0000626c,0x40,0);
@@ -6280,14 +6277,14 @@ LAB_00006104:
       PTR_DAT_00006140[0x19] = 0;
     }
     if (10000 < (uint)(*(int *)PTR_g_ms_tick_00006274 - *(int *)PTR_DAT_00006278)) {
-      *PTR_DAT_0000627c = 0;
+      *PTR_g_led_state_0000627c = 0;
     }
     break;
   case 10:
     goto LAB_0000620c;
   case 0xc:
 LAB_0000620c:
-    *PTR_g_var_90_00006280 = 0;
+    *PTR_g_led_beep_state_00006280 = 0;
     if (*PTR_DAT_00006270 == '\0') {
       GPIOPinWrite(PTR_GPIO_PORTD_00006268,0x80,0);
       GPIOPinWrite(PTR_GPIO_PORTC_0000626c,0x40,0);
@@ -6311,9 +6308,9 @@ LAB_0000620c:
 
 
 
-// ===== led_set_idle @ 0x06284  size=34  callers=[key_event_handler]
+// ===== led_amber_on @ 0x06284  size=34  callers=[key_event_handler]
 
-void led_set_idle(void)
+void led_amber_on(void)
 
 {
   GPIOPinWrite(PTR_GPIO_PORTD_000062a8,0x80,0);
@@ -6380,8 +6377,8 @@ void app_GPIOB_Handler(void)
   undefined1 uVar1;
   
   uVar1 = GPIOPinIntStatus(PTR_GPIO_PORTB_000063c0,1);
-  if (*PTR_g_gpio_edge_flag_000063c4 == '\x01') {
-    *PTR_g_gpio_edge_flag_000063c4 = 2;
+  if (*PTR_g_wake_flag_000063c4 == '\x01') {
+    *PTR_g_wake_flag_000063c4 = 2;
   }
   GPIOPinIntClear(PTR_GPIO_PORTB_000063c0,uVar1);
   return;
@@ -6411,7 +6408,7 @@ void iap_state_machine(void)
   undefined1 local_a;
   undefined1 local_9;
   
-  switch(PTR_g_var_456_00006500[10]) {
+  switch(PTR_g_iap_rx_00006500[10]) {
   case 0:
     local_18 = 3;
     local_17 = 1;
@@ -6462,15 +6459,15 @@ void iap_state_machine(void)
   case 0xe:
     break;
   case 0x10:
-    iap_send_capabilities(PTR_g_var_456_00006500[0xb]);
+    iap_report_capabilities(PTR_g_iap_rx_00006500[0xb]);
     break;
   case 0x12:
-    iap_send_settings(PTR_g_var_456_00006500[0xb]);
+    iap_report_settings(PTR_g_iap_rx_00006500[0xb]);
     break;
   case 0x14:
-    remote_settings_cmd(PTR_g_var_456_00006500 + 0xb);
-    if ((PTR_g_var_456_00006500[0xb] != '\x01') || (PTR_g_var_456_00006500[0xd] != '\x05')) {
-      iap_send_settings(PTR_g_var_456_00006500[0xb]);
+    remote_settings_cmd(PTR_g_iap_rx_00006500 + 0xb);
+    if ((PTR_g_iap_rx_00006500[0xb] != '\x01') || (PTR_g_iap_rx_00006500[0xd] != '\x05')) {
+      iap_report_settings(PTR_g_iap_rx_00006500[0xb]);
     }
   }
   return;
@@ -6489,7 +6486,7 @@ void bco_read_register(undefined4 param_1,char *param_2)
   
   delay_ms(2);
   GPIOPinWrite(PTR_GPIO_PORTC_000065ac,0x10,0);
-  *PTR_g_var_104_000065b0 = 0;
+  *PTR_g_module_cs_idle_000065b0 = 0;
   delay_ms(2);
   bco_spi_byte_escaped(1);
   bco_spi_byte_escaped(param_1);
@@ -6516,7 +6513,7 @@ void bco_read_register(undefined4 param_1,char *param_2)
   param_2[3] = cVar1;
   delay_ms(2);
   GPIOPinWrite(PTR_GPIO_PORTC_000065ac,0x10);
-  *PTR_g_var_104_000065b0 = 1;
+  *PTR_g_module_cs_idle_000065b0 = 1;
   return;
 }
 
@@ -6548,7 +6545,7 @@ void bco_message_handler(void)
   if (iVar6 != 0) {
     delay_ms(2);
     GPIOPinWrite(PTR_GPIO_PORTC_000069a8,0x10,0);
-    *PTR_g_var_104_000069ac = 0;
+    *PTR_g_module_cs_idle_000069ac = 0;
     delay_ms(2);
     bco_spi_byte_escaped(1);
     bco_spi_byte_escaped(0);
@@ -6585,7 +6582,7 @@ void bco_message_handler(void)
           }
         }
         else {
-          *PTR_DAT_00006a00 = 7;
+          *PTR_g_led_state_00006a00 = 7;
           *(undefined4 *)PTR_DAT_00006a08 = *(undefined4 *)PTR_g_ms_tick_00006a04;
         }
       }
@@ -6646,12 +6643,12 @@ void bco_message_handler(void)
               bVar2 = true;
             }
           }
-          else if (*PTR_g_var_61_00006a40 == '\0') {
+          else if (*PTR_g_muted_00006a40 == '\0') {
             PTR_g_volume_per_source_00006a44[1] = 0;
             bVar2 = true;
           }
           else {
-            *PTR_g_var_80_00006a48 = 1;
+            *PTR_g_vol_key_enable_00006a48 = 1;
           }
           *PTR_DAT_00006a3c = 0;
           uart_printf(s_AirPlay_Get_Volume_data__x_00006a68,PTR_g_spi_rx_buf_000069b0[7]);
@@ -6683,12 +6680,12 @@ void bco_message_handler(void)
           }
           if (bVar3) {
             *PTR_DAT_00006a88 = 1;
-            *PTR_g_var_92_00006a8c = 1;
+            *PTR_g_airplay_playing_00006a8c = 1;
             uart_printf(&DAT_00006a90);
           }
           else {
             *PTR_DAT_00006a88 = 1;
-            *PTR_g_var_92_00006a8c = 0;
+            *PTR_g_airplay_playing_00006a8c = 0;
             uart_printf(s____________AirPlay_Stop__________00006ab8);
           }
         }
@@ -6699,19 +6696,19 @@ void bco_message_handler(void)
     }
     delay_ms(2);
     GPIOPinWrite(PTR_GPIO_PORTC_000069a8,0x10);
-    *PTR_g_var_104_000069ac = 1;
+    *PTR_g_module_cs_idle_000069ac = 1;
   }
   if ((bVar2) && (*PTR_g_source_index_00006af0 != '\0')) {
-    if ((*PTR_g_var_61_00006a40 != '\0') ||
+    if ((*PTR_g_muted_00006a40 != '\0') ||
        ((ushort)(byte)PTR_g_volume_per_source_00006a44[1] != *(ushort *)PTR_g_volume_u16_00006af4))
     {
       set_master_volume(PTR_g_volume_per_source_00006a44[1]);
-      *PTR_g_var_61_00006a40 = 0;
+      *PTR_g_muted_00006a40 = 0;
       uart_printf(&DAT_00006af8);
     }
-    *PTR_g_var_80_00006a48 = 1;
+    *PTR_g_vol_key_enable_00006a48 = 1;
   }
-  if (*PTR_g_var_92_00006a8c != '\0') {
+  if (*PTR_g_airplay_playing_00006a8c != '\0') {
     auto_switch_to_airplay();
   }
   puVar4 = PTR_g_spi_rx_buf_000069b0;
@@ -6739,7 +6736,7 @@ void bco_message_handler(void)
 
 
 
-// ===== bco_read_string @ 0x06b0c  size=210  callers=[bco_get_cne,iap_send_settings,key_event_handler,module_poll]
+// ===== bco_read_string @ 0x06b0c  size=210  callers=[bco_get_cne,iap_report_settings,key_event_handler,module_poll]
 
 void bco_read_string(undefined1 param_1,char *param_2)
 
@@ -6752,7 +6749,7 @@ void bco_read_string(undefined1 param_1,char *param_2)
   
   delay_ms(2);
   GPIOPinWrite(PTR_GPIO_PORTC_00006be0,0x10,0);
-  *PTR_g_var_104_00006be4 = 0;
+  *PTR_g_module_cs_idle_00006be4 = 0;
   delay_ms(2);
   bco_spi_byte_escaped(3);
   bco_spi_byte_escaped(param_1);
@@ -6785,15 +6782,15 @@ void bco_read_string(undefined1 param_1,char *param_2)
   }
   delay_ms(2);
   GPIOPinWrite(PTR_GPIO_PORTC_00006be0,0x10);
-  *PTR_g_var_104_00006be4 = 1;
+  *PTR_g_module_cs_idle_00006be4 = 1;
   return;
 }
 
 
 
-// ===== gpioe_isr_body @ 0x06bec  size=518  callers=[app_GPIOE_Handler]
+// ===== ir_decode_edge @ 0x06bec  size=518  callers=[app_GPIOE_Handler]
 
-void gpioe_isr_body(uint param_1,int param_2)
+void ir_decode_edge(uint param_1,int param_2)
 
 {
   short sVar1;
@@ -6910,9 +6907,9 @@ void gpioe_isr_body(uint param_1,int param_2)
 
 
 
-// ===== iap_send_settings @ 0x06dfc  size=988  callers=[iap_state_machine]
+// ===== iap_report_settings @ 0x06dfc  size=988  callers=[iap_state_machine]
 
-void iap_send_settings(undefined4 param_1)
+void iap_report_settings(undefined4 param_1)
 
 {
   undefined1 local_1c;
@@ -6945,27 +6942,27 @@ void iap_send_settings(undefined4 param_1)
     local_1b = 0x13;
     local_1a = 2;
     local_19 = 0;
-    local_18 = PTR_DAT_000071f4[1];
+    local_18 = PTR_g_eq_settings_000071f4[1];
     iap_send_packet(&local_1c,5);
   case 1:
     local_1c = 4;
     local_1b = 0x13;
     local_1a = 1;
     local_19 = 0;
-    local_18 = *PTR_DAT_000071f4;
+    local_18 = *PTR_g_eq_settings_000071f4;
     iap_send_packet(&local_1c,5);
   case 0xd:
   case 0xe:
   case 0xf:
   case 0x10:
   case 0x11:
-    if ((byte)PTR_DAT_000071f4[3] < 6) {
+    if ((byte)PTR_g_eq_settings_000071f4[3] < 6) {
       local_17 = 0xff;
-      local_16 = ('\x06' - PTR_DAT_000071f4[3]) * -2;
+      local_16 = ('\x06' - PTR_g_eq_settings_000071f4[3]) * -2;
     }
     else {
       local_17 = 0;
-      local_16 = (PTR_DAT_000071f4[3] + -6) * '\x02';
+      local_16 = (PTR_g_eq_settings_000071f4[3] + -6) * '\x02';
     }
     local_1c = 4;
     local_1b = 0x13;
@@ -6974,13 +6971,13 @@ void iap_send_settings(undefined4 param_1)
     local_18 = local_16;
     iap_send_packet(&local_1c,5);
     uart_printf(s_EQ1__x__x_0000720c,local_19,local_18);
-    if ((byte)PTR_DAT_000071f4[4] < 6) {
+    if ((byte)PTR_g_eq_settings_000071f4[4] < 6) {
       local_17 = 0xff;
-      local_16 = ('\x06' - PTR_DAT_000071f4[4]) * -2;
+      local_16 = ('\x06' - PTR_g_eq_settings_000071f4[4]) * -2;
     }
     else {
       local_17 = 0;
-      local_16 = (PTR_DAT_000071f4[4] + -6) * '\x02';
+      local_16 = (PTR_g_eq_settings_000071f4[4] + -6) * '\x02';
     }
     local_1c = 4;
     local_1b = 0x13;
@@ -6989,13 +6986,13 @@ void iap_send_settings(undefined4 param_1)
     local_18 = local_16;
     iap_send_packet(&local_1c,5);
     uart_printf(s_EQ2__x__x_00007218,local_19,local_18);
-    if ((byte)PTR_DAT_000071f4[5] < 6) {
+    if ((byte)PTR_g_eq_settings_000071f4[5] < 6) {
       local_17 = 0xff;
-      local_16 = ('\x06' - PTR_DAT_000071f4[5]) * -2;
+      local_16 = ('\x06' - PTR_g_eq_settings_000071f4[5]) * -2;
     }
     else {
       local_17 = 0;
-      local_16 = (PTR_DAT_000071f4[5] + -6) * '\x02';
+      local_16 = (PTR_g_eq_settings_000071f4[5] + -6) * '\x02';
     }
     local_1c = 4;
     local_1b = 0x13;
@@ -7004,13 +7001,13 @@ void iap_send_settings(undefined4 param_1)
     local_18 = local_16;
     iap_send_packet(&local_1c,5);
     uart_printf(s_EQ3__x__x_00007224,local_19,local_18);
-    if ((byte)PTR_DAT_000071f4[6] < 6) {
+    if ((byte)PTR_g_eq_settings_000071f4[6] < 6) {
       local_17 = 0xff;
-      local_16 = ('\x06' - PTR_DAT_000071f4[6]) * -2;
+      local_16 = ('\x06' - PTR_g_eq_settings_000071f4[6]) * -2;
     }
     else {
       local_17 = 0;
-      local_16 = (PTR_DAT_000071f4[6] + -6) * '\x02';
+      local_16 = (PTR_g_eq_settings_000071f4[6] + -6) * '\x02';
     }
     local_1c = 4;
     local_1b = 0x13;
@@ -7019,13 +7016,13 @@ void iap_send_settings(undefined4 param_1)
     local_18 = local_16;
     iap_send_packet(&local_1c,5);
     uart_printf(s_EQ4__x__x_00007230,local_19,local_18);
-    if ((byte)PTR_DAT_000071f4[7] < 6) {
+    if ((byte)PTR_g_eq_settings_000071f4[7] < 6) {
       local_17 = 0xff;
-      local_16 = ('\x06' - PTR_DAT_000071f4[7]) * -2;
+      local_16 = ('\x06' - PTR_g_eq_settings_000071f4[7]) * -2;
     }
     else {
       local_17 = 0;
-      local_16 = (PTR_DAT_000071f4[7] + -6) * '\x02';
+      local_16 = (PTR_g_eq_settings_000071f4[7] + -6) * '\x02';
     }
     local_1c = 4;
     local_1b = 0x13;
@@ -7044,7 +7041,7 @@ void iap_send_settings(undefined4 param_1)
     local_1b = 0x13;
     local_1a = 5;
     local_19 = 0;
-    local_18 = PTR_DAT_000071f4[2];
+    local_18 = PTR_g_eq_settings_000071f4[2];
     uart_printf(&DAT_000071f8,local_18);
     iap_send_packet(&local_1c,5);
     break;
@@ -7103,9 +7100,9 @@ void iap_send_settings(undefined4 param_1)
 
 
 
-// ===== iap_send_capabilities @ 0x07268  size=674  callers=[iap_state_machine]
+// ===== iap_report_capabilities @ 0x07268  size=674  callers=[iap_state_machine]
 
-void iap_send_capabilities(undefined4 param_1)
+void iap_report_capabilities(undefined4 param_1)
 
 {
   undefined1 local_1c;
@@ -7531,7 +7528,7 @@ void timer0a_periodic_task(void)
   if ((iVar2 == 0) && (iVar2 = GPIOPinRead(PTR_GPIO_PORTE_00007b58,0x10), iVar2 == 0)) {
     if ((PTR_DAT_00007b54[0x1d] == '\0') &&
        (3000 < (uint)(*(int *)PTR_g_ms_tick_00007b50 - *(int *)(PTR_DAT_00007b54 + 0x40)))) {
-      *PTR_DAT_00007b5c = 0x18;
+      *PTR_g_pending_key_00007b5c = 0x18;
       PTR_DAT_00007b54[0x1d] = 1;
     }
     if (PTR_DAT_00007b54[0x1d] == '\x01') {
@@ -7552,7 +7549,7 @@ void timer0a_periodic_task(void)
     if (PTR_DAT_00007b54[0x1a] == '\0') {
       if (&DAT_00001388 <
           (undefined *)(*(int *)PTR_g_ms_tick_00007b50 - *(int *)(PTR_DAT_00007b54 + -0xc))) {
-        *PTR_DAT_00007b5c = 0xf;
+        *PTR_g_pending_key_00007b5c = 0xf;
         puVar1 = PTR_DAT_00007b54;
         PTR_DAT_00007b54[0x1a] = 1;
         *(undefined4 *)(puVar1 + -0xc) = *(undefined4 *)PTR_g_ms_tick_00007b50;
@@ -7564,7 +7561,7 @@ void timer0a_periodic_task(void)
   }
   else {
     if (100 < (uint)(*(int *)PTR_g_ms_tick_00007b50 - *(int *)(PTR_DAT_00007b54 + -0xc))) {
-      *PTR_DAT_00007b5c = 0xf;
+      *PTR_g_pending_key_00007b5c = 0xf;
     }
     puVar1 = PTR_DAT_00007b54;
     PTR_DAT_00007b54[0x1a] = 0;
@@ -7576,7 +7573,7 @@ void timer0a_periodic_task(void)
     if (*(int *)(PTR_DAT_00007b54 + -0x24) == 0) {
       if (&DAT_00001388 <
           (undefined *)(*(int *)PTR_g_ms_tick_00007b50 - *(int *)(PTR_DAT_00007b54 + -0x28))) {
-        *PTR_DAT_00007b5c = 0x16;
+        *PTR_g_pending_key_00007b5c = 0x16;
         puVar1 = PTR_DAT_00007b54;
         *(undefined4 *)(PTR_DAT_00007b54 + -0x24) = 1;
         *(undefined4 *)(puVar1 + -0x28) = *(undefined4 *)PTR_g_ms_tick_00007b50;
@@ -7588,7 +7585,7 @@ void timer0a_periodic_task(void)
   }
   else {
     if (100 < (uint)(*(int *)PTR_g_ms_tick_00007b50 - *(int *)(PTR_DAT_00007b54 + -0x28))) {
-      *PTR_DAT_00007b5c = 0x15;
+      *PTR_g_pending_key_00007b5c = 0x15;
       *(undefined4 *)(PTR_DAT_00007b54 + -0x28) = *(undefined4 *)PTR_g_ms_tick_00007b50;
     }
     puVar1 = PTR_DAT_00007b54;
@@ -7601,7 +7598,7 @@ void timer0a_periodic_task(void)
     if (PTR_DAT_00007b54[0x1b] == '\0') {
       if (&DAT_00001388 <
           (undefined *)(*(int *)PTR_g_ms_tick_00007b50 - *(int *)(PTR_DAT_00007b54 + -8))) {
-        *PTR_DAT_00007b5c = 0x11;
+        *PTR_g_pending_key_00007b5c = 0x11;
         puVar1 = PTR_DAT_00007b54;
         PTR_DAT_00007b54[0x1b] = 1;
         *(undefined4 *)(puVar1 + -8) = *(undefined4 *)PTR_g_ms_tick_00007b50;
@@ -7613,7 +7610,7 @@ void timer0a_periodic_task(void)
   }
   else {
     if (100 < (uint)(*(int *)PTR_g_ms_tick_00007b50 - *(int *)(PTR_DAT_00007b54 + -8))) {
-      *PTR_DAT_00007b5c = 0x10;
+      *PTR_g_pending_key_00007b5c = 0x10;
     }
     puVar1 = PTR_DAT_00007b54;
     PTR_DAT_00007b54[0x1b] = 0;
@@ -7638,12 +7635,12 @@ void auto_switch_to_airplay(void)
     *PTR_g_source_index_00007bd8 = 1;
     set_master_volume(0);
     delay_ms(0x32);
-    dsp_send_words(PTR_dsp_source_switch_block_00007bdc,0x10);
+    dsp_upload(PTR_dsp_source_switch_block_00007bdc,0x10);
     delay_ms(500);
-    if (*PTR_g_var_61_00007be0 == '\0') {
+    if (*PTR_g_muted_00007be0 == '\0') {
       set_master_volume(PTR_g_volume_per_source_00007be4[1]);
     }
-    *PTR_g_var_80_00007be8 = 1;
+    *PTR_g_vol_key_enable_00007be8 = 1;
     uart_printf(&DAT_00007bec);
   }
   return;
@@ -7651,7 +7648,7 @@ void auto_switch_to_airplay(void)
 
 
 
-// ===== uart_printf @ 0x07c08  size=40  callers=[auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,bco_write_cne,boot_banner_and_hw_init,buttons_porte_scan,driverlib_assert_fail,dsp_verify_or_reset,eeprom_clear,eq_settings_apply,fullsound_set,iap_send_settings,key_event_handler,main,module_poll,remote_settings_cmd,set_airplay_volume,set_master_volume,settings_write_u8]
+// ===== uart_printf @ 0x07c08  size=40  callers=[auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,bco_write_cne,boot_banner_and_hw_init,driverlib_assert_fail,dsp_verify_or_reset,eeprom_clear,eq_settings_apply,fullsound_set,iap_report_settings,key_event_handler,main,module_poll,remote_settings_cmd,set_airplay_volume,set_master_volume,settings_write_u8,status_led_and_aux_task]
 
 void uart_printf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
@@ -7664,9 +7661,9 @@ void uart_printf(undefined4 param_1,undefined4 param_2,undefined4 param_3,undefi
   uStack_c = param_2;
   uStack_8 = param_3;
   uStack_4 = param_4;
-  rt_printf_entry(PTR_DAT_00007c30,param_1,&uStack_c);
-  uVar1 = rt_internal_16a8(PTR_DAT_00007c30);
-  uart_putc(PTR_DAT_00007c30,uVar1);
+  rt_sprintf(PTR_g_printf_buf_00007c30,param_1,&uStack_c);
+  uVar1 = rt_strlen_fast(PTR_g_printf_buf_00007c30);
+  uart_write(PTR_g_printf_buf_00007c30,uVar1);
   return;
 }
 
@@ -7689,14 +7686,14 @@ void remote_settings_cmd(undefined1 *param_1)
     break;
   case 1:
     if ((byte)param_1[2] < 6) {
-      *PTR_DAT_00007e1c = param_1[2];
+      *PTR_g_eq_settings_00007e1c = param_1[2];
       eq_settings_apply();
       uart_printf(&DAT_00007e20,param_1[2]);
     }
     break;
   case 2:
     if ((byte)param_1[2] < 3) {
-      PTR_DAT_00007e1c[1] = param_1[2];
+      PTR_g_eq_settings_00007e1c[1] = param_1[2];
       uart_printf(s_DBB_value__d_00007e30,param_1[2]);
       eq_settings_apply();
     }
@@ -7707,7 +7704,7 @@ void remote_settings_cmd(undefined1 *param_1)
     break;
   case 5:
     if ((byte)param_1[2] < 2) {
-      PTR_DAT_00007e1c[2] = param_1[2];
+      PTR_g_eq_settings_00007e1c[2] = param_1[2];
       fullsound_set(0);
     }
     break;
@@ -7733,7 +7730,7 @@ void remote_settings_cmd(undefined1 *param_1)
       param_1[2] = '\x06' - (char)((int)(0x100 - (uint)(byte)param_1[2]) / 2);
     }
     if ((byte)param_1[2] < 0xd) {
-      PTR_DAT_00007e1c[3] = param_1[2];
+      PTR_g_eq_settings_00007e1c[3] = param_1[2];
       uart_printf(s_DSC_Bass_value__d_00007e40,param_1[2]);
       eq_settings_apply();
     }
@@ -7746,7 +7743,7 @@ void remote_settings_cmd(undefined1 *param_1)
       param_1[2] = '\x06' - (char)((int)(0x100 - (uint)(byte)param_1[2]) / 2);
     }
     if ((byte)param_1[2] < 0xd) {
-      PTR_DAT_00007e1c[4] = param_1[2];
+      PTR_g_eq_settings_00007e1c[4] = param_1[2];
       uart_printf(s_DSC_Low_value__d_00007e54,param_1[2]);
       eq_settings_apply();
     }
@@ -7759,7 +7756,7 @@ void remote_settings_cmd(undefined1 *param_1)
       param_1[2] = '\x06' - (char)((int)(0x100 - (uint)(byte)param_1[2]) / 2);
     }
     if ((byte)param_1[2] < 0xd) {
-      PTR_DAT_00007e1c[5] = param_1[2];
+      PTR_g_eq_settings_00007e1c[5] = param_1[2];
       uart_printf(s_DSC_Middle_value__d_00007e68,param_1[2]);
       eq_settings_apply();
     }
@@ -7772,7 +7769,7 @@ void remote_settings_cmd(undefined1 *param_1)
       param_1[2] = '\x06' - (char)((int)(0x100 - (uint)(byte)param_1[2]) / 2);
     }
     if ((byte)param_1[2] < 0xd) {
-      PTR_DAT_00007e1c[6] = param_1[2];
+      PTR_g_eq_settings_00007e1c[6] = param_1[2];
       uart_printf(s_DSC_High_value__d_00007e80,param_1[2]);
       eq_settings_apply();
     }
@@ -7785,7 +7782,7 @@ void remote_settings_cmd(undefined1 *param_1)
       param_1[2] = '\x06' - (char)((int)(0x100 - (uint)(byte)param_1[2]) / 2);
     }
     if ((byte)param_1[2] < 0xd) {
-      PTR_DAT_00007e1c[7] = param_1[2];
+      PTR_g_eq_settings_00007e1c[7] = param_1[2];
       uart_printf(s_DSC_Treble_value__d_00007e94,param_1[2]);
       eq_settings_apply();
     }
@@ -7850,7 +7847,7 @@ void enter_bootloader_update(void)
 
 
 
-// ===== SysCtlClockGet @ 0x07f14  size=446  callers=[boot_banner_and_hw_init,flash_settings_init,main,ssi_init,timers_init,uart0_init]
+// ===== SysCtlClockGet @ 0x07f14  size=446  callers=[boot_banner_and_hw_init,flash_timing_init,main,ssi_init,timers_init,uart0_init]
 
 uint SysCtlClockGet(void)
 
@@ -7973,10 +7970,10 @@ void SysCtlClockSet(uint param_1)
       *(uint *)(PTR_SYSCTL_00008238 + 0x60) = uVar5;
       if ((((uVar6 & 0x80000000) == 0) || (((uVar6 & 0x70) != 0x30 && ((uVar6 & 0x70) != 0x70)))) &&
          (((uVar6 & 0x80000000) != 0 || ((uVar5 & 0x30) != 0x30)))) {
-        rt_internal_1660(0x80000);
+        SysCtlDelay(0x80000);
       }
       else {
-        rt_internal_1660(0x1000);
+        SysCtlDelay(0x1000);
       }
     }
     puVar1 = PTR_SYSCTL_00008238;
@@ -7993,7 +7990,7 @@ void SysCtlClockSet(uint param_1)
       *(uint *)(puVar1 + 0x70) = uVar6 | uVar4;
       *(uint *)(puVar1 + 0x60) = uVar5;
     }
-    rt_internal_1660(0x10);
+    SysCtlDelay(0x10);
     puVar1 = PTR_SYSCTL_00008238;
     uVar5 = uVar5 & DAT_00008248 | ~DAT_00008248 & param_1;
     if ((param_1 & 0x40000000) == 0) {
@@ -8013,7 +8010,7 @@ void SysCtlClockSet(uint param_1)
     }
     *(uint *)(PTR_SYSCTL_00008238 + 0x60) = uVar5;
     *(uint *)(puVar1 + 0x70) = uVar4;
-    rt_internal_1660(0x10);
+    SysCtlDelay(0x10);
   }
   return;
 }
@@ -8036,9 +8033,9 @@ void SysCtlDeepSleep(void)
 
 
 
-// ===== SysCtlPeripheralReset @ 0x08280  size=62  callers=[enter_low_power,gpio_init_all,key_event_handler]
+// ===== SysCtlPeripheralDisable @ 0x08280  size=62  callers=[enter_low_power,gpio_init_all,key_event_handler]
 
-void SysCtlPeripheralReset(uint param_1)
+void SysCtlPeripheralDisable(uint param_1)
 
 {
   int iVar1;
@@ -8074,7 +8071,7 @@ void SysCtlPeripheralEnable(uint param_1)
 
 
 
-// ===== SysCtlPeripheralValid @ 0x08338  size=268  callers=[SysCtlPeripheralEnable,SysCtlPeripheralReset]
+// ===== SysCtlPeripheralValid @ 0x08338  size=268  callers=[SysCtlPeripheralDisable,SysCtlPeripheralEnable]
 
 undefined1 SysCtlPeripheralValid(dword *param_1)
 
@@ -8091,7 +8088,7 @@ undefined1 SysCtlPeripheralValid(dword *param_1)
           ((param_1 == &DAT_20000004 || (param_1 == &DAT_20000008)))))) ||
         ((param_1 == (dword *)&DAT_20000010 ||
          ((param_1 == (dword *)0x20000020 || (param_1 == (dword *)0x20000040)))))) ||
-       (param_1 == (dword *)&g_var_80)) ||
+       (param_1 == (dword *)&g_vol_key_enable)) ||
       (((((((param_1 == (dword *)(PTR_DAT_20000000_1_00008464 + 0xff) || (param_1 == &IRQ)) ||
            (param_1 == (dword *)0x10001000)) ||
           ((param_1 == DAT_00008468 || (param_1 == DAT_0000846c)))) ||
@@ -8351,7 +8348,7 @@ void timers_init(void)
   *(undefined4 *)(PTR_DAT_000087d8 + -0x40) = *(undefined4 *)PTR_g_ms_tick_000087d4;
   *(undefined4 *)(puVar1 + 0x28) = *(undefined4 *)PTR_g_ms_tick_000087d4;
   *(undefined4 *)(puVar1 + 0x48) = *(undefined4 *)PTR_g_ms_tick_000087d4;
-  *PTR_g_var_92_000087e8 = 0;
+  *PTR_g_airplay_playing_000087e8 = 0;
   *PTR_DAT_000087ec = 0;
   return;
 }
@@ -8436,7 +8433,7 @@ undefined1 UARTBaseValid(undefined *param_1)
 
 
 
-// ===== UARTCharPut @ 0x088e8  size=40  callers=[uart_putc]
+// ===== UARTCharPut @ 0x088e8  size=40  callers=[uart_write]
 
 undefined4 UARTCharPut(undefined4 *param_1,undefined4 param_2)
 
@@ -8601,9 +8598,9 @@ void app_UART0_Handler(void)
 
 
 
-// ===== uart_putc @ 0x08b60  size=28  callers=[uart_printf]
+// ===== uart_write @ 0x08b60  size=28  callers=[uart_printf]
 
-void uart_putc(undefined1 *param_1,int param_2)
+void uart_write(undefined1 *param_1,int param_2)
 
 {
   bool bVar1;
@@ -8638,8 +8635,8 @@ void app_GPIOD_Handler(void)
   undefined1 uVar1;
   
   uVar1 = GPIOPinIntStatus(PTR_GPIO_PORTD_00008bbc,1);
-  if (*PTR_g_gpio_edge_flag_00008bc0 == '\x01') {
-    *PTR_g_gpio_edge_flag_00008bc0 = 2;
+  if (*PTR_g_wake_flag_00008bc0 == '\x01') {
+    *PTR_g_wake_flag_00008bc0 = 2;
   }
   GPIOPinIntClear(PTR_GPIO_PORTD_00008bbc,uVar1);
   return;
@@ -8647,7 +8644,7 @@ void app_GPIOD_Handler(void)
 
 
 
-// ===== set_master_volume @ 0x08bc4  size=120  callers=[amp_set_unmuted,auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,buttons_porte_scan,dsp_boot,fullsound_set,key_event_handler,main,remote_settings_cmd]
+// ===== set_master_volume @ 0x08bc4  size=120  callers=[amp_set_unmuted,auto_switch_to_airplay,bco_init_state_machine,bco_message_handler,dsp_boot,fullsound_set,key_event_handler,main,remote_settings_cmd,status_led_and_aux_task]
 
 void set_master_volume(int param_1,undefined4 param_2,undefined4 param_3,undefined4 param_4)
 
@@ -8699,24 +8696,24 @@ void module_poll(void)
   char local_6e;
   char local_6d;
   
-  if ((200 < (uint)(*(int *)PTR_g_ms_tick_00008f40 - *(int *)PTR_g_module_regs_00008f44)) &&
+  if ((200 < (uint)(*(int *)PTR_g_ms_tick_00008f40 - *(int *)PTR_g_module_poll_ts_00008f44)) &&
      (iVar2 = dsp_verify_or_reset(), iVar2 == 0)) {
-    *(undefined4 *)PTR_g_module_regs_00008f44 = *(undefined4 *)PTR_g_ms_tick_00008f40;
+    *(undefined4 *)PTR_g_module_poll_ts_00008f44 = *(undefined4 *)PTR_g_ms_tick_00008f40;
     iVar2 = GPIOPinRead(PTR_GPIO_PORTC_00008f48,0x20);
     if (iVar2 == 0) {
       bco_read_register(0x11,PTR_g_module_status_00008f68);
-      if (PTR_g_module_status_00008f68[2] != PTR_g_module_regs_00008f44[0x11]) {
-        PTR_g_module_regs_00008f44[0x11] = PTR_g_module_status_00008f68[2];
+      if (PTR_g_module_status_00008f68[2] != PTR_g_module_poll_ts_00008f44[0x11]) {
+        PTR_g_module_poll_ts_00008f44[0x11] = PTR_g_module_status_00008f68[2];
         uart_printf(&DAT_00008f6c,PTR_g_module_status_00008f68[2]);
         uart_printf(s_DMxxxxStatus__Reg_17___3___x_00008f8c,PTR_g_module_status_00008f68[3]);
       }
       if ((PTR_g_module_status_00008f68[2] != '%') && (PTR_g_module_status_00008f68[2] != -1)) {
-        *PTR_DAT_00008fac = 0;
+        *PTR_g_status25_count_00008fac = 0;
       }
-      puVar1 = PTR_DAT_00008fac;
+      puVar1 = PTR_g_status25_count_00008fac;
       switch(PTR_g_module_status_00008f68[2]) {
       case 0x20:
-        *PTR_DAT_00008fb8 = 3;
+        *PTR_g_led_state_00008fb8 = 3;
         break;
       case 0x21:
         iVar2 = GPIOPinRead(PTR_GPIO_PORTC_00008f48,0x20);
@@ -8739,30 +8736,31 @@ void module_poll(void)
                 (PTR_g_module_status_00008f68[2] == '3')) &&
                ((PTR_g_module_status_00008f68[3] == '2' && (*PTR_DAT_00008fb0 == '\x02')))) {
               *(undefined4 *)PTR_DAT_00008fb4 = *(undefined4 *)PTR_g_ms_tick_00008f40;
-              *(undefined4 *)(PTR_g_module_regs_00008f44 + -0x60) =
+              *(undefined4 *)(PTR_g_module_poll_ts_00008f44 + -0x60) =
                    *(undefined4 *)PTR_g_ms_tick_00008f40;
               iVar2 = GPIOPinRead(PTR_GPIO_PORTC_00008f48,0x20);
               if (iVar2 == 0) {
-                *PTR_DAT_00008fb8 = 2;
+                *PTR_g_led_state_00008fb8 = 2;
                 *PTR_DAT_00008fbc = 0;
               }
             }
             else if ((2999 < (uint)(*(int *)PTR_g_ms_tick_00008f40 - *(int *)PTR_DAT_00008fb4)) &&
-                    ((*PTR_DAT_00008fb8 != '\a' && (*PTR_DAT_00008fb8 != '\x06')))) {
-              *PTR_DAT_00008fb8 = 0;
+                    ((*PTR_g_led_state_00008fb8 != '\a' && (*PTR_g_led_state_00008fb8 != '\x06'))))
+            {
+              *PTR_g_led_state_00008fb8 = 0;
             }
           }
         }
         break;
       default:
         if (*PTR_g_bco_started_00008fe4 != '\0') {
-          *PTR_DAT_00008fb8 = 2;
+          *PTR_g_led_state_00008fb8 = 2;
         }
         iVar2 = GPIOPinRead(PTR_GPIO_PORTE_00008fe8,0x10);
         if ((iVar2 != 0) && (iVar2 = GPIOPinRead(PTR_GPIO_PORTE_00008fe8,8), iVar2 != 0)) {
           GPIOPinRead(PTR_GPIO_PORTE_00008fe8,2);
         }
-        *PTR_DAT_00008fb8 = 0xc;
+        *PTR_g_led_state_00008fb8 = 0xc;
         break;
       case 0x23:
       case 0x26:
@@ -8770,10 +8768,10 @@ void module_poll(void)
         enter_bootloader_update();
         break;
       case 0x24:
-        *PTR_DAT_00008fb8 = 3;
+        *PTR_g_led_state_00008fb8 = 3;
         break;
       case 0x25:
-        *PTR_DAT_00008fac = *PTR_DAT_00008fac + '\x01';
+        *PTR_g_status25_count_00008fac = *PTR_g_status25_count_00008fac + '\x01';
         if (2 < (byte)*puVar1) {
           bco_send_cmd(0xe2,0);
           delay_ms(200);
@@ -8817,7 +8815,7 @@ void bco_send_cmd(undefined4 param_1,undefined4 param_2,undefined4 param_3)
   if (*PTR_g_sys_ready_0000904c != '\0') {
     delay_ms(2);
     GPIOPinWrite(PTR_GPIO_PORTC_00009050,0x10,0);
-    *PTR_g_var_104_00009054 = 0;
+    *PTR_g_module_cs_idle_00009054 = 0;
     delay_ms(2);
     bco_spi_byte_escaped(0);
     bco_spi_byte_escaped(param_1);
@@ -8825,7 +8823,7 @@ void bco_send_cmd(undefined4 param_1,undefined4 param_2,undefined4 param_3)
     bco_spi_byte_escaped(param_3);
     delay_ms(2);
     GPIOPinWrite(PTR_GPIO_PORTC_00009050,0x10);
-    *PTR_g_var_104_00009054 = 1;
+    *PTR_g_module_cs_idle_00009054 = 1;
   }
   return;
 }
@@ -8842,7 +8840,7 @@ void bco_send_block(undefined4 param_1,undefined1 *param_2,uint param_3)
   if (*PTR_g_sys_ready_000090d8 != '\0') {
     delay_ms(2);
     GPIOPinWrite(PTR_GPIO_PORTC_000090dc,0x10,0);
-    *PTR_g_var_104_000090e0 = 0;
+    *PTR_g_module_cs_idle_000090e0 = 0;
     delay_ms(2);
     bco_spi_byte_escaped(2);
     bco_spi_byte_escaped(param_1);
@@ -8854,7 +8852,7 @@ void bco_send_block(undefined4 param_1,undefined1 *param_2,uint param_3)
     }
     delay_ms(2);
     GPIOPinWrite(PTR_GPIO_PORTC_000090dc,0x10);
-    *PTR_g_var_104_000090e0 = 1;
+    *PTR_g_module_cs_idle_000090e0 = 1;
   }
   return;
 }
@@ -8886,7 +8884,7 @@ uint rt_fpclassify(int param_1,uint param_2)
 
 
 
-// ===== driverlib_assert_fail @ 0x0910c  size=18  callers=[FlashErase,FlashProgram,GPIODirModeSet,GPIOIntTypeSet,GPIOPadConfigSet,GPIOPinIntClear,GPIOPinIntEnable,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite,I2CMasterIntClear,IntEnable,SSIConfigSetExpClk,SSIDataGetNonBlocking,SSIDataPutNonBlocking,SSIEnable,SSIIntClear,SSIIntStatus,SysCtlPeripheralEnable,SysCtlPeripheralReset,TimerConfigure,TimerEnable,TimerIntClear,TimerIntEnable,TimerLoadSet,UARTCharPut,UARTConfigSetExpClk,UARTDisable,UARTEnable,UARTIntEnable]
+// ===== driverlib_assert_fail @ 0x0910c  size=18  callers=[FlashErase,FlashProgram,GPIODirModeSet,GPIOIntTypeSet,GPIOPadConfigSet,GPIOPinIntClear,GPIOPinIntEnable,GPIOPinIntStatus,GPIOPinRead,GPIOPinTypeGPIOInput,GPIOPinTypeGPIOOutput,GPIOPinTypeSSI,GPIOPinTypeUART,GPIOPinWrite,I2CMasterIntClear,IntEnable,SSIConfigSetExpClk,SSIDataGetNonBlocking,SSIDataPutNonBlocking,SSIEnable,SSIIntClear,SSIIntStatus,SysCtlPeripheralDisable,SysCtlPeripheralEnable,TimerConfigure,TimerEnable,TimerIntClear,TimerIntEnable,TimerLoadSet,UARTCharPut,UARTConfigSetExpClk,UARTDisable,UARTEnable,UARTIntEnable]
 
 void driverlib_assert_fail(undefined4 param_1,undefined4 param_2)
 
@@ -9067,33 +9065,33 @@ void iap_rx_byte(int param_1)
   undefined1 uVar2;
   undefined *puVar3;
   
-  puVar3 = PTR_g_var_456_00009300;
+  puVar3 = PTR_g_iap_rx_00009300;
   uVar2 = (undefined1)param_1;
-  if ((PTR_g_var_456_00009300[0x10a] == -1) && (param_1 == 0x55)) {
-    PTR_g_var_456_00009300[0x102] = 1;
+  if ((PTR_g_iap_rx_00009300[0x10a] == -1) && (param_1 == 0x55)) {
+    PTR_g_iap_rx_00009300[0x102] = 1;
     puVar3[0x100] = 0xf0;
     *puVar3 = 0xff;
     puVar3[1] = 0x55;
     puVar3[0x101] = 2;
   }
-  else if (PTR_g_var_456_00009300[0x102] != '\0') {
-    if ((byte)PTR_g_var_456_00009300[0x101] < 0xa0) {
-      bVar1 = PTR_g_var_456_00009300[0x101];
-      PTR_g_var_456_00009300[0x101] = PTR_g_var_456_00009300[0x101] + '\x01';
+  else if (PTR_g_iap_rx_00009300[0x102] != '\0') {
+    if ((byte)PTR_g_iap_rx_00009300[0x101] < 0xa0) {
+      bVar1 = PTR_g_iap_rx_00009300[0x101];
+      PTR_g_iap_rx_00009300[0x101] = PTR_g_iap_rx_00009300[0x101] + '\x01';
       puVar3[bVar1] = uVar2;
     }
-    if (PTR_g_var_456_00009300[0x101] == '\x03') {
-      PTR_g_var_456_00009300[0x100] = uVar2;
+    if (PTR_g_iap_rx_00009300[0x101] == '\x03') {
+      PTR_g_iap_rx_00009300[0x100] = uVar2;
     }
-    if ((byte)PTR_g_var_456_00009300[0x100] + 4 <= (uint)(byte)PTR_g_var_456_00009300[0x101]) {
+    if ((byte)PTR_g_iap_rx_00009300[0x100] + 4 <= (uint)(byte)PTR_g_iap_rx_00009300[0x101]) {
       iap_frame_dispatch();
-      puVar3 = PTR_g_var_456_00009300;
-      PTR_g_var_456_00009300[0x102] = 0;
+      puVar3 = PTR_g_iap_rx_00009300;
+      PTR_g_iap_rx_00009300[0x102] = 0;
       puVar3[0x100] = 0xf0;
       puVar3[0x10a] = 0;
     }
   }
-  PTR_g_var_456_00009300[0x10a] = uVar2;
+  PTR_g_iap_rx_00009300[0x10a] = uVar2;
   return;
 }
 
@@ -9120,8 +9118,8 @@ void iap_send_ack(undefined1 param_1)
   local_1a = 6;
   local_19 = 0;
   local_18 = 0x41;
-  local_17 = PTR_g_var_456_00009364[0x108];
-  local_16 = PTR_g_var_456_00009364[0x109];
+  local_17 = PTR_g_iap_rx_00009364[0x108];
+  local_16 = PTR_g_iap_rx_00009364[0x109];
   local_15 = 0;
   local_14 = param_1;
   local_13 = iap_checksum(&local_1a,7);
@@ -9227,9 +9225,9 @@ void main(void)
     if (iVar2 == 0) {
       amp_set_unmuted(1);
       *PTR_g_sys_ready_00009648 = 1;
-      *(undefined4 *)PTR_g_timer_68_0000964c = 500;
+      *(undefined4 *)PTR_g_led_period_ms_0000964c = 500;
       *PTR_g_bco_state_00009608 = 8;
-      *PTR_g_var_90_00009650 = 2;
+      *PTR_g_led_beep_state_00009650 = 2;
     }
     else {
       *PTR_g_sys_ready_00009648 = 0;
@@ -9239,36 +9237,36 @@ void main(void)
   SysCtlResetCauseClear();
   settings_write_u8(0x11,2);
   do {
-    if (*PTR_g_var_5e_00009654 != '\0') {
+    if (*PTR_g_powered_on_00009654 != '\0') {
       bco_init_state_machine();
       if (*PTR_g_sys_ready_00009648 == '\0') {
-        *PTR_DAT_0000968c = 0;
+        *PTR_g_status25_count_0000968c = 0;
       }
       else {
         module_poll();
-        if (*PTR_DAT_00009658 != '\0') {
+        if (*PTR_g_adhoc_request_00009658 != '\0') {
           bco_send_cmd(0x48,0x9d,0);
-          *PTR_DAT_00009658 = 0;
+          *PTR_g_adhoc_request_00009658 = 0;
           *PTR_DAT_0000965c = 2;
           uart_printf(&DAT_00009660);
         }
       }
-      buttons_porte_scan();
+      status_led_and_aux_task();
     }
     key_event_handler();
-    if (*PTR_g_gpio_edge_flag_00009690 == '\x02') {
+    if (*PTR_g_wake_flag_00009690 == '\x02') {
       SysCtlClockGet();
       systick_init_1ms();
       timers_init();
-      *PTR_g_gpio_edge_flag_00009690 = 3;
+      *PTR_g_wake_flag_00009690 = 3;
       *(undefined4 *)PTR_DAT_00009698 = *(undefined4 *)PTR_g_ms_tick_00009694;
     }
-    if (*PTR_g_gpio_edge_flag_00009690 == '\x03') {
+    if (*PTR_g_wake_flag_00009690 == '\x03') {
       if (200 < (uint)(*(int *)PTR_g_ms_tick_00009694 - *(int *)PTR_DAT_00009698)) {
         enter_low_power();
       }
     }
-    if (*PTR_g_gpio_edge_flag_00009690 == '\x01') {
+    if (*PTR_g_wake_flag_00009690 == '\x01') {
       enter_low_power();
     }
     if (*PTR_DAT_0000969c != '\0') {
@@ -9276,7 +9274,7 @@ void main(void)
       uart_printf(&DAT_000096a0);
       settings_write_u8(0,PTR_g_volume_per_source_00009640[1]);
       settings_write_u8(5,*PTR_g_volume_per_source_00009640);
-      settings_write_u8(0x10,*PTR_g_var_61_000096b0);
+      settings_write_u8(0x10,*PTR_g_muted_000096b0);
       settings_write_u8(0x11,1);
       settings_write_u8(0x12,*PTR_DAT_000096b4);
       SysCtlReset();
@@ -9305,15 +9303,15 @@ int strcpy_len(char *param_1,char *param_2)
 
 
 
-// ===== rt_internal_96d4 @ 0x096d4  size=34  callers=[rt_lib_init]
+// ===== rt_locale_init_a @ 0x096d4  size=34  callers=[rt_lib_init]
 
-undefined * rt_internal_96d4(undefined4 param_1,char *param_2)
+undefined * rt_locale_init_a(undefined4 param_1,char *param_2)
 
 {
   int iVar1;
   
   if (((param_2 == (char *)0x0) || (*param_2 == '\0')) ||
-     (iVar1 = rt_internal_16e8(PTR_LAB_00003b60_2_000096f8 + 0x96e6), iVar1 == 0)) {
+     (iVar1 = rt_strcmp_fast(PTR_LAB_00003b60_2_000096f8 + 0x96e6), iVar1 == 0)) {
     return PTR_LAB_000096fc + 0x96f6;
   }
   return (undefined *)0x0;
@@ -9321,15 +9319,15 @@ undefined * rt_internal_96d4(undefined4 param_1,char *param_2)
 
 
 
-// ===== rt_internal_9700 @ 0x09700  size=34  callers=[rt_lib_init]
+// ===== rt_locale_init_b @ 0x09700  size=34  callers=[rt_lib_init]
 
-undefined * rt_internal_9700(undefined4 param_1,char *param_2)
+undefined * rt_locale_init_b(undefined4 param_1,char *param_2)
 
 {
   int iVar1;
   
   if (((param_2 == (char *)0x0) || (*param_2 == '\0')) ||
-     (iVar1 = rt_internal_16e8(PTR_PTR_00009724 + 0x9712), iVar1 == 0)) {
+     (iVar1 = rt_strcmp_fast(PTR_PTR_00009724 + 0x9712), iVar1 == 0)) {
     return PTR_LAB_00009728 + 0x9722;
   }
   return (undefined *)0x0;

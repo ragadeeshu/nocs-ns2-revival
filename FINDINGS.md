@@ -849,3 +849,44 @@ fixed, with the conclusions they affected:
 - **Medium**: names of TI driverlib functions (matched by register offsets, not source);
   identity of the second I2C device at 0x34.
 - **Group labels only**: ~25 C-runtime helpers (`rt_internal_*`).
+
+## Full audit, pass 2 (2026-11-04): corrections
+
+Every function was re-read in full from per-function evidence cards
+(`firmware/ghidra/audit-cards.txt`: decompiled C plus every referenced constant, resolved).
+Verdicts in `firmware/audit.tsv`. `ARCHITECTURE.md` was rewritten as the authoritative
+reference. Corrections to statements made earlier in this file:
+
+| Earlier statement | Correction | Evidence |
+|---|---|---|
+| PC5 has no pull-up and *floats* | firmware sets a **pull-down** on PC5 (GPIOPDR, offset 0x514); a dead module reads LOW by design. "Nothing drives PC5" still holds | `gpio_init_all`, bootloader `boot_spi_init` |
+| bootloader enables a pull-*up* on PC5 | it is a pull-**down**, same as the app | offset 0x514 = PDR |
+| PC5 is NIRQ, active low, high = nothing pending | the firmware treats PC5 **high = message pending**, low = idle | `bco_message_handler`, `module_poll` |
+| "Switch to MP3" at boot = DSP listening to the module | source 0 ("MP3") is **AUX**; source 1 is AirPlay. Start-up source is 1 and the code switches to AUX because **PE2 reads high** | volume/transport/switch code; RW-data start values |
+| AUX insertion invisible, no jack detect | **PE2 forces AUX** when high in source 1. With the speaker already on AUX nothing logs. PE2 is not on the AUX cable (P50x = L/R/GND), so its source is open | `status_led_and_aux_task`, photo |
+| DSP image ~12 KB, counts in words | **13,744 bytes**, counts are bytes; five contiguous uploads tile 0x9730-0xccdf | `dsp_upload` loop |
+| `dsp_boot` turns FullSound on | it applies the stored setting (default off), matching `Fullsound Off` in logs | `fullsound_set` |
+| the UART loader cannot overwrite the bootloader | DOWNLOAD refuses it in practice; an unreachable SEND_DATA branch would erase 0x0-0x13ff | `boot_uart_serial_loader` |
+| LED pins PC6/PC7/PD7 | PD7 is never an output; LEDs are **PC6 = amber, PC7 = green** | `gpio_init_all`, P406 silkscreen |
+| the "third boot" in the `btnhold` run was a reset-hold boot | it was the **factory reset** (short Reset with the module alive) re-running HW init; the code reproduces the logged sequence line for line | `key_event_handler` case 0x15 |
+| `SysCtlPeripheralReset`, `rt_memclr`, `bss_clear`, `flash_settings_init`, `uart_putc`, `buttons_porte_scan`, I2C helpers | renamed: `SysCtlPeripheralDisable`, `cpu_enable_irq`, `IntMasterEnable`, `flash_timing_init`, `uart_write`, `status_led_and_aux_task`, START/STOP/write/read-ACK | bodies |
+
+### New facts from this pass
+- **Start-up RAM values** reconstructed by replicating the Keil decompressor (`rwdata.py`):
+  `g_powered_on=1`, `g_source_index=1`, `g_led_state=0`, `g_led_period_ms=62`. State 0 toggles
+  the amber LED every 62 ms, which is **the fast amber blink** observed since day one.
+- **Settings page in this unit** = factory defaults (volumes 24, DBB 1, mode 1, FullSound off,
+  marker 0xd7). Update flag 0, so the bootloader is not stuck in an OTA update.
+- **Every cold boot resets the module** (PB1) after ~2 s; module writes and `module_poll` only
+  run once `g_sys_ready` is set.
+- **Firmware lineage**: iAP identity `HAV/DS9800W/12` = Philips Fidelio DS9800W.
+- **Bootloader bug**: OTA updates wipe the settings page.
+- **Dead code**: GPIO-B/GPIO-D/SSI0 interrupt handlers (never enabled), UART0 RX buffer
+  (never read), several module helpers in the bootloader (no callers).
+- **Factory test trap**: long Reset with the module up loops forever without a UART loopback.
+- **Photos**: U201 = TAS5710 confirmed; U208 empty SOIC-8 with 4.7 kOhm pull-ups (likely
+  depopulated EEPROM); no device for I2C address 0x34; P205 buttons and P406 LEDs match the code.
+
+### Open hardware questions (for the bench)
+PE2 source (forces AUX), PB6 source (module-available gate), what PE0/PD4/PB7 switch,
+anything at I2C 0x34, identity of U203.

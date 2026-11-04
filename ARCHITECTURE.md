@@ -1,221 +1,209 @@
-# LM3S800 firmware architecture
+# LM3S800 firmware: authoritative reference
 
-Reverse-engineered from `firmware/lm3s800-flash.bin`
-(sha256 `a78c9354…1ae70`, 64 KB, read over JTAG, not read-protected).
+**Status: full audit completed 2026-11-04.** Every one of the 240 functions was read in
+full and given a verdict in `firmware/audit.tsv` (177 confirmed, 59 renamed, 4 new;
+confidence high for 198, medium 4, low 38, where low means C-library internals only).
+This file supersedes earlier versions; the history of how each point was reached, including
+the mistakes, is in `FINDINGS.md` and git.
 
-Built with TI StellarisWare — driverlib assert strings for `flash.c`, `gpio.c`,
-`i2c.c`, `interrupt.c`, `ssi.c`, `sysctl.c`, `timer.c`, `uart.c` are all present.
+Sources: `firmware/lm3s800-flash.bin` (sha256 `a78c9354…1ae70`, 64 KB, JTAG dump,
+unprotected), Ghidra 12.2 exports in `firmware/ghidra/`, per-function table
+`FIRMWARE-MAP.md`, board photos in `images/`.
+
+## Provenance
+- Keil/RVCT build, TI StellarisWare driverlib (assert strings and line numbers match).
+- Philips lineage: the iAP identity string is `HAV/DS9800W/12` (Philips Fidelio DS9800W
+  AirPlay speaker) and the DSP enhancement is Philips *FullSound*. The firmware is derived
+  from that reference platform.
+- Wi-Fi/AirPlay module: BridgeCo (DM-series), card CR870-2N, label "BCO".
 
 ## Flash map
 | Range | Contents |
 |---|---|
-| `0x00000`–`0x013ff` | **bootloader**. Reset handler sets VTOR to 0x1400 and jumps there. Parts copy themselves to RAM (`0x20000601`, `0x20000719`, `0x2000075f`) so flash can be erased — field-updatable. |
-| `0x01400`– | **application**, own vector table |
-| `0x09730` +`0x928` | **DSP program block 1** (2344) |
-| `0x0a058` +`0x2590` | **DSP program block 2** (9616) |
-| `0x0cce0` | **volume/gain table**, 32-bit entries indexed by volume (0x0, 0xa75, 0x10d3b, 0x3050c, …) |
-| `0x0cde0` / `0x0cde4` | DSP command templates used by the volume and verify paths |
-| `0x0ce0c` | 16-word DSP block sent by the `Switch to iPod_iPhone` path |
+| `0x0000-0x13ff` | bootloader (runs from a RAM copy) |
+| `0x1400-` | application (own vector table) |
+| `0x9730-0xccdf` | **factory DSP image, 13,744 bytes**, uploaded as 0x9730+0x928, 0xa058+0x2590, 0xcc40+0x98, 0xc5e8+0x658, 0xccd8+0x8 (byte counts; contiguous) |
+| `0xcce0` | volume gain table, 64 x 32-bit |
+| `0xcde0-0xcdf7` | DSP command addresses for volume/verify |
+| `0xcdf8` | TAS5710 init table, 10 (reg,value) byte pairs |
+| `0xce0c` / `0xce1c` | DSP input-routing blocks, 16 bytes each: source 1 / source 0 |
+| `0xce2c` | DSP "beep" block |
+| `0xce3c` | FullSound DSP command |
+| `0xce88`, `0xcef8`, `0xcf40-0xd048` | EQ / test / loudness coefficient tables |
+| `0xd370` | compressed RW-data init (0x84 B -> 0x160 B), see `rwdata.py` |
+| `0xfc00-0xffff` | settings page (flash-emulated EEPROM) |
 
-**The factory DSP program and tuning live in MCU flash**, not on the module — so they
-survive in our dump regardless of the module's fate.
+## RAM: key globals and their start-up values
+Start-up values reconstructed by `rwdata.py`, which replicates the Keil decompressor.
 
-## Key RAM variables
-| Address | Meaning |
-|---|---|
-| `0x2000005d` | **system-ready flag — the master gate.** `0x3500`, `0x362c` and `0x8ff0` all return immediately when clear, silently discarding every DSP and amp write. Set only on the BCO success path. Any non-zero value works (all checks are `cbz`/`cbnz`). |
-| `0x2000005f` | current source index |
-| `0x20000060` | non-zero makes `0x36a8` (DSP boot) return immediately |
-| `0x2000008e` | **DSP error flag, sticky.** Once set, `0x388c` fails instantly forever until cleared. |
-| `0x2000015c` | BCO_Init state machine state (0–8) |
-| `0x2000005c` | current volume index into `0xcce0` |
-| `0x200000e6` | per-source volume array |
-| `0x200000f0` | millisecond tick |
-| `0x20000324` | module SPI receive buffer |
+| Address | Name | Start | Role |
+|---|---|---|---|
+| `0x2000005d` | `g_sys_ready` | 0 | master gate: every module and DSP write is skipped while 0 |
+| `0x2000005e` | `g_powered_on` | 1 | main loop runs the module/LED tasks only when 1 |
+| `0x2000005f` | `g_source_index` | **1** | 0 = AUX ("MP3"), 1 = AirPlay/iPod via module |
+| `0x20000060` | `g_dsp_boot_skip` | 0 | non-zero makes `dsp_boot` a no-op |
+| `0x20000061` | `g_muted` | 0 | |
+| `0x20000063` | `g_pending_key` | 0 | queued key event |
+| `0x20000068` | `g_led_period_ms` | 62 | LED blink period (500 once the module is up) |
+| `0x2000008e` | `g_dsp_error_latched` | 0 | sticky DSP handshake failure |
+| `0x2000008f` | `g_led_state` | 0 | LED state machine |
+| `0x20000092` | `g_airplay_playing` | 0 | |
+| `0x200000de` | `g_eq_settings` | | mode, DBB, FullSound, 5 bands |
+| `0x200000e6` | `g_volume_per_source[2]` | | |
+| `0x2000015c` | `g_bco_state` | 0 | module bring-up state (0-8) |
 
-## Pin map
-| Pin | Direction | Role |
-|---|---|---|
-| PC5 | in, **no pull-up** | module NIRQ (active low). Floats with a dead module — the original blocker. |
-| PC4 | out | module SPI chip select |
-| PA3 | out | DSP SPI chip select |
-| PD1 | out | **DSP reset** (pulsed low 10 ms, high 20 ms by 0x3588) |
-| PB0 | out | driven low at the start of DSP boot; role not yet identified |
-| PB2 / PB3 | out | driven during SPI sequencing |
-| PD3 | in, pull-up | DSP handshake, waited **HIGH** |
-| PD2 | in, pull-up | **DSP data-ready**, waited LOW with the DSP selected, immediately before reading its reply. Stuck high — the DSP never signals ready. |
-| PC0–PC3 | alt fn | JTAG |
+## Pin map (from `gpio_init_all`, cross-checked with photos where possible)
+| Pin | Dir | Pull | Role | Evidence |
+|---|---|---|---|---|
+| PA0/PA1 | UART0 | | debug UART 115200 8N1 (also factory loopback test) | `uart0_init`, service header |
+| PA2/PA4/PA5 | SSI0 | | SPI clock/RX/TX, mode 3, 800 kHz | `ssi_init` |
+| PA3 | out | | **DSP chip select** (manual) | excluded from SSI pin set |
+| PB0 | out | | **amplifier reset** | `dsp_boot`, `amp_init_tas5710` |
+| PB1 | out | | **module reset** | `bco_reset_pulse` |
+| PB2 / PB3 | out/in | | bit-banged I2C SCL / SDA | `i2c_bb_*` |
+| PB4, PB5 | in | up | unused by code found | |
+| PB6 | in | up | **module available**: gates the BCO state machine and aborts module reads when low | physical source unknown |
+| PB7 | out | | driven high, never changed | role unknown |
+| PC0-PC3 | alt | | JTAG | 6-pin header P210 |
+| PC4 | out | | **module chip select** | |
+| PC5 | in | **down** | **module message/ready line**: firmware treats HIGH as "message pending"; pull-down makes a dead module read LOW | `gpio_init_all` 0x514, bootloader same, test point `NIR0` |
+| PC6 / PC7 | out | | **amber / green LED** | P406 silkscreen `AMBER / GREEN` |
+| PD1 | out | | **DSP reset** | `dsp_reset_pulse` |
+| PD2 | in | up | **DSP SCP_IRQ** (low = reply ready) | `dsp_read_status_cmp` |
+| PD3 | in | up | **DSP SCP_BSY** (high = ready for write) | `dsp_wait_handshake` |
+| PD4 | out | | power enable, low in standby | standby sequence |
+| PD5 | in | up | **Reset button** | P205 `RST` |
+| PD7 | (in) | | written by LED code but never configured as output: no effect | |
+| PE0 | out | | power enable, low in standby | standby sequence |
+| PE1 | in | up | **IR receiver** | `ir_receiver_init` |
+| PE2 | in | none | **forces AUX**: high while in source 1 queues "Switch to MP3" | physical source unknown; not on AUX cable P50x (L/R/GND only) |
+| PE3 | in | up | **Setup/WPS button**; held at power-on enters UART bootloader | P205 `WPS` |
+| PE4 | in | up | **Power button** | P205 `POWER` |
 
 ## Buses
-One hardware **SSI0** engine (`0x40008000`) is shared; the device is selected by chip
-select. Both the DSP path (`0x4e08`) and the module path (`0x9198`) funnel into `0x78f8`.
+**SSI0** (polled; its interrupt is never enabled) is shared: PC4 selects the module, PA3 the DSP.
 
-The module protocol uses **byte stuffing**: `0xFF` → `0x27 0x01`, `0x27` → `0x27 0x27`.
-Packets are: type byte (1 or 3), then 3 bytes, with payload length `b3<<8 | b2`.
+**Module protocol** (BridgeCo): byte stuffing `0xFF->27 01`, `0x27->27 27`. Packet types:
+0 = command (4 bytes), 1 = register read (reply type 1 + 3 bytes), 2 = block write
+(reg, len16, data), 3 = block read (reply type 3, len16, data). Registers seen:
+`0x11` status (`0x21`='!' ready, `0x23/0x26` start OTA update, `0x25` needs reboot),
+`0x45` CNE properties (`'R'`/`'W'`), `0x40` AirPlay control, `0x79` iAP tunnel,
+`0x38` IP string, `0x6c` WPS (`PB_CFG`), `0xE3` command acknowledge, `0x2d` XMODEM.
+All module writes are skipped while `g_sys_ready == 0`.
 
-Volume is implemented **in the DSP**, not the amp: `0x8bc4` looks up a gain word in
-`0xcce0` and sends it over SPI. The TAS571x behaves as a dumb power stage.
+**DSP (CS48520) control port**: write = wait PD3 high, PA3 low, `0x80` + 4-byte address,
+wait, 4-byte value, PA3 high. Read = wait PD2 low, PA3 low, `0x81`, 4 bytes. Every wait has
+a 500 ms timeout that latches `g_dsp_error_latched`.
 
-## Function map
-| Address | Role |
+**I2C** (bit-banged on PB2/PB3, ACK ignored): `0x36` = TAS5710 (U201, marking confirmed);
+`0x34` = written by mute/power code but **no matching device on the board** (one amp; U208
+is an empty SOIC-8 footprint with 4.7 kOhm pull-ups, likely a depopulated EEPROM). Writes to
+an absent `0x34` are silently ignored.
+
+## Boot
+**Bootloader** (always runs first, copies itself to RAM):
+```
+app image invalid  OR  Setup (PE3) held  ->  TI serial loader on UART0, 115200, no autobaud
+settings[4] in {1,2}                     ->  XMODEM-CRC update over SPI from the module
+otherwise                                ->  VTOR = 0x1400, start app
+```
+The serial loader's DOWNLOAD only accepts 0x1400 or the settings page.
+
+**Application**: `main` -> `SysCtlClockSet(0x07803b40)` -> `boot_banner_and_hw_init`:
+GPIO, I2C idle, DSP reset pulse, then on a cold boot (reset cause not WDT/SW) clears
+`g_sys_ready` and pulses the module reset (PB1). Prints `Power On` + reset cause; `main`
+prints the version banner. A soft power-on reruns only `boot_banner_and_hw_init`, hence the
+shorter log after the power button.
+
+## Module bring-up: `bco_init_state_machine` (gated on PB6 high)
+| State | Action |
 |---|---|
-| `0x36a8` | DSP boot — a **strict handshake**, see below |
-| `0x3588` | DSP reset pulse on PD1 |
-| `0x35bc` | send a 5-byte command (leading `0x80`) to the DSP |
-| `0x37dc` | send `0x81`, read 4 status bytes, compare. Returns **0 on match, 1 on failure** |
-| `0x3500` | send N words to the DSP over SPI (PA3 CS) |
-| `0x362c` | DSP SPI transaction / verify |
-| `0x388c` | handshake wait: arg 1 → PD3 HIGH, else PD2 LOW, 500 ms timeout, sticky error |
-| `0x32f0` | verify wrapper: on failure prints `DSP_reset`, calls `0x36a8`, **clears the ready flag** |
-| `0x8bc4` | set volume (prints `MasterVolume=%d`) |
-| `0x8ff0` | send a command byte to the module (PC4 CS) |
-| `0x9198` | module SPI byte with escaping |
-| `0x7c08` | printf to UART0 |
-| `0x5509` | `Switch to iPod_iPhone` path |
-| `0x9440` | main init; sets the ready flag and state 8 on BCO success, clears both on failure |
+| 0 | mute amps; wait for PC5 HIGH -> print `BCO_Init_waitting_for_high=1` |
+| 1 | -> 2 |
+| 2 | send read request (type 1, reg 0) |
+| 3 | read reply; PC5 still high -> 2, low -> 5. 15 s with no reply -> `Wait_for_Low1`, back to 0 once PC5 low |
+| 5 | request status reg 0x11 |
+| 6 | status byte `'!'` (0x21) -> 7, else 5. 15 s timeout -> `Wait_for_Low2` |
+| 7 | after 3 s: `BCO_Init_wait4s`, **`g_sys_ready = 1`**, `dsp_boot()` (prints `DSP Error=1` on failure), set volume, **unmute amp**, configure properties |
+| 8 | run `bco_message_handler` (messages when PC5 high) |
 
-## DSP boot is a strict handshake (0x36a8)
-```
-1. 0x3588            reset pulse on PD1 (low 10 ms, high 20 ms)
-2. 0x35bc(0x80,...)  send command 0x80
-3. 0x37dc(0,0,0,1)   read status, expect (0,0,0,1)   <-- ABORTS IF NOT
-4. 0x3500(0x9730, 0x928)   upload program block 1
-5. 0x37dc(0,0,0,2)   read status, expect (0,0,0,2)   <-- ABORTS IF NOT
-6. 0x35bc(0x80,...)  command 0x80 again
-7. 0x37dc(0,0,0,1)   expect (0,0,0,1)
-8. 0x3500(0xa058, 0x2590)  upload program block 2
-```
-
-**Correction to an earlier note in FINDINGS.md:** it is *not* true that the program is
-transmitted regardless of whether the DSP is listening. `0x3500` does ignore its own PD3
-wait, but `0x36a8` aborts at step 3 when `0x37dc` fails. Since the DSP never responds,
-**the DSP program has never actually been uploaded** in any attempt so far.
-
-## GPIO pins written by the application
-Recovered by decoding every `GPIOPinWrite` call site (heuristic — reads the `movs`
-immediates preceding each `bl 0x4dd0`):
-
-`PB0 PB1 PB2 PB3 PB6 PC3 PC4 PC5 PC6 PC7 PD1 PD3 PD4 PD7 PE0`
-
-## The failure chain
-```
-module dead -> PC5 floats low -> BCO_Init never passes
-             -> 0x2000005d never set
-             -> every DSP/amp write silently discarded
-             -> DSP never programmed, amp never unmuted
-             -> silence from every source, AUX included
-```
-Forcing the flag breaks the first half, and the amp does come out of shutdown — but the
-DSP still never answers on PD2/PD3, so `0x36a8` aborts at its first status read and the
-DSP program is never uploaded.
-
-A **24.576 MHz** can (512 x 48 kHz) sits on the *back* of the mainboard, so the board has
-its own audio master clock and the module never supplied it. Why the DSP does not respond
-is still open: the oscillator may not be running, the DSP may not be powered, or it may
-be faulty.
-
-## Program structure (from Ghidra call graph, 2026-11-03)
-
-Built with Keil/RVCT. App reset vector → `0x14c4` → `__scatterload` (0x14cc) → `__rt_entry`
-(0x1630) → **`main` = 0x9434**.
-
-```
-main (0x9434)
- ├─ SysCtlClockSet(0x07803b40)        0x8100
- ├─ boot_banner_and_hw_init           0x5050   "Power On", reset cause
- │   ├─ gpio_init_all                 0x47f0   writes PUR for ports C/D — PC5 gets no pull-up here
- │   ├─ gpio_porte_pullups            0x51a0   buttons
- │   ├─ settings/EEPROM init          0x3a40   (calls eeprom_clear on factory reset)
- │   ├─ ssi_init 0x7524, uart0_init 0x8a9c, timers_init 0x86d0
- │   └─ dsp_reset_pulse               0x3588   DSP reset is pulsed once at boot
- ├─ prints "nocs Firmware Version is vM1.0", "Update Time is 2011-11-10"
- ├─ BCO success/failure decision      0x9456..0x94cc  (sets g_sys_ready + state 8, or clears both)
- └─ main loop: bco_init_state_machine 0x2eb0, buttons_porte_scan 0x5d48,
-               0x8c68, 0x8480, 0x8494, set_master_volume, settings_*, bco_send_cmd
-```
-
-Interrupts:
-| Vector | Handler | Does |
-|---|---|---|
-| SysTick | 0x84ec | ms tick (`g_ms_tick`), UART activity countdown (0x8b80) |
-| Timer0A | 0x7930 (542 B) | periodic task; only reads Port D/E — button debounce on a tick |
-| GPIO E | 0x6bec (518 B) | button edge handler |
-| GPIO B / GPIO D | 0x639c / 0x8b98 | identical: clear int, set `g_gpio_edge_flag` 1→2 (edge-wait used by handshakes) |
-| SSI0 | 0x7564 (254 B) | receives module SPI data |
-| UART0 | 0x8b10 | buffers RX into 0x20000424 — **never consumed** (dead console input) |
-| I2C0 | 0x4efc | just clears the interrupt |
-
-**There is no UART0 command parser.** `0x2000015f` is a SysTick-decremented "recently
-active" counter, not a message flag, and nothing reads the RX buffer.
-
-Bootloader (0x0–0x1400): SSI0 + flash controller (0x400fd000) + UART0 debug prints.
-Receives firmware **over SPI from the BridgeCo module** and programs flash — OTA via
-Wi-Fi. No serial bootloader exists.
-
-## Complete firmware map (2026-11-04)
-
-All 236 functions decompile (Ghidra 12.2, native decompiler built locally) and all are
-named; the per-function table is `FIRMWARE-MAP.md`, the C is `firmware/ghidra/decompiled.c`.
-Names for the ~50 small bootloader/C-runtime helpers are group labels
-(`boot_helper_*`, `rt_internal_*`), not exact identities.
-
-| Subsystem | Key functions | Notes |
-|---|---|---|
-| Startup | `rt_entry` → `main` 0x9434 | Keil/RVCT runtime, `SysCtlClockSet(0x07803b40)` |
-| HW init | `boot_banner_and_hw_init` 0x5050, `gpio_init_all` 0x47f0 | PC5 left without pull-up here |
-| Module link (SPI) | `bco_init_state_machine` 0x2eb0, `module_poll` 0x8c68, `bco_message_handler` 0x65b8 | escaped byte protocol, NIRQ on PC5, CS on PC4 |
-| Module properties | `bco_configure_properties`, `bco_get_cne`, `bco_write_cne` | CNE paths, e.g. `/CommunicationSettings/Shell` |
-| iPod accessory | `iap_state_machine`, `iap_send_*`, `iap_checksum` | Apple iAP framing `FF 55 len … csum`, tunnelled through the module |
-| DSP | `dsp_boot` 0x36a8, `dsp_send_words`, `dsp_read_status_cmp`, `dsp_txn_verify` | SPI CS on PA3, reset PD1, handshakes PD2/PD3 |
-| EQ / loudness | `eq_settings_apply`, `dsp_set_eq_4band/2band`, `dsp_loudness_by_volume`, `fullsound_set` | coefficient tables in flash |
-| Volume | `set_master_volume` 0x8bc4, `set_airplay_volume` | gain table 0xcce0, applied in the DSP |
-| Amplifier | `amp_init_tas5710` 0x2cec, `i2c_write_reg` 0x5020 | bit-banged I2C on PB2/PB3, reset on PB0; 10 writes to 0x36 |
-| Buttons / source | `key_event_handler` 0x5404, `buttons_porte_scan`, `timer0a_periodic_task` | power, volume, source, WPS, reset |
-| Settings | `settings_read_u8`/`write_u8`, `settings_page_rmw`, `FlashErase`/`FlashProgram` | 1 KB flash page at 0xFC00 used as EEPROM |
-| Phone-app control | `remote_settings_cmd` 0x7c34 | volume, DSC EQ, DBB, FullSound |
-| Firmware update | `enter_bootloader_update` 0x7ef0 → `boot_xmodem_update_loop` 0x436 | XMODEM-CRC over SPI from the module; settings byte 4 = update flag |
-| Debug output | `uart_printf` 0x7c08 → `rt_printf_*` | UART0 TX only; RX buffered, never parsed |
-
-### DSP boot sequence (complete)
+## DSP boot (`dsp_boot`)
 ```
 PB0 low (amp held in reset) -> PD1 reset pulse
-cmd 0x80, expect status 1 -> upload block 1 (0x9730, 0x928 words), expect 2
-cmd 0x80, expect status 1 -> upload block 2 (0xa058, 0x2590 words), expect 2
-cmd 0x40, expect status 4 -> upload three more blocks (0x98, 0x658, 8 words)
-source-routing block -> FullSound on -> set volume
-amp_init_tas5710: PB0 pulse, then I2C 0x36 writes
-  00=6c 05=40 1b=00 03=a0 08=30 09=30 1a=05 1c=00 05=20 07=ff
+cmd 0x80 -> expect status (0,0,0,1) -> upload 0x9730 +0x928   -> expect (0,0,0,2)
+cmd 0x80 -> expect (0,0,0,1)        -> upload 0xa058 +0x2590  -> expect (0,0,0,2)
+cmd 0x40 -> expect (0,0,0,4)        -> upload 0xcc40 +0x98, 0xc5e8 +0x658, 0xccd8 +0x8
+source routing block (0xce0c or 0xce1c) -> FullSound (stored setting) -> volume
+amp_init_tas5710: PB0 pulse, I2C 0x36: 00=6c 05=40 1b=00 03=a0 08=30 09=30 1a=05 1c=00 05=20 07=ff
 ```
+Any failed status read aborts immediately, leaving the amp in reset. The amp init ends
+**muted** (`07=ff`); `amp_set_unmuted(1)` (reg 7 = 0x30 on 0x36) unmutes it afterwards.
 
-### Amplifier register writes (TAS5710 @ I2C 0x36)
-`05=40` enters shutdown, `05=20` leaves it; `07=ff` (master volume) to be checked against
-the datasheet. A second address, 0x34, receives `05=0x9c` on power-down; its identity is open.
+## Sources
+- **0 = AUX** (labelled "MP3"): DSP routing block `0xce1c`, volume applied in the DSP.
+- **1 = AirPlay/iPod via the module**: routing block `0xce0c`, volume sent to the module,
+  IR transport keys active.
+- Start-up value is 1; `status_led_and_aux_task` switches to 0 whenever **PE2 is high** in
+  source 1. Every boot we logged printed `Switch to MP3`, so PE2 was high.
+- The module reporting AirPlay playback switches to 1.
 
-## Post-audit additions (2026-11-04)
+## User interface
+| Input | Short | Long |
+|---|---|---|
+| Power (PE4) | power on / standby | |
+| Setup (PE3) | WPS (`PB_CFG`) | >5 s: module reset ("JB") |
+| Reset (PD5) | factory reset of module + settings (only if module up) | >5 s: factory test mode (only if module up; loops forever without a UART loopback) |
+| Setup+Power | >3 s: module shell -> TELNET | |
+| IR remote (PE1) | source AUX/AirPlay, power, mute, volume, transport | |
 
-### Bootloader decision at reset
+Standby drives PE0, PD4, all reset lines, chip selects and bus pins low, then deep-sleeps
+(wake on PE3/PE4). Any key in standby powers on.
+
+LEDs: PC6 amber, PC7 green. Start-up state 0 toggles amber every 62 ms: the fast amber
+blink seen whenever the module is absent.
+
+## Settings page (0xFC00): layout and the values in this unit
+| Byte | Meaning | Value in dump |
+|---|---|---|
+| 0x00 | volume, source 1 | 24 |
+| 0x04 | bootloader update flag | 0 |
+| 0x05 | volume, source 0 (AUX) | 24 |
+| 0x07-0x0b | EQ bands | 0 |
+| 0x0c | DBB | 1 |
+| 0x0d | EQ mode | 1 |
+| 0x0e | FullSound | 0 |
+| 0x10 | muted at save | 0 |
+| 0x11 | warm-restart marker (main writes 2) | 2 |
+| 0x12 | skip unmute on warm restart | 0 |
+| 0x13 | validity marker 0xd7 | 0xd7 |
+These are the factory defaults, consistent with the factory reset logged on 2 Nov.
+
+## Firmware defects and oddities found
+- Bootloader `boot_settings_write` erases the settings page and writes back 32 uninitialised
+  stack bytes: every OTA update wipes user settings (app then restores defaults).
+- GPIO-B, GPIO-D and SSI0 interrupt handlers exist but those interrupts are never enabled.
+- UART0 receive data is buffered and never read.
+- LED routines write PD7, which is never configured as an output.
+- I2C ACK is ignored; writes to the absent device at 0x34 are silent.
+- Long Reset with the module up enters a factory test loop that needs a UART loopback.
+- `power_rail_ctrl` calls around standby point at an empty function.
+
+## Failure chain (current understanding)
 ```
-copy bootloader to RAM, VTOR -> RAM
-if app image invalid  OR  Setup button (PE3) held  -> UART0 serial boot loader, 115200, TI packet protocol
-elif settings[4] in {1,2}                            -> XMODEM-CRC update over SPI from the module
-else                                                 -> VTOR = 0x1400, jump to app
+module never sends its first message (PC5 stays low, held by the MCU's own pull-down)
+ -> bco_init_state_machine never leaves state 0
+ -> g_sys_ready stays 0, so every DSP and module write is skipped
+ -> dsp_boot never runs, the DSP image is never uploaded, amp init/unmute never happen
+ -> silence on every source, including AUX (which is the selected source)
 ```
-Recovery path for a bad patch, besides JTAG: hold Setup while applying power.
+Forcing `g_sys_ready` and calling `dsp_boot` over JTAG gets past the gate, but the DSP does
+not raise SCP_IRQ (PD2) after the boot command, so `dsp_boot` aborts at its first status
+read. The DSP worked in the two runs where the module was alive. **Open: what the DSP needs
+from the module side** (see FINDINGS.md).
 
-### Buttons and remote
-| Pin | Input | Short | Long (>5 s) |
-|---|---|---|---|
-| PE3 | Setup | WPS (key 0x10) | 0x11 |
-| PE4 | Power | power toggle (0x0f) | — |
-| PD5 | Reset | reset (0x15) | factory default (0x16) |
-| PE3+PE4 | both >3 s | enable TELNET shell (0x18) | |
-| PE1 | IR receiver | decoded by `ir_code_to_key` | |
-
-### Additional pin roles
-PB0 amp reset · PB1 module reset (`bco_reset_pulse`) · PB2/PB3 bit-banged I2C ·
-PC6/PC7/PD7 status LEDs.
-
-### Amplifier
-Init (I2C 0x36): `00=6c 05=40 1b=00 03=a0 08=30 09=30 1a=05 1c=00 05=20 07=ff`. The
-final write leaves master volume muted. `amp_set_unmuted(1)` writes reg 7 = 0x30 on 0x36
-and 0 on 0x34; `amp_set_unmuted(0)` writes 0xff to both.
+## Open hardware questions (need the board)
+1. What drives **PE2** (forces AUX)? Not on the AUX cable.
+2. What drives **PB6** (module-available gate)?
+3. Which rails do **PE0** and **PD4** switch, and what is **PB7**?
+4. Is there anything at I2C **0x34**? (Code expects it; photos show none.)
+5. Identity of **U203** (QFN near J200; marking unreadable in photos).
