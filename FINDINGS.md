@@ -1289,3 +1289,46 @@ This keeps the factory tuning exact and leaves the DSP configuration untouched.
   chip dividing by 4 and by 256. That gives all three clocks, locked together.
 
 Both routes still need the MCU firmware patched past the module wait, and the amp unmuted.
+
+### Clock-source options with parts on hand, and how to test route C (2026-11-05)
+**Route B with on-hand parts** (Atom Lite ESP32, Raspberry Pi 1/2):
+- **Atom Lite: probably, via a trick.** The ESP32's dedicated I2S master-clock output exists
+  only on GPIO0/1/3. As far as I know the Atom Lite breaks out none of them (G19, G21, G22,
+  G23, G25, G33, Grove G26/G32). The workaround is the I2S peripheral's parallel mode: one
+  DMA pattern clocked out on three pins, so the master, bit and word clocks come from one
+  counter and stay exactly locked. This technique is common for LED and display drivers but
+  not yet proven for this board. Check the frequencies with the scope before connecting.
+- **Raspberry Pi 1/2: not suitable as the clock source.** It can be an I2S master for the
+  bit and word clocks and output a master clock on GPIO4, but these come from separate
+  fractional dividers off the same PLL. They do not stay locked at exactly 4x and 256x, and
+  the PCM1808 needs its system clock synchronous with the word clock. A Pico (RP2040 PIO)
+  would do it trivially. The Pi 2 stays as the JTAG adapter, needed for the MCU patch anyway.
+
+**Route C, the DSP as master-clock source: evidence and test.**
+- **What says it exists:** DS734UM7 section 6.1, "DAO_MCLK is ... firmware configurable to
+  be either an input (slave) or an output (master). If MCLK is to be used as an output, the
+  internal PLL must be used. As an output MCLK can be configured to provide a 128Fs, 256Fs,
+  or 512Fs clock". Table 6-1 lists pin 25 as I/O. Section 1.3.12 says the clock manager's
+  OVFS clock "feeds the DAO block which has dividers to generate the DAO_MCLK, DAO_SCLK, and
+  DAO_LRCLK".
+- **What is missing:** the configuration word. Every documented mode, here and in the
+  CS4953xx manual, has MCLK as slave. The silicon can do it; whether the DSP's firmware
+  exposes it is unknown.
+- **Test, module unplugged, all reversible:**
+  1. Baseline: scope `AMP_MCLK`, `BR_BCLK`, `BR_LRCK` with the speaker on. Expect no clock,
+     which directly confirms the diagnosis.
+  2. Read the DSP's DAO control registers 0x1c/0x1d back over JTAG, using the OS read
+     request `0x81C0HHHH` (AN298), to see which bits are in use.
+  3. Run SOFT_RESET, wait for APP_START, then send the firmware's hardware-config block with
+     one extra candidate bit set, then the firmware config and KICKSTART. Watch
+     `AMP_MCLK`. Candidates are the bits around bit 13, which switches the bit and word
+     clocks to master, plus the divider registers 0x2d/0x2e.
+  4. Success means three things:
+     - a clock on `AMP_MCLK` (its frequency shows whether the DSP made 44.1 or 48 kHz-family
+       clocks)
+     - bit and word clocks on `AMP_CLK`/`AMP_LRCLK`
+     - no more `DSP_reset` about 5 s after boot
+
+  A power cycle undoes everything. With the module unplugged nothing else drives that line,
+  so a wrong bit cannot cause contention. Needs a JTAG script that runs the DSP boot steps
+  with a modified block placed in MCU RAM.
