@@ -1445,3 +1445,17 @@ overhead of the short counting windows; the 500 ms word-clock reading is exact.
 `BR_LRCK`, and GND to ground, with the module unplugged. Then boot the DSP and unmute the
 amp over JTAG and play AUX. The DSP accepting more than 30 writes after boot, and the amp's
 clock register auto-filling, also become checkable.
+
+**Follow-up: precise self-measurement.** The atomclock `p` command subtracts a short
+counting window from a long one, so the fixed start/stop overhead cancels.
+
+| Signal | Target | Overhead-free, 5 runs | Spread |
+|---|---|---|---|
+| master clock | 11.2896 MHz | 11.2884-11.2941 MHz | -106 to +396 ppm |
+| bit clock | 2.8224 MHz | 2.82233-2.82257 MHz | -25 to +61 ppm |
+| word clock | 44.100 kHz | 44.0999-44.1001 kHz | +-2 ppm |
+
+The ratios averaged 256.04 and 64.001. The scatter is random around zero and shrinks in
+proportion to window length: 2 ms windows, 9 ms windows and 500 ms windows respectively.
+That is the 1 microsecond resolution of the ESP32 timer, not the clocks. The earlier
+-250 ppm bit-clock reading was the fixed overhead of the simple method.

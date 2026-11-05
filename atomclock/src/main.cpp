@@ -142,6 +142,39 @@ static double measure(pcnt_unit_t unit, int64_t gate_us) {
   return v * 1e6 / double(t1 - t0);
 }
 
+// Overhead-free frequency: (counts over long gate - counts over short gate) / (time difference).
+// Any fixed start/stop latency appears in both gates and cancels.
+static double measure_counts(pcnt_unit_t unit, int64_t gate_us, int64_t *dt) {
+  pcnt_counter_pause(unit); pcnt_counter_clear(unit);
+  bool quiet = gate_us <= 20000;                 // keep short gates free of interrupt jitter
+  if (quiet) noInterrupts();
+  int64_t t0 = esp_timer_get_time();
+  pcnt_counter_resume(unit);
+  while (esp_timer_get_time() - t0 < gate_us) {}
+  pcnt_counter_pause(unit);
+  *dt = esp_timer_get_time() - t0;
+  if (quiet) interrupts();
+  int16_t v = 0; pcnt_get_counter_value(unit, &v);
+  return v;
+}
+static double measure_diff(pcnt_unit_t unit, int64_t g1, int64_t g2) {
+  double s1 = 0, s2 = 0; int64_t d1 = 0, d2 = 0, t;
+  int pairs = g2 > 20000 ? 5 : 20;
+  for (int i = 0; i < pairs; i++) {           // average several pairs
+    s1 += measure_counts(unit, g1, &t); d1 += t;
+    s2 += measure_counts(unit, g2, &t); d2 += t;
+  }
+  return (s2 - s1) * 1e6 / double(d2 - d1);
+}
+static void report_precise() {
+  double fm = measure_diff(PCNT_UNIT_0, 500, 2500);
+  double fb = measure_diff(PCNT_UNIT_1, 2000, 11000);
+  double fl = measure_diff(PCNT_UNIT_2, 100000, 600000);
+  Serial.printf("PRECISE  MCLK %.5f MHz (%+.0f ppm)  BCLK %.5f MHz (%+.0f ppm)  LRCK %.4f kHz (%+.0f ppm)  ratios %.3f / %.3f\n",
+                fm / 1e6, (fm / 11289600.0 - 1) * 1e6, fb / 1e6, (fb / 2822400.0 - 1) * 1e6,
+                fl / 1e3, (fl / 44100.0 - 1) * 1e6, fm / fl, fb / fl);
+}
+
 static void report() {
   double fm = measure(PCNT_UNIT_0, 2000);     // ~22.6k counts
   double fb = measure(PCNT_UNIT_1, 10000);    // ~28.2k counts
@@ -175,6 +208,7 @@ void loop() {
     if (c == '0') route_outputs(I2S0O_DATA_OUT0_IDX);
     if (c == '8') route_outputs(I2S0O_DATA_OUT8_IDX);
     if (c == 'g') route_outputs(I2S0O_DATA_OUT16_IDX);
+    if (c == 'p') report_precise();
     if (c == 'w') { mclk_from_ws = !mclk_from_ws; route_outputs(sig_base); report(); }
     // runtime clock experiments: restart I2S with other dividers / sample width
     if (c == 'a') { cfg_n = 2; cfg_m = 2; cfg_bits = 16; }
@@ -184,5 +218,5 @@ void loop() {
     if (c >= 'a' && c <= 'd') { start_i2s(); route_outputs(sig_base); }
     if (c == 'm' || c == '0' || c == '8' || c == 'g' || (c >= 'a' && c <= 'd')) report();
   }
-  if (millis() - last > 3000) { last = millis(); report(); }
+  if (millis() - last > 30000) { last = millis(); report(); }
 }
