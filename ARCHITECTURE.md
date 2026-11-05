@@ -330,15 +330,68 @@ clocks be fixed in firmware".
 The board wiring decides which applies. The photos cannot trace it, because the nets drop
 into inner layers. A continuity check can.
 
+## Board parts and probe points
+Annotated photos: `images/annotated/`. They show which chip is which on the component side
+(`top-chips.jpg`), the back-side test pads (`back-pads.jpg`), and close-ups of the pins to
+probe on the DSP, amp and AUX converter. Positions below are for the component side held
+with J200 at the top edge. Pin positions were measured on grid crops of the full-resolution
+photos (`annotate.py`).
+
+| Ref | Part | Role | Where |
+|---|---|---|---|
+| U211 | TI LM3S800 | MCU running the firmware | lower left of centre |
+| U210 | Cirrus CS48520 | audio DSP | centre of the board |
+| U201 | TI TAS5710 | class-D amplifier | right of the DSP; its heatsink is on the back |
+| U209 | TI PCM1808 | AUX analog-to-digital converter | upper left, beside two tantalum caps |
+| U207 | TL072 | AUX input op-amp | just below U209 |
+| J200 | board-to-board connector | Wi-Fi/AirPlay module | top edge |
+| U203 | unknown QFN | near the module | right of J200 |
+| U208 | empty SOIC-8 footprint | probably an unfitted EEPROM | below the DSP |
+| Y201 | 24.576 MHz crystal | DSP reference clock (firmware sets XTI = 24.576 MHz) | back side |
+| P210 | 6-pin header | JTAG | back side |
+
+**Finding pin 1** (all three chips have 0.5 or 0.65 mm pitch; a needle on the probe helps):
+- **U210 DSP.** The dot is at the lower-left corner. Pin 1 is the left-most pin of the
+  bottom row. Count left to right along the bottom (1-12), up the right side (13-24), right
+  to left along the top (25-36), and down the left side (37-48).
+- **U201 amp.** The marking is upside down and the dot is at the upper-right corner. Pin 1
+  is the right-most pin of the top row. Count right to left along the top (1-12), down the
+  left side (13-24), left to right along the bottom (25-36), and up the right side (37-48).
+- **U209 converter.** The marking reads bottom to top. Pin 1 is the bottom pin of the right
+  side. Count up the right side (1-7), then down the left side (8-14).
+
+| Signal | U210 DSP | U201 amp | U209 converter | Back-side pad |
+|---|---|---|---|---|
+| master clock | pin 25: right-most, top row | pin 15: 3rd from top, left side | pin 6 (SCKI): 2nd from top, right side | `AMP_MCLK`, `AMP_MCLK1` |
+| crystal out (24.576 MHz) | pin 43: 7th from top, left side | | | |
+| input bit clock | pin 18 (DAI2_SCLK): 7th from top, right side | | pin 8 (BCK): top, left side | `BR_BCLK` |
+| input word clock | pin 17 (DAI2_LRCLK): 8th from top, right side | | pin 7 (LRCK): top, right side | `BR_LRCK` |
+| output bit clock | pin 23 (DAO_SCLK): 2nd from top, right side | pin 21: 9th from top, left side | | `AMP_CLK` |
+| output word clock | pin 21 (DAO_LRCLK): 4th from top, right side | pin 20: 8th from top, left side | | `AMP_LRCLK` |
+| converter mode | | | pins 10/11 (MD0/MD1), 12 (FMT): 3rd-5th from top, left side | |
+| converter power | | | pin 4 = 3.3 V, pin 5 = GND: 4th and 3rd from top, right side | |
+
+**Continuity checks, board unpowered.** About 100 Ohm instead of 0 means a series resistor
+sits in between.
+1. **U210 pin 25** to U201 pin 15, U209 pin 6 and the `AMP_MCLK` pad. This shows who shares
+   the master clock.
+2. **U210 pin 43** to the same three points. This shows whether the crystal clock already
+   reaches them.
+3. **U210 pins 18/17** to the `BR_BCLK`/`BR_LRCK` pads and U209 pins 8/7. This shows
+   whether the module clocked the DSP input and the converter.
+4. **U210 pins 23/21** to U201 pins 21/20 and U209 pins 8/7. This shows whether the DSP's
+   own output clocks reach the converter.
+5. **U209 pins 10, 11, 12** to pin 5 (GND) and pin 4 (3.3 V). Both mode pins low means the
+   converter is a clock slave; either high means it makes its own clocks.
+
 ## Open hardware questions (need the board)
 1. What drives **PE2** (forces AUX)? Not on the AUX cable.
 2. What drives **PB6** (module-available gate)?
 3. Which rails do **PE0** and **PD4** switch, and what is **PB7**?
 4. Is there anything at I2C **0x34**? (Code expects it; photos show none.)
 5. Identity of **U203** (QFN near J200; marking unreadable in photos).
-6. **Decisive:** how are the audio clocks wired? Run the unpowered continuity checks listed
-   in FINDINGS.md, "Tracing the nets with the multimeter instead". They cover DSP pins 25,
-   43, 17/18 and 21/23, the TAS5710 clock pins, and the PCM1808 clock and mode pins.
+6. **Decisive:** how are the audio clocks wired? Run the continuity checks in "Board parts
+   and probe points" above.
    Powered, with the module unplugged, the scope can then confirm there is no clock on
    `AMP_MCLK` and `BR_BCLK`/`BR_LRCK`.
 7. Does PD2 (SCP_IRQ) drop just before the DSP stalls after a forced boot? If so, read the
