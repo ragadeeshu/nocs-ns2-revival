@@ -1367,3 +1367,37 @@ Tool bug found and fixed during the run: after an amp check the MCU could be lef
 inside an interrupt handler, and the next boot then ran in handler mode with SysTick
 blocked, so it hung. `run_routine` now always re-halts in thread mode first. Recovery was a
 JTAG core reset (`reset run`), which rebooted the firmware normally.
+
+### The 5 s stall explained: a 32-message queue the DSP never drains (2026-11-05)
+`dsplab.py flood 80`: after a minimal boot (2 routing-block messages), 80 back-to-back
+volume writes. The first 30 were accepted; from write 31 on, every write timed out with
+SCP_BSY stuck low. That makes **32 messages, then the receive side is full**, and it is the
+same on every run.
+
+The 3 Nov numbers fit exactly:
+- The firmware's own `dsp_boot` sends 9 messages: routing block, FullSound, and volume
+  twice.
+- `module_poll` then writes the volume every 200 ms. The remaining 23 slots fill in about
+  4.6 s, which matches the `DSP_reset` about 5.4 s after each boot.
+- The minimal 12 s test (2 + 20 messages) stayed under the limit, which is why it did not
+  stall.
+
+Together with the unanswered read requests: after KICKSTART, **the DSP accepts messages
+but never processes them.** The likely reason is that its audio engine has no clock to run
+on, because the module supplied the clocks. With the module alive, 3 Nov, there was no
+stall. This also gives a software detector that needs no amp: a DSP that accepts more than
+30 writes after boot is processing.
+
+### Route C scans, second round: clear single bits, both detectors (2026-11-05)
+AND-clear each single bit 0-31 of DSP registers 0x1b, 0x1c, 0x1d, 0x2d, 0x2e (160 boots).
+Every boot passed. In every case the DSP still accepted exactly 30 writes and the amp's
+clock register stayed at its written 0x00. Together with the set-bit scan, all 320
+single-bit changes to the five DAO-related registers are negative. A blind search of
+multi-bit fields is not practical without documentation. The firmware's DSP configuration
+contains no GPIO messages (OS indices 0x3b-0x3d), so pin 25 is not used as a DSP GPIO
+either.
+
+**Status:** a firmware-only clock from the DSP is not found and unlikely to be found
+blind. Route B (external clocks on `AMP_MCLK`, `BR_BCLK`, `BR_LRCK`) remains the path.
+Earlier logs also rule out "the dead module still supplies clocks": the stall happened
+with the dead module plugged in (`audioup2/4`, 3 Nov).

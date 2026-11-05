@@ -318,10 +318,10 @@ amp, or a part on its side of the board was. Two more things fit:
   elsewhere.
 - **The board.** The `AMP_MCLK` test pad sits among the module's signals on the board back.
 
-Without those clocks the DSP's audio engine cannot run. Its watchdog is disabled, so the
-stall about 5 s after boot is not a watchdog reset. A likely cause, per AN298: the DSP
-posts an unsolicited message and waits for the host to read it, and this firmware never
-reads. The details are in FINDINGS.md, "The DSP boots without the module" and "Can the
+Without those clocks the DSP's audio engine cannot run. **The stall about 5 s after boot
+is a full message queue** (bench, 2026-11-05). The DSP accepts 32 messages after
+KICKSTART and never processes them, so SCP_BSY then stays low. The firmware's boot sends
+9 messages, and the 200 ms volume check fills the rest in about 5 s. The details are in FINDINGS.md, "The DSP boots without the module" and "Can the
 clocks be fixed in firmware".
 
 **Firmware fix options:**
