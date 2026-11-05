@@ -1142,3 +1142,11 @@ pads on the back are easy.
 If pin 25 reaches the amp and ADC master-clock inputs, and the ADC is a master (or its
 bit/word clocks join the DSP's output clocks), the fix can be firmware only. If the ADC is a
 slave on the module's clock lines, one or two jumpers or an external clock are needed.
+
+## Bench: clock continuity checks (2026-11-05)
+Board unpowered, multimeter in resistance mode. Pin numbering and positions as in
+ARCHITECTURE.md, "Board parts and probe points".
+
+| From | To | Reading | Meaning |
+|---|---|---|---|
+| U210 DSP pin 25 (DAO_MCLK) | U201 amp pin 15 (MCLK) | 100 Ohm | same net through one 100 Ohm series resistor: whatever drives the DSP's master-clock pin also clocks the amp |
