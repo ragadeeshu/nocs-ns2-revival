@@ -1262,3 +1262,30 @@ The module must then stay unplugged, since it would fight these clocks.
 44.1 kHz with an 11.2896 MHz master clock (256 Fs, the DSP's default ratio). The factory
 tuning stays exact and the DSP configuration is unchanged; only the MCU patch is needed.
 It needs a microcontroller pin that can output the master clock.
+
+### Revised fix plan (2026-11-05): no fine-pitch soldering
+The owner rules out soldering to DSP pin 43 (0.5 mm pitch), so Option A as written is out.
+Remaining routes:
+
+**C. The DSP generates the master clock on pin 25 itself.** The hardware manual says
+DAO_MCLK can be an output from the internal PLL. No configuration word for it exists in
+DS734UM7, AN298, or the CS4953xx manual's equivalent table: every row there lists MCLK as
+slave. It would have to be found by experiment over JTAG, which is safe because the DSP
+is RAM-based and a reset undoes everything:
+- boot the DSP with a modified hardware-configuration block
+- watch the `AMP_MCLK` pad with the scope
+- try candidate bits in the DAO control registers 0x1c/0x1d
+
+The bit and word clocks would then come from the DSP's own output clocks via two
+pad-to-pad jumpers on the back (`AMP_CLK` to `BR_BCLK`, `AMP_LRCLK` to `BR_LRCK`), if those
+pads are confirmed. The setting may not exist; this costs time, not money.
+
+**B. External clock source on the big back-side pads** `AMP_MCLK`, `BR_BCLK`, `BR_LRCK`
+plus GND: 11.2896 MHz master clock, 2.8224 MHz bit clock (64 Fs), 44.1 kHz word clock.
+This keeps the factory tuning exact and leaves the DSP configuration untouched.
+- **An ESP32** can output an I2S master clock only on GPIO0, GPIO1 or GPIO3. Check whether
+  the Atom Lite breaks out GPIO0; if not, a standard ESP32 dev board does.
+- **Or no microcontroller at all:** an 11.2896 MHz 3.3 V oscillator and a binary counter
+  chip dividing by 4 and by 256. That gives all three clocks, locked together.
+
+Both routes still need the MCU firmware patched past the module wait, and the amp unmuted.
