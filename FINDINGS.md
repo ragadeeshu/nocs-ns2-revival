@@ -1150,3 +1150,4 @@ ARCHITECTURE.md, "Board parts and probe points".
 | From | To | Reading | Meaning |
 |---|---|---|---|
 | U210 DSP pin 25 (DAO_MCLK) | U201 amp pin 15 (MCLK) | 100 Ohm | same net through one 100 Ohm series resistor: whatever drives the DSP's master-clock pin also clocks the amp |
+| U210 DSP pin 25 (DAO_MCLK) | U209 converter pin 6 (SCKI) | direct (~0 Ohm) | the AUX converter's system clock is the same net: one master clock serves DSP output port, converter and (through 100 Ohm) amp |
