@@ -306,8 +306,11 @@ unmutes the amp.
 
 The DSP configuration above says what the DSP needs from outside: a master clock on
 DAO_MCLK and bit/word clocks on DAI2. Its core runs from its own crystal (Y201).
-**Leading hypothesis: the module was the audio clock master** for the DSP, the AUX ADC and
-the amp. Two things support it:
+**Bench-confirmed (2026-11-05): the master clock came from the module side.** DSP pin 25
+connects directly to the converter's system clock, through 100 Ohm to the amp's master
+clock, and directly to the `AMP_MCLK` pad by J200. It does not connect to the DSP's crystal
+output (pin 43). The module was the audio clock master for the DSP, the AUX ADC and the
+amp, or a part on its side of the board was. Two more things fit:
 - **The sample rate.** The firmware tells the DSP the audio runs at 44.1 kHz, but the only
   audio crystal (Y201, 24.576 MHz) is 48 kHz-family. So 44.1 kHz clocks had to come from
   elsewhere.
