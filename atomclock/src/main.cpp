@@ -26,6 +26,7 @@
 #include "esp_rom_gpio.h"
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
+#include "esp_cpu.h"
 
 static const gpio_num_t PIN_MCLK = GPIO_NUM_22, PIN_BCLK = GPIO_NUM_19, PIN_LRCK = GPIO_NUM_23;
 static const int SAMPLES = 256;          // one word-clock period = 256 master clocks
@@ -47,11 +48,18 @@ static void route_outputs(int base) {
   }
 }
 
+// sdm0 = 28 is the nearest setting for an ideal 40 MHz crystal (-0.3 ppm). This Atom's crystal
+// measured -0.92 ppm against the Mac's NTP clock (calibrate.py, 2026-11-05, room temperature),
+// so 29 is the best single step: master clock 11289605 Hz (+0.47 ppm) instead of -1.22 ppm.
+static uint32_t apll_sdm0 = 29, apll_sdm1 = 8, apll_sdm2 = 5;
+static double apll_nominal() {   // Hz, assuming an exact 40 MHz crystal
+  return 40e6 * (4 + apll_sdm2 + apll_sdm1 / 256.0 + apll_sdm0 / 65536.0) / 4.0;
+}
 static void start_apll() {
   // f_out = 40 MHz * (4 + sdm2 + sdm1/2^8 + sdm0/2^16) / (2 * (o_div + 2))
   // sdm2=5, sdm1=8, sdm0=28, o_div=0 -> 90.31677 MHz (-0.3 ppm), VCO 361 MHz
   rtc_clk_apll_enable(true);
-  rtc_clk_apll_coeff_set(0, 28, 8, 5);
+  rtc_clk_apll_coeff_set(0, apll_sdm0, apll_sdm1, apll_sdm2);
 }
 
 static int cfg_n = 2, cfg_m = 2, cfg_bits = 16;
@@ -144,32 +152,39 @@ static double measure(pcnt_unit_t unit, int64_t gate_us) {
 
 // Overhead-free frequency: (counts over long gate - counts over short gate) / (time difference).
 // Any fixed start/stop latency appears in both gates and cancels.
-static double measure_counts(pcnt_unit_t unit, int64_t gate_us, int64_t *dt) {
+static double cpu_hz() { return getCpuFrequencyMhz() * 1e6; }
+static IRAM_ATTR double measure_counts(pcnt_unit_t unit, int64_t gate_us, int64_t *dt_cycles) {
+  uint32_t gate = (uint32_t)(gate_us * (cpu_hz() / 1e6));
   pcnt_counter_pause(unit); pcnt_counter_clear(unit);
   bool quiet = gate_us <= 20000;                 // keep short gates free of interrupt jitter
   if (quiet) noInterrupts();
-  int64_t t0 = esp_timer_get_time();
+  uint32_t c0 = esp_cpu_get_cycle_count();
   pcnt_counter_resume(unit);
-  while (esp_timer_get_time() - t0 < gate_us) {}
+  while ((uint32_t)(esp_cpu_get_cycle_count() - c0) < gate) {}
   pcnt_counter_pause(unit);
-  *dt = esp_timer_get_time() - t0;
+  *dt_cycles = (uint32_t)(esp_cpu_get_cycle_count() - c0);
   if (quiet) interrupts();
   int16_t v = 0; pcnt_get_counter_value(unit, &v);
   return v;
 }
 static double measure_diff(pcnt_unit_t unit, int64_t g1, int64_t g2) {
   double s1 = 0, s2 = 0; int64_t d1 = 0, d2 = 0, t;
-  int pairs = g2 > 20000 ? 5 : 20;
+  int pairs = g2 > 20000 ? 6 : 60;
   for (int i = 0; i < pairs; i++) {           // average several pairs
     s1 += measure_counts(unit, g1, &t); d1 += t;
     s2 += measure_counts(unit, g2, &t); d2 += t;
   }
-  return (s2 - s1) * 1e6 / double(d2 - d1);
+  return (s2 - s1) * cpu_hz() / double(d2 - d1);
 }
 static void report_precise() {
-  double fm = measure_diff(PCNT_UNIT_0, 500, 2500);
-  double fb = measure_diff(PCNT_UNIT_1, 2000, 11000);
-  double fl = measure_diff(PCNT_UNIT_2, 100000, 600000);
+  int64_t dummy; measure_counts(PCNT_UNIT_0, 300, &dummy); measure_counts(PCNT_UNIT_0, 2850, &dummy);  // warm-up
+  double fm = measure_diff(PCNT_UNIT_0, 300, 2850);
+  double fb = measure_diff(PCNT_UNIT_1, 1000, 11500);
+  double fl = measure_diff(PCNT_UNIT_2, 50000, 740000);
+  // frequencies relative to the crystal; expected values follow from the APLL setting
+  double exp_m = apll_nominal() / 8.0, exp_b = exp_m / 4.0, exp_l = exp_m / 256.0;
+  Serial.printf("vs APLL setting: MCLK %+.1f ppm  BCLK %+.1f ppm  LRCK %+.1f ppm  (APLL nominal %.3f Hz)\n",
+                (fm / exp_m - 1) * 1e6, (fb / exp_b - 1) * 1e6, (fl / exp_l - 1) * 1e6, apll_nominal());
   Serial.printf("PRECISE  MCLK %.5f MHz (%+.0f ppm)  BCLK %.5f MHz (%+.0f ppm)  LRCK %.4f kHz (%+.0f ppm)  ratios %.3f / %.3f\n",
                 fm / 1e6, (fm / 11289600.0 - 1) * 1e6, fb / 1e6, (fb / 2822400.0 - 1) * 1e6,
                 fl / 1e3, (fl / 44100.0 - 1) * 1e6, fm / fl, fb / fl);
@@ -205,6 +220,17 @@ void loop() {
   static uint32_t last = 0;
   if (Serial.available()) {
     int c = Serial.read();
+    if (c == 't') { Serial.printf("T %lld\n", (long long)esp_timer_get_time()); return; }
+    if (c == 'S') {                                     // S<sdm0>,<sdm1>\n : trim the APLL
+      String a = Serial.readStringUntil('\n');
+      int comma = a.indexOf(',');
+      apll_sdm0 = a.substring(0, comma).toInt();
+      if (comma > 0) apll_sdm1 = a.substring(comma + 1).toInt();
+      rtc_clk_apll_coeff_set(0, apll_sdm0, apll_sdm1, apll_sdm2);
+      Serial.printf("APLL set sdm0=%u sdm1=%u sdm2=%u nominal %.3f Hz -> MCLK %.4f Hz\n",
+                    (unsigned)apll_sdm0, (unsigned)apll_sdm1, (unsigned)apll_sdm2, apll_nominal(), apll_nominal() / 8.0);
+      return;
+    }
     if (c == '0') route_outputs(I2S0O_DATA_OUT0_IDX);
     if (c == '8') route_outputs(I2S0O_DATA_OUT8_IDX);
     if (c == 'g') route_outputs(I2S0O_DATA_OUT16_IDX);
@@ -218,5 +244,5 @@ void loop() {
     if (c >= 'a' && c <= 'd') { start_i2s(); route_outputs(sig_base); }
     if (c == 'm' || c == '0' || c == '8' || c == 'g' || (c >= 'a' && c <= 'd')) report();
   }
-  if (millis() - last > 30000) { last = millis(); report(); }
+  (void)last;   // reports only on request ('m' or 'p'), so 't' answers are never delayed
 }

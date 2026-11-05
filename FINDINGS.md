@@ -1459,3 +1459,34 @@ The ratios averaged 256.04 and 64.001. The scatter is random around zero and shr
 proportion to window length: 2 ms windows, 9 ms windows and 500 ms windows respectively.
 That is the 1 microsecond resolution of the ESP32 timer, not the clocks. The earlier
 -250 ppm bit-clock reading was the fixed overhead of the simple method.
+
+**For fun: making it more exact (2026-11-05).**
+
+*Better meter.* The counting windows now use the CPU cycle counter (240 MHz, about 4 ns)
+instead of the 1 microsecond timer. The timing loop runs from internal RAM with a warm-up
+pass, because the first pass from flash was skewed by cache misses. Over four runs, against
+what the PLL setting predicts:
+
+| Signal | Spread |
+|---|---|
+| master clock | -3 to +6 ppm (its 16-bit counter limits windows to 2.9 ms) |
+| bit clock | -5 to +3 ppm |
+| word clock | -5 to +5 ppm |
+
+The ratios came out 256.00 and 64.000 every time.
+
+*Absolute calibration.* `atomclock/calibrate.py` exchanged 1448 timestamp requests with
+the Mac over 5 minutes. It kept the fastest 20 % of round trips (2.65 ms or less) and fit a
+line. Result: **the Atom's crystal runs -0.92 ppm, +-0.11, against the Mac's
+NTP-disciplined clock.**
+
+| | Master clock | Error |
+|---|---|---|
+| before trim, sdm0 = 28 | 11,289,586 Hz | -1.22 ppm |
+| after trim, sdm0 = 29 (now the firmware default) | 11,289,605 Hz | +0.47 ppm |
+
+The word clock after trim is 44,100.02 Hz. One sdm0 step is 1.69 ppm, so +0.47 ppm is the
+closest a single setting gets.
+
+This holds at room temperature. The crystal will drift a few ppm when warm inside the
+speaker, which is irrelevant for audio.
