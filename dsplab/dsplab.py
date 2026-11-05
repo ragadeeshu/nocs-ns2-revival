@@ -82,6 +82,11 @@ def data_bin(extra_reg=0x1c, extra_val=0, regs=()):
     for r in regs: b += struct.pack(">I", 0x81C00000 | r)       # OS read request (AN298)
     return b
 
+SAMPLE = (PORTD, 0x0C, 0, 0, F["GPIOPinRead"] | 1)   # bit3 = SCP_BSY, bit2 = SCP_IRQ (both active low)
+
+def lines(v):
+    return ("BSY-low " if not v & 8 else "BSY-high") + (" IRQ-low" if not v & 4 else " IRQ-high")
+
 def boot_calls():
     """Full DSP boot as dsp_boot does it, plus one extra hardware-config message."""
     return [call("GPIOPinWrite", PORTB, 1, 0),            # amp held in reset during boot
@@ -91,11 +96,14 @@ def boot_calls():
             call("dsp_send_cmd5", 0x80), call("dsp_read_status_cmp", 0, 0, 0, 1),
             call("dsp_upload", ULD2, ULD2_LEN), call("dsp_read_status_cmp", 0, 0, 0, 2),
             call("dsp_send_cmd5", 0x40), call("dsp_read_status_cmp", 0, 0, 0, 4),
-            call("dsp_upload", HWCFG, HWCFG_LEN),
-            call("dsp_upload", EXTRA, 8),                 # <- the extra / candidate message
-            call("dsp_upload", FWCFG, FWCFG_LEN),
-            call("dsp_upload", KICK, KICK_LEN),
-            call("dsp_upload", AUX_ROUTE, 0x10)]
+            call("dsp_upload", HWCFG, HWCFG_LEN), SAMPLE,
+            call("dsp_upload", EXTRA, 8), SAMPLE,         # <- the extra / candidate message
+            call("dsp_upload", FWCFG, FWCFG_LEN), SAMPLE,
+            call("dsp_upload", KICK, KICK_LEN), SAMPLE,
+            call("delay_ms", 300), SAMPLE,
+            call("dsp_upload", AUX_ROUTE, 0x10), SAMPLE]
+BOOT_SAMPLES = {13: "after hw config", 15: "after extra msg", 17: "after fw config",
+                19: "after KICKSTART", 21: "300 ms later", 23: "after AUX route"}
 BOOT_CHECKS = {3: "BOOT_START", 5: "BOOT_SUCCESS", 7: "BOOT_START#2", 9: "BOOT_SUCCESS#2", 11: "APP_START"}
 
 def read_msg_calls():
@@ -128,12 +136,14 @@ proc regval {name} { regexp {0x[0-9a-fA-F]+} [reg $name] v; return [expr {$v}] }
 proc thread_halt {} {
     for {set i 0} {$i < 50} {incr i} {
         halt
-        if {([regval xPSR] & 0x1ff) == 0} { return 1 }
+        if {([regval xpsr] & 0x1ff) == 0} { return 1 }
         resume; sleep 15
     }
     return 0
 }
 proc run_routine {timeout_ms} {
+    # never start the routine from inside an interrupt handler: SysTick would be blocked
+    if {![thread_halt]} { echo "ERR not in thread mode"; return 0 }
     mwb 0x2000005d 1 ;# g_sys_ready: DSP helpers are no-ops without it
     mwb 0x2000008e 0 ;# clear the sticky DSP handshake error
     reg lr 0xb5      ;# return into the bootloader's 'b .' at 0xb4
@@ -155,8 +165,10 @@ proc scl {v} { mww 0x40005010 [expr {$v ? 0xff : 0}] }
 proc sda {v} { mww 0x40005020 [expr {$v ? 0xff : 0}] }
 proc sda_dir {out} { set d [rd32 0x40005400]; mww 0x40005400 [expr {$out ? ($d | 0x08) : ($d & ~0x08)}] }
 proc sda_get {} { return [expr {[rd32 0x40005020] ? 1 : 0}] }
-proc i2c_start {} { sda_dir 1; sda 1; scl 1; sda 0; scl 0 }
-proc i2c_stop {} { sda_dir 1; sda 0; scl 1; sda 1 }
+proc scl_dir {out} { set d [rd32 0x40005400]; mww 0x40005400 [expr {$out ? ($d | 0x04) : ($d & ~0x04)}] }
+proc i2c_start {} { scl_dir 1; sda_dir 1; sda 1; scl 1; sda 0; scl 0 }
+proc i2c_stop {} { scl_dir 1; sda_dir 1; sda 0; scl 1; sda 1 }
+proc i2c_release {} { scl_dir 0; sda_dir 0 }
 proc i2c_wb {b} {
     sda_dir 1
     for {set i 7} {$i >= 0} {incr i -1} { sda [expr {($b >> $i) & 1}]; scl 1; scl 0 }
@@ -182,43 +194,69 @@ proc amp_wr {r v} {
     set a [expr {[i2c_wb 0x36] | [i2c_wb $r] | [i2c_wb $v]}]; i2c_stop
     echo [format "AMP wr 0x%02x <- 0x%02x  (nack %d)" $r $v $a]
 }
+proc bswap {v} { return [expr {(($v & 0xff) << 24) | ((($v >> 8) & 0xff) << 16) | ((($v >> 16) & 0xff) << 8) | (($v >> 24) & 0xff)}] }
+proc try_extra {op reg val} {
+    # extra hardware-config message, big-endian: (op | reg) val ; op 0x81400000 = OR, 0x81000000 = write
+    mww 0x20001440 [bswap [expr {$op | $reg}]]
+    mww 0x20001444 [bswap $val]
+    if {![run_routine 15000]} { echo "ERR boot did not finish"; return }
+    set ok 1
+    foreach i {3 5 7 9 11} { if {[rd32 [expr {0x20001500 + 4*$i}]] != 0} { set ok 0 } }
+    i2c_stop
+    amp_wr 0x00 0x00; amp_wr 0x02 0x00
+    resume; sleep 600; halt
+    set c [amp_rd 0x00]; set e [amp_rd 0x02]
+    i2c_release
+    echo [format "CAND op=0x%08x reg=0x%02x val=0x%08x boot=%d clk=0x%02x err=0x%02x" $op $reg $val $ok $c $e]
+}
 proc amp_status {} {
     amp_wr 0x02 0x00        ;# clear the sticky error bits
     resume; sleep 400; halt ;# let clocks (if any) run for a while
     set e [amp_rd 0x02]
     set c [amp_rd 0x00]
+    i2c_release
     echo [format "AMPSTATUS err=0x%02x clk=0x%02x" $e $c]
 }
 '''
 
-def tcl_script(mode, ncalls, timeout_ms, extra_tcl=""):
+def tcl_script(mode, phases, timeout_ms, extra_tcl=""):
+    """phases: list of (ncalls, tcl_after). Results of phase k are echoed as 'RES k.i val'."""
     s = ["init", TCL_LIB,
          'if {![thread_halt]} { echo "ERR could not halt in thread mode"; shutdown }',
-         'echo [format "STATE pc=0x%08x xpsr=0x%08x bco_state=%d sys_ready=%d" [regval pc] [regval xPSR] [expr {[rd32 0x2000015c] & 0xff}] [expr {([rd32 0x2000005c] >> 8) & 0xff}]]']
-    if mode != "ping":
-        s += ["load_image routine.bin 0x20001400 bin", "load_image data.bin 0x20001440 bin",
-              "load_image table.bin 0x20001900 bin",
-              f'if {{![run_routine {timeout_ms}]}} {{ echo "ERR routine did not finish" }}',
-              f"dump_results {ncalls}"]
+         'echo [format "STATE pc=0x%08x xpsr=0x%08x bco_state=%d sys_ready=%d" [regval pc] [regval xpsr] [expr {[rd32 0x2000015c] & 0xff}] [expr {([rd32 0x2000005c] >> 8) & 0xff}]]']
+    if mode not in ("ping",):
+        s += ["load_image routine.bin 0x20001400 bin", "load_image data.bin 0x20001440 bin"]
+        for k, (n, after) in enumerate(phases):
+            s += [f"load_image table{k}.bin 0x20001900 bin",
+                  f'if {{![run_routine {timeout_ms}]}} {{ echo "ERR phase {k} did not finish" }}',
+                  f'echo [format "LATCH {k} %d" [expr {{([rd32 0x2000008c] >> 16) & 0xff}}]]',
+                  f"for {{set i 0}} {{$i < {n}}} {{incr i}} {{ echo [format \"RES {k}.%d 0x%08x\" $i [rd32 [expr {{0x20001500 + 4*$i}}]]] }}",
+                  after]
     s += [extra_tcl, "resume", "shutdown"]
     return "\n".join(s)
 
-def run(mode, calls, data, timeout_ms, extra_tcl=""):
+def run(mode, phases, data, timeout_ms, extra_tcl="", preload=()):
+    """phases: list of (calls, tcl_after). preload: tables written as tableP<k>.bin for custom Tcl."""
     with tempfile.TemporaryDirectory() as td:
-        open(f"{td}/routine.bin", "wb").write(routine())
-        open(f"{td}/table.bin", "wb").write(table_bin(calls) if calls else b"\0" * 4)
-        open(f"{td}/data.bin", "wb").write(data)
-        open(f"{td}/run.tcl", "w").write(tcl_script(mode, len(calls), timeout_ms, extra_tcl))
+        files = [f"{td}/routine.bin", f"{td}/data.bin", f"{td}/run.tcl"]
+        open(files[0], "wb").write(routine())
+        open(files[1], "wb").write(data)
+        for k, calls in enumerate(preload):
+            open(f"{td}/tableP{k}.bin", "wb").write(table_bin(calls)); files.append(f"{td}/tableP{k}.bin")
+        for k, (calls, _) in enumerate(phases):
+            open(f"{td}/table{k}.bin", "wb").write(table_bin(calls)); files.append(f"{td}/table{k}.bin")
+        open(files[2], "w").write(tcl_script(mode, [(len(c), t) for c, t in phases], timeout_ms, extra_tcl))
         subprocess.run(["ssh", "-o", "BatchMode=yes", PI, f"mkdir -p {PI_DIR}"], check=True)
-        subprocess.run(["scp", "-q", "-o", "BatchMode=yes", f"{td}/routine.bin", f"{td}/table.bin",
-                        f"{td}/data.bin", f"{td}/run.tcl", f"{PI}:{PI_DIR}/"], check=True)
+        subprocess.run(["scp", "-q", "-o", "BatchMode=yes", *files, f"{PI}:{PI_DIR}/"], check=True)
     p = subprocess.run(["ssh", "-o", "BatchMode=yes", PI,
                         f"cd {PI_DIR} && openocd -f {OCD_CFG} -f run.tcl 2>&1"],
                        capture_output=True, text=True, timeout=600)
     out = p.stdout
-    res = {int(m.group(1)): int(m.group(2), 16) for m in re.finditer(r"RES (\d+) (0x[0-9a-f]+)", out)}
+    res = {}
+    for m in re.finditer(r"RES (\d+)\.(\d+) (0x[0-9a-f]+)", out):
+        res.setdefault(int(m.group(1)), {})[int(m.group(2))] = int(m.group(3), 16)
     for l in out.splitlines():
-        if re.match(r"(STATE|ERR|AMP|Error|Warn)", l): print("   ", l)
+        if re.match(r"(STATE|ERR|AMP|LATCH|Error)", l): print("   ", l)
     return res, out
 
 def show_boot(res):
@@ -246,6 +284,9 @@ def describe_err(e):
     bad = [n for m, n in names if e & m]
     return "clean: valid clocks" if e == 0 else "errors: " + ", ".join(bad)
 
+def show_samples(r):
+    print("    DSP lines during boot: " + "; ".join(f"{n}: {lines(r.get(i, 0xff))}" for i, n in BOOT_SAMPLES.items()))
+
 def main():
     a = sys.argv[1:]
     if not a: print(__doc__); return
@@ -255,45 +296,54 @@ def main():
     if mode == "ping":
         run("ping", [], b"", 0); return
     regs = [0x1b, 0x1c, 0x1d, 0x2d]
+    boot_amp = boot_calls() + [call("amp_init"), call("delay_ms", 200)]
     if mode == "baseline":
-        calls = boot_calls() + readback_calls(regs) + [call("amp_init"), call("delay_ms", 200)]
-        res, out = run(mode, calls, data_bin(regs=regs), 20000, "amp_rd 0x07\namp_rd 0x05\namp_status")
-        show_boot(res)
-        for r, (wait, b) in zip(regs, decode_msgs(res, len(boot_calls()), len(regs))):
-            # entry layout per read: upload, wait, csC, csA, 0x81, 8 reads, csA  (14 calls)
+        res, out = run(mode, [(boot_amp, "amp_rd 0x07\namp_rd 0x05\namp_status"),
+                              (readback_calls(regs), "")], data_bin(regs=regs), 20000)
+        show_boot(res.get(0, {})); show_samples(res.get(0, {}))
+        for r, (wait, b) in zip(regs, decode_msgs(res.get(1, {}), 0, len(regs))):
             print(f"    DSP reg 0x{r:02x}: irq_wait={'ok' if wait == 0 else 'timeout'} bytes={' '.join(f'{x:02x}' for x in b)}")
-        e, c = amp_err(out); print(f"    amp clock status: {describe_err(e)} (reg0=0x{c:02x})" if e is not None else "    amp: no reading")
+        e, c = amp_err(out)
+        print(f"    amp clock status: {describe_err(e)} (reg0=0x{c:02x})" if e is not None else "    amp: no reading")
     elif mode in ("stall", "try"):
         reg, val = (int(a[1], 16), int(a[2], 16)) if mode == "try" else (0x1c, 0)
-        calls = boot_calls() + [call("amp_init"), call("delay_ms", 100)] + stall_calls()
-        res, out = run(mode, calls, data_bin(reg, val), 25000, "amp_status" if mode == "try" else "")
-        show_boot(res)
-        base = len(boot_calls()) + 2
-        line = []
+        res, out = run(mode, [(boot_amp + stall_calls(), "amp_status" if mode == "try" else "")],
+                       data_bin(reg, val), 30000)
+        r = res.get(0, {}); show_boot(r); show_samples(r)
+        base = len(boot_amp)
+        print("    write test (time after boot, DSP lines, write result):")
         for k in range(20):
-            pd, w = res.get(base + 3 * k, 0), res.get(base + 3 * k + 1)
-            line.append(f"{k*0.6:4.1f}s {'BSY' if not pd & 8 else '   '}{'IRQ' if not pd & 4 else '   '} {'ok' if w == 0 else 'TIMEOUT'}")
-        print("    write test (time, busy/irq lines low?, write result):")
-        for l in line: print("     ", l)
+            pd, w = r.get(base + 3 * k, 0xff), r.get(base + 3 * k + 1)
+            print(f"      {k*0.6:4.1f}s  {lines(pd)}  {'ok' if w == 0 else 'TIMEOUT'}")
         if mode == "try":
             e, c = amp_err(out); print(f"    amp clock status: {describe_err(e)}")
     elif mode == "readmsg":
-        res, out = run(mode, read_msg_calls(), data_bin(), 5000)
-        print(f"    irq_wait={'ok' if res.get(0) == 0 else 'timeout'} bytes={' '.join(f'{res.get(4+j,0)&0xff:02x}' for j in range(8))}")
+        res, out = run(mode, [(read_msg_calls(), "")], data_bin(), 5000)
+        r = res.get(0, {})
+        print(f"    irq_wait={'ok' if r.get(0) == 0 else 'timeout'} bytes={' '.join(f'{r.get(4+j,0)&0xff:02x}' for j in range(8))}")
     elif mode == "scan":
         reg = int(a[1], 16)
         bits = range(32)
         if len(a) > 2:
             if "-" in a[2]: lo, hi = map(int, a[2].split("-")); bits = range(lo, hi + 1)
             else: bits = [int(x) for x in a[2].split(",")]
-        for b in bits:
-            calls = boot_calls() + [call("amp_init"), call("delay_ms", 200)]
-            print(f"  OR reg 0x{reg:02x} with bit {b} (0x{1<<b:08x}):")
-            res, out = run(mode, calls, data_bin(reg, 1 << b), 15000, "amp_status")
-            ok = show_boot(res)
-            e, c = amp_err(out); print(f"    amp clock status: {describe_err(e)}")
-            if e == 0:
-                print("    >>> amp reports clean clocks: candidate found"); break
+        tcl = "load_image tableP0.bin 0x20001900 bin\n"
+        tcl += "try_extra 0x81400000 0x1c 0\n"               # control: harmless OR 0
+        tcl += "".join(f"try_extra 0x81400000 0x{reg:02x} 0x{1<<b:08x}\n" for b in bits)
+        import time; t0 = time.time()
+        res, out = run(mode, [], data_bin(), 15000, tcl, preload=[boot_amp])
+        print(f"    ({time.time()-t0:.0f} s)")
+        for m in re.finditer(r"CAND op=(\S+) reg=(\S+) val=(\S+) boot=(\d) clk=(\S+) err=(\S+)", out):
+            flag = "  <<< amp clock register changed" if int(m.group(5), 16) != 0 else ""
+            print(f"    OR 0x{int(m.group(2),16):02x} |= {m.group(3)}: boot={'ok' if m.group(4)=='1' else 'FAIL'} amp clk=0x{int(m.group(5),16):02x} err=0x{int(m.group(6),16):02x}{flag}")
+    elif mode == "probe":
+        osregs = [0x0003, 0x0044, 0x0001]
+        tcl = ("amp_rd 0x02\namp_rd 0x00\namp_wr 0x00 0x00\namp_wr 0x02 0x00\n"
+               "resume; sleep 600; halt\namp_rd 0x00\namp_rd 0x02\ni2c_release")
+        res, out = run(mode, [(boot_amp, tcl), (readback_calls(osregs), "")], data_bin(regs=osregs), 20000)
+        show_boot(res.get(0, {}))
+        for r, (wait, b) in zip(osregs, decode_msgs(res.get(1, {}), 0, len(osregs))):
+            print(f"    DSP OS index 0x{r:04x}: irq_wait={'ok' if wait == 0 else 'timeout'} bytes={' '.join(f'{x:02x}' for x in b)}")
     else:
         print(__doc__)
 

@@ -1332,3 +1332,38 @@ Both routes still need the MCU firmware patched past the module wait, and the am
   A power cycle undoes everything. With the module unplugged nothing else drives that line,
   so a wrong bit cannot cause contention. Needs a JTAG script that runs the DSP boot steps
   with a modified block placed in MCU RAM.
+
+## Software-only clock tests over JTAG (2026-11-05)
+Tool: `dsplab/dsplab.py`. A tiny call-table executor sits in spare MCU RAM and calls the
+firmware's own DSP functions. Each run hardware-resets and fully re-boots the DSP. The amp
+is read over a JTAG bit-banged I2C. Module unplugged, RAM-only, no flash writes. UART log:
+`logs/20261105-132625-115200-dsplab.log`.
+
+| Test | Result |
+|---|---|
+| DSP boot (factory config) | all five boot checks passed, in every one of ~170 boots this session |
+| DSP busy/message lines after boot | busy high, message line high, at every step through KICKSTART |
+| **Stall test**: one write every 0.6 s for 12 s, minimal boot (no FullSound / volume writes) | **no stall**: every write accepted, lines stayed high |
+| DSP register read-back (OS read request `0x81C0HHHH`), including documented variables 0x0003/0x0044/0x0001 | no reply within 500 ms |
+| Amp I2C | works: ACKs, reads back what the firmware wrote (07=ff, 05=20, 00=6c) |
+| Amp error register 0x02 with no clocks | 0x01 (reserved bit only). Its errors flag clock *changes*, not absence, so it is no detector |
+| Amp clock register 0x00 with no clocks | a written 0x00 stays 0x00, so no auto-detection is happening (negative control) |
+| **Scan**: OR each single bit 0-31 into DSP registers 0x1b, 0x1c, 0x1d, 0x2d, 0x2e (160 boots) | **none** made the amp's clock register change |
+
+Conclusions:
+- **No single-bit setting found** that makes the DSP drive its master clock. This is not
+  proof that none exists:
+  - the detector has no positive control
+  - a master-clock mode may need a multi-bit field, a cleared bit, or another register
+- **The 5 s stall from 3 Nov is not caused by the boot itself.** A minimal boot plus
+  periodic writes ran 12 s without it. It needs something in the firmware's full sequence:
+  FullSound/volume writes, the 200 ms verify value, or main-loop activity. The earlier
+  link "no clock, therefore stall" is withdrawn; the stall is unexplained.
+- **Route B (external clock) is now the practical path.** It also provides the missing
+  positive control: with real clocks on the pads, the amp detector, the DSP and AUX audio
+  can all be checked, by ear if need be.
+
+Tool bug found and fixed during the run: after an amp check the MCU could be left halted
+inside an interrupt handler, and the next boot then ran in handler mode with SysTick
+blocked, so it hung. `run_routine` now always re-halts in thread mode first. Recovery was a
+JTAG core reset (`reset run`), which rebooted the firmware normally.
