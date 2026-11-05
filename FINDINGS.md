@@ -1210,3 +1210,55 @@ pins (6/8) and the register decode is wrong somewhere. To check next:
 - DSP pins 6 and 8 against converter pins 7/8 and the BR pads.
 - Converter pin 7 and the BR pads in resistance mode.
 - Where the converter's data output (pin 9) goes: a DSP input or the module.
+
+Third round (2026-11-05):
+
+| From | To | Reading |
+|---|---|---|
+| U210 DSP pin 6 (DAI1_LRCLK) | U209 converter pin 7 (LRCK) | connected |
+| U210 DSP pin 8 (DAI1_SCLK) | U209 converter pin 8 (BCK) | connected |
+| U209 converter pin 8 (BCK) | `BR_BCLK` pad | connected |
+| U209 converter pin 7 (LRCK) | `BR_LRCK` pad | connected |
+| U209 converter pin 9 (DOUT) | U210 DSP pin 15 (DAI2_DATA0) | 33 Ohm |
+
+**The audio clock and data wiring, as measured:**
+- **Master clock (module, J200):** to DSP pin 25 (DAO_MCLK) and converter pin 6 (SCKI),
+  and through 100 Ohm to amp pin 15 (MCLK). Test pad `AMP_MCLK`.
+- **Input bit/word clock (module, pads `BR_BCLK`/`BR_LRCK`):** to DSP pins 8/6 (DAI1
+  clocks) and converter pins 8/7.
+- **AUX audio data:** converter pin 9, through 33 Ohm, to DSP pin 15 (DAI2_DATA0).
+- **AirPlay audio data** (`BR_SD`): presumably DSP pin 10 (DAI1_DATA0); not yet measured.
+- **DSP to amp:** pins 23/21/20 to amp pins 21/20/22; not yet measured. The amp pads are
+  `AMP_CLK`/`AMP_LRCLK`/`AMP_SDIN`.
+
+**Correction to my configuration decode:** the input clocks arrive on DSP pins 6/8 (DAI1),
+not 17/18 (DAI2). The firmware's register-0x15 value worked on this board with a live
+module, so it must select pins 6/8. Either the manual's table 4-5/4-6 labels are swapped or
+I misread the field. The wiring settles it either way.
+
+**The module supplied all three clocks (master, bit, word) for the whole audio chain.**
+
+### Fix plan: replace the module's three clocks
+**Option A, the DSP becomes the clock master.** Three jumper wires:
+1. DSP pin 43 (XTAL_OUT, 24.576 MHz) to the master-clock line, for example the `AMP_MCLK`
+   pad. A small series resistor (33-47 Ohm) at the source is good practice.
+2. The DSP's output bit clock (pin 23, likely the `AMP_CLK` pad) to `BR_BCLK`.
+3. The DSP's output word clock (pin 21, likely the `AMP_LRCLK` pad) to `BR_LRCK`.
+
+Plus documented DSP configuration words sent at boot, and the MCU patch past the module
+wait:
+- output clock ratio 512 Fs (DS734UM7 table 6-4, value 5)
+- SAMPLE_RATE 48 kHz
+
+Rates check out:
+- **Amp:** TAS5710 MCLK range 2.8224-24.576 MHz, 512 Fs listed, auto-detects.
+- **Converter:** auto-detects 512 Fs in slave mode, needs 64 BCK per frame, which DAO
+  value 5 gives.
+
+Cost: the factory tuning runs at 48 kHz instead of 44.1, so about 9 % high in frequency.
+The module must then stay unplugged, since it would fight these clocks.
+
+**Option B, an external clock source** (ESP32 or similar) drives the three module lines at
+44.1 kHz with an 11.2896 MHz master clock (256 Fs, the DSP's default ratio). The factory
+tuning stays exact and the DSP configuration is unchanged; only the MCU patch is needed.
+It needs a microcontroller pin that can output the master clock.

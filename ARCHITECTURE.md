@@ -204,7 +204,7 @@ manual's tables 4-2 to 4-7 and 6-2:
 |---|---|
 | `8180001c ffffdfff`, `8180001d ffffdfff` | output port: **DAO_MCLK is an input** (pin 25); the DSP generates DAO_SCLK/DAO_LRCLK from it |
 | `81800010..14 feef0000` + `81400010..14 00001f00` | all input channels: left-justified 24-bit |
-| `81000015 15580000` | chip = CS48520; **both input data lines are clocked by DAI2_SCLK/DAI2_LRCLK** (pins 18/17) |
+| `81000015 15580000` | chip = CS48520; input clock source. The manual's table reads this as DAI2 clocks (pins 18/17), but the board wires the input clocks to the DAI1 pins 6/8 and audio worked, so in practice it selects pins 6/8 |
 | `81000044 15` | PLL_STANDARD_CONFIG (AN298): XTI reference 24.576 MHz (Y201), core 152 MHz |
 | `81000001 1` | IO_CONFIG (AN298): 4-channel PCM input mode |
 | `81000027 0`, `d50000xx` | DAO data format / post-processing settings |
@@ -388,6 +388,19 @@ sits in between.
    own output clocks reach the converter.
 5. **U209 pins 10, 11, 12** to pin 5 (GND) and pin 4 (3.3 V). Both mode pins low means the
    converter is a clock slave; either high means it makes its own clocks.
+
+### Audio clock and data wiring (bench, 2026-11-05)
+| Line | Source | Goes to |
+|---|---|---|
+| master clock | module (J200), pad `AMP_MCLK` | DSP pin 25, converter pin 6, amp pin 15 (via 100 Ohm) |
+| input bit clock | module, pad `BR_BCLK` | DSP pin 8, converter pin 8 |
+| input word clock | module, pad `BR_LRCK` | DSP pin 6, converter pin 7 |
+| AUX audio data | converter pin 9 | DSP pin 15 (via 33 Ohm) |
+| AirPlay audio data | module, pad `BR_SD` | presumably DSP pin 10 (not measured) |
+| amp bit/word clock, data | DSP pins 23/21/20 (output port, DSP is master) | amp pins 21/20/22 (not measured) |
+
+The module supplied all three clocks. Without it no part of the audio chain is clocked.
+The fix plan is in FINDINGS.md, "Fix plan: replace the module's three clocks".
 
 ## Open hardware questions (need the board)
 1. What drives **PE2** (forces AUX)? Not on the AUX cable.
