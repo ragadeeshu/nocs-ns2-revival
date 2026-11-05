@@ -1490,3 +1490,21 @@ closest a single setting gets.
 
 This holds at room temperature. The crystal will drift a few ppm when warm inside the
 speaker, which is irrelevant for audio.
+
+**Does load on the Atom matter? (2026-11-05)** After setup no CPU is involved: the PLL clocks
+the I2S block, which loops its pattern by DMA from internal RAM. The only plausible
+indirect effect is DMA starvation. The bit and word clocks would then stall while the
+master clock runs on. Test, firmware commands `L` (load) / `u` (check) / `X` (control):
+- **Load modes:** a task on the other core doing continuous 64 KB SRAM copies and float
+  math, about 85 % busy; then additionally continuous Wi-Fi scans.
+- **Starvation detector:** the I2S "transmit FIFO empty" interrupt flag, cleared and then
+  checked after 3 s. Positive control: stopping the DMA for 5 ms sets it to 1. An earlier
+  "control", the doubled bck rate, was invalid: it broke the I2S clocking itself, not the
+  data supply, and did not set the flag.
+- **Result:** no starvation at idle, under CPU and memory load, or under CPU, memory and
+  Wi-Fi load (14 back-to-back checks, about 42 s). Frequencies stayed within the meter's
+  scatter (within +11 ppm) and the ratios stayed 256.00 / 64.000 in every mode.
+
+Not tested: jitter (needs a scope). Wi-Fi bursts could add supply noise, so the radio stays
+off in the final build. The Atom resets when the Mac closes its serial port, a test-setup
+quirk; the clocks restart about 1 s later.

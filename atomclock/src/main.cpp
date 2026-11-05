@@ -27,6 +27,7 @@
 #include "esp_heap_caps.h"
 #include "esp_timer.h"
 #include "esp_cpu.h"
+#include <WiFi.h>
 
 static const gpio_num_t PIN_MCLK = GPIO_NUM_22, PIN_BCLK = GPIO_NUM_19, PIN_LRCK = GPIO_NUM_23;
 static const int SAMPLES = 256;          // one word-clock period = 256 master clocks
@@ -199,6 +200,35 @@ static void report() {
                 fl > 0 ? fm / fl : 0, fl > 0 ? fb / fl : 0);
 }
 
+// ---- load generator (core 0), to test whether CPU/memory/radio load disturbs the clocks ----
+static volatile int load_mode = 0;                 // 0 idle, 1 CPU + memory copying, 2 also Wi-Fi scans
+static uint8_t load_a[32768], load_b[32768];
+static void load_task(void *) {
+  bool wifi_on = false;
+  for (;;) {
+    if (load_mode >= 1) {
+      for (int i = 0; i < 8; i++) {               // ~85 % busy: bursts of SRAM traffic and math
+        memcpy(load_b, load_a, sizeof load_a); memcpy(load_a, load_b, sizeof load_b);
+        volatile float x = 1.0f; for (int k = 0; k < 2000; k++) x = x * 1.0001f + 0.5f;
+      }
+    }
+    if (load_mode == 2) {
+      if (!wifi_on) { WiFi.mode(WIFI_STA); wifi_on = true; }
+      if (WiFi.scanComplete() != WIFI_SCAN_RUNNING) WiFi.scanNetworks(true);   // results not used
+    } else if (wifi_on) { WiFi.scanDelete(); WiFi.mode(WIFI_OFF); wifi_on = false; }
+    vTaskDelay(1);                                 // let the idle task feed the watchdog
+  }
+}
+// Latch check: clear the I2S interrupt flags, wait, and report whether the transmit FIFO ever
+// ran empty (an underrun would stall the bit/word-clock pattern while the master clock runs on).
+static void underrun_check(int ms) {
+  I2S0.int_clr.val = 0xffffffff;
+  delay(ms);
+  Serial.printf("UNDERRUN check %d ms, load=%d: tx_fifo_empty=%d tx_hung=%d out_dscr_err=%d out_total_eof=%d\n",
+                ms, load_mode, (int)I2S0.int_raw.tx_rempty, (int)I2S0.int_raw.tx_hung,
+                (int)I2S0.int_raw.out_dscr_err, (int)I2S0.int_raw.out_total_eof);
+}
+
 void setup() {
   Serial.begin(115200);
   delay(300);
@@ -213,6 +243,7 @@ void setup() {
   uint32_t f = rtc_clk_apll_coeff_calc(90316800, &od, &s0, &s1, &s2);
   Serial.printf("APLL target 90316800 Hz: IDF would pick %u Hz (o_div=%u sdm0=%u sdm1=%u sdm2=%u); we set o_div=0 sdm0=28 sdm1=8 sdm2=5\n",
                 (unsigned)f, (unsigned)od, (unsigned)s0, (unsigned)s1, (unsigned)s2);
+  xTaskCreatePinnedToCore(load_task, "load", 4096, nullptr, 1, nullptr, 0);
   Serial.println("expect: MCLK 11.2896 MHz, BCLK 2.8224 MHz, LRCK 44.100 kHz, ratios 256 / 64");
 }
 
@@ -235,6 +266,15 @@ void loop() {
     if (c == '8') route_outputs(I2S0O_DATA_OUT8_IDX);
     if (c == 'g') route_outputs(I2S0O_DATA_OUT16_IDX);
     if (c == 'p') report_precise();
+    if (c == 'u') underrun_check(3000);
+    if (c == 'X') {                                  // positive control: starve the I2S on purpose
+      I2S0.int_clr.val = 0xffffffff;
+      I2S0.out_link.stop = 1; delayMicroseconds(5000);
+      int empty_while_stopped = I2S0.int_raw.tx_rempty;
+      start_i2s(); route_outputs(sig_base);          // clean restart of the pattern
+      Serial.printf("CONTROL DMA stopped 5 ms: tx_fifo_empty=%d (1 = the flag detects starvation)\n", empty_while_stopped);
+    }
+    if (c == 'L') { load_mode = (load_mode + 1) % 3; Serial.printf("LOAD mode %d\n", load_mode); }
     if (c == 'w') { mclk_from_ws = !mclk_from_ws; route_outputs(sig_base); report(); }
     // runtime clock experiments: restart I2S with other dividers / sample width
     if (c == 'a') { cfg_n = 2; cfg_m = 2; cfg_bits = 16; }
