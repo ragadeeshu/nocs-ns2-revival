@@ -1187,3 +1187,26 @@ connector.
 
 All three still need the MCU firmware patched past the module wait, and the converter's bit
 and word clocks are still to be traced.
+
+Second round (2026-11-05):
+
+| From | To | Reading | Meaning |
+|---|---|---|---|
+| U210 DSP pin 25 (master clock) | a J200 contact | beep | **the module supplied the master clock** |
+| U209 converter pins 10, 11 (MD0, MD1) | U209 pin 5 (GND) | connected | **the converter is a clock slave**; it needs bit and word clocks from outside |
+| U209 converter pin 8 (BCK) | a J200 contact | beep | **the module supplied the converter's bit clock** |
+| U209 converter pin 7 (LRCK) | J200 | no beep | not direct; may pass a series resistor (no beep at ~100 Ohm), to be measured in resistance mode |
+| U210 DSP pins 18/17 (DAI2_SCLK/LRCLK) | `BR_BCLK`/`BR_LRCK` pads | 1 kOhm or more | not a direct connection |
+| U210 DSP pins 18/17 | U209 pins 8/7 | nothing notable | not connected |
+
+**Confirmed: the module was the clock master for the whole audio chain.** It supplied the
+master clock to the DSP's output port, the converter and the amp, and the bit clock to the
+converter. Without it the AUX converter cannot run at all, whatever the firmware does.
+
+**Does not fit yet:** the firmware configures both DSP input data lines to be clocked from
+DAI2_SCLK/DAI2_LRCLK (pins 18/17), yet those pins show no connection to the converter or
+the BR pads. Either the count was off, or the input clocks reach the DSP on the DAI1 clock
+pins (6/8) and the register decode is wrong somewhere. To check next:
+- DSP pins 6 and 8 against converter pins 7/8 and the BR pads.
+- Converter pin 7 and the BR pads in resistance mode.
+- Where the converter's data output (pin 9) goes: a DSP input or the module.

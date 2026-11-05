@@ -306,7 +306,9 @@ unmutes the amp.
 
 The DSP configuration above says what the DSP needs from outside: a master clock on
 DAO_MCLK and bit/word clocks on DAI2. Its core runs from its own crystal (Y201).
-**Bench-confirmed (2026-11-05): the master clock came from the module side.** DSP pin 25
+**Bench-confirmed (2026-11-05): the module was the audio clock master.** DSP pin 25 beeps
+to a J200 contact, the converter is strapped as a clock slave (MD0/MD1 to GND) and its bit
+clock (pin 8) also goes to J200. DSP pin 25
 connects directly to the converter's system clock, through 100 Ohm to the amp's master
 clock, and directly to the `AMP_MCLK` pad by J200. It does not connect to the DSP's crystal
 output (pin 43). The module was the audio clock master for the DSP, the AUX ADC and the
