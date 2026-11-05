@@ -1401,3 +1401,47 @@ either.
 blind. Route B (external clocks on `AMP_MCLK`, `BR_BCLK`, `BR_LRCK`) remains the path.
 Earlier logs also rule out "the dead module still supplies clocks": the stall happened
 with the dead module plugged in (`audioup2/4`, 3 Nov).
+
+## Atom Lite clock generator works (2026-11-05)
+`atomclock/` (PlatformIO, built with the repo-local toolchain in `tools/`) turns the Atom
+Lite into the three clocks the dead module used to supply.
+
+**Design.** The ESP32's I2S0 runs in parallel (LCD) output mode from the audio PLL, which
+is set to 90.3168 MHz: sdm2=5, sdm1=8, sdm0=28, o_div=0, the same coefficients ESP-IDF
+itself computes. The dividers are clkm 2, then bck 2, then the parallel mode's own /2:
+- **Master clock (G22):** the I2S sample clock itself (WS/WR signal), 11.2896 MHz =
+  256 x 44.1 kHz.
+- **Bit clock (G19):** a looping 256-sample DMA pattern, changing every 2 samples.
+- **Word clock (G23):** the same pattern, changing every 128 samples.
+
+The bit and word clocks change on sample-clock edges, so all three are locked by
+construction. The CPU is not involved after start-up.
+
+**Self-test, no scope.** The output pads keep their input buffers, and the pulse counters
+count their own edges:
+
+| Signal | Target | Measured |
+|---|---|---|
+| master clock | 11.2896 MHz | 11.28 MHz (2 ms window) |
+| bit clock | 2.8224 MHz | 2.8217 MHz (10 ms window) |
+| word clock | 44.100 kHz | 44.100 kHz (500 ms window) |
+
+Ratios measured 255.8 and 63.99 against 256 and 64. The shortfall is the fixed start/stop
+overhead of the short counting windows; the 500 ms word-clock reading is exact.
+
+**Dead ends on the way:**
+- 16-bit parallel data appears on I2S data outputs 8-23, not 0-15.
+- In parallel mode the sample rate is half the bit-clock divider output.
+- `clkm_div_num` 1 behaves like 2.
+- bck divider 1 doubles the rate but the DMA cannot keep up: the pattern breaks, giving
+  44.97 kHz and wrong ratios.
+- So a master clock built from a data bit toggling every sample (needs 22.58 MHz samples)
+  is not feasible. Using the WS sample clock as the master clock is.
+
+**Not measurable without a scope:** the master clock's duty cycle (the TAS5710 wants
+40-60 %) and jitter.
+
+**Next (needs soldering, next week).** Wire G22 to `AMP_MCLK`, G19 to `BR_BCLK`, G23 to
+`BR_LRCK`, and GND to ground, with the module unplugged. Then boot the DSP and unmute the
+amp over JTAG and play AUX. The DSP accepting more than 30 writes after boot, and the amp's
+clock register auto-filling, also become checkable.

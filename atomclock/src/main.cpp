@@ -6,7 +6,10 @@
 //   G22  master clock  11.2896 MHz  (256 x 44.1 kHz)  -> pad AMP_MCLK
 //   G19  bit clock      2.8224 MHz  ( 64 x 44.1 kHz)  -> pad BR_BCLK
 //   G23  word clock       44.1 kHz                    -> pad BR_LRCK
-// Sample rate 22.5792 MHz = APLL 90.3168 MHz / 2 (clkm) / 2 (bck); MCLK toggles every sample.
+// The I2S sample clock itself (WS/WR clock in parallel mode) is the master clock: APLL 90.3168 MHz
+// / 2 (clkm) / 2 (bck) / 2 (parallel mode) = 11.2896 MHz. The bit and word clocks are data bits that
+// change once per sample, so they are locked to the master clock by construction.
+// (Toggling a data bit every sample needs twice the sample rate, which the DMA cannot sustain.)
 //
 // Self-test: each output pad keeps its input buffer enabled and a pulse counter (PCNT) counts
 // its rising edges, so the firmware measures its own pins. Serial 115200:
@@ -25,10 +28,11 @@
 #include "esp_timer.h"
 
 static const gpio_num_t PIN_MCLK = GPIO_NUM_22, PIN_BCLK = GPIO_NUM_19, PIN_LRCK = GPIO_NUM_23;
-static const int SAMPLES = 512;          // one word-clock period
+static const int SAMPLES = 256;          // one word-clock period = 256 master clocks
 static uint16_t *buf;
 static lldesc_t *desc;
-static int sig_base = I2S0O_DATA_OUT0_IDX;
+static int sig_base = I2S0O_DATA_OUT16_IDX;
+static bool mclk_from_ws = true;
 
 static void route_outputs(int base) {
   sig_base = base;
@@ -37,7 +41,8 @@ static void route_outputs(int base) {
     esp_rom_gpio_pad_select_gpio(pins[i]);
     gpio_set_direction(pins[i], GPIO_MODE_INPUT_OUTPUT);   // keep the input buffer for PCNT
     gpio_pullup_dis(pins[i]); gpio_pulldown_dis(pins[i]);
-    esp_rom_gpio_connect_out_signal(pins[i], base + i, false, false);
+    int sig = (i == 0 && mclk_from_ws) ? I2S0O_WS_OUT_IDX : base + i;
+    esp_rom_gpio_connect_out_signal(pins[i], sig, false, false);
     gpio_set_drive_capability(pins[i], GPIO_DRIVE_CAP_2);
   }
 }
@@ -49,6 +54,7 @@ static void start_apll() {
   rtc_clk_apll_coeff_set(0, 28, 8, 5);
 }
 
+static int cfg_n = 2, cfg_m = 2, cfg_bits = 16;
 static void start_i2s() {
   periph_module_enable(PERIPH_I2S0_MODULE);
   periph_module_reset(PERIPH_I2S0_MODULE);
@@ -62,15 +68,15 @@ static void start_i2s() {
   dev->conf2.val = 0;
   dev->conf2.lcd_en = 1;                  // parallel output mode
   dev->sample_rate_conf.val = 0;
-  dev->sample_rate_conf.tx_bits_mod = 16;
-  dev->sample_rate_conf.rx_bits_mod = 16;
-  dev->sample_rate_conf.tx_bck_div_num = 2;
-  dev->sample_rate_conf.rx_bck_div_num = 2;
+  dev->sample_rate_conf.tx_bits_mod = cfg_bits;
+  dev->sample_rate_conf.rx_bits_mod = cfg_bits;
+  dev->sample_rate_conf.tx_bck_div_num = cfg_m;
+  dev->sample_rate_conf.rx_bck_div_num = cfg_m;
   dev->clkm_conf.val = 0;
   dev->clkm_conf.clka_en = 1;             // clock source: APLL
   dev->clkm_conf.clkm_div_a = 1;
   dev->clkm_conf.clkm_div_b = 0;          // no fractional part
-  dev->clkm_conf.clkm_div_num = 2;
+  dev->clkm_conf.clkm_div_num = cfg_n;
   dev->clkm_conf.clk_en = 1;
   dev->fifo_conf.val = 0;
   dev->fifo_conf.tx_fifo_mod_force_en = 1;
@@ -89,10 +95,10 @@ static void start_i2s() {
   dev->timing.val = 0;
 
   // one circular DMA descriptor over one word-clock period
-  buf = (uint16_t *)heap_caps_malloc(SAMPLES * 2, MALLOC_CAP_DMA);
-  desc = (lldesc_t *)heap_caps_malloc(sizeof(lldesc_t), MALLOC_CAP_DMA);
+  if (!buf) buf = (uint16_t *)heap_caps_malloc(SAMPLES * 2, MALLOC_CAP_DMA);
+  if (!desc) desc = (lldesc_t *)heap_caps_malloc(sizeof(lldesc_t), MALLOC_CAP_DMA);
   for (int k = 0; k < SAMPLES; k++) {
-    uint16_t v = (k & 1) | (((k >> 2) & 1) << 1) | (((k >> 8) & 1) << 2);
+    uint16_t v = (((k >> 1) & 1) << 1) | (((k >> 7) & 1) << 2);   // bit1 = BCLK (4 samples), bit2 = LRCK (256)
     buf[k] = v | (v << 8);                // same pattern in both bytes (bit-mapping quirks)
   }
   memset(desc, 0, sizeof(lldesc_t));
@@ -140,8 +146,8 @@ static void report() {
   double fm = measure(PCNT_UNIT_0, 2000);     // ~22.6k counts
   double fb = measure(PCNT_UNIT_1, 10000);    // ~28.2k counts
   double fl = measure(PCNT_UNIT_2, 500000);   // ~22k counts
-  Serial.printf("base=%d  MCLK %.4f MHz  BCLK %.4f MHz  LRCK %.3f kHz  ratios %.2f / %.2f\n",
-                sig_base - I2S0O_DATA_OUT0_IDX, fm / 1e6, fb / 1e6, fl / 1e3,
+  Serial.printf("N=%d M=%d bits=%d base=%d mclk=%s  MCLK %.4f MHz  BCLK %.4f MHz  LRCK %.3f kHz  ratios %.2f / %.2f\n",
+                cfg_n, cfg_m, cfg_bits, sig_base - I2S0O_DATA_OUT0_IDX, mclk_from_ws ? "ws" : "bit0", fm / 1e6, fb / 1e6, fl / 1e3,
                 fl > 0 ? fm / fl : 0, fl > 0 ? fb / fl : 0);
 }
 
@@ -154,7 +160,7 @@ void setup() {
   setup_pcnt(PCNT_UNIT_2, PIN_LRCK);
   start_apll();
   start_i2s();
-  route_outputs(I2S0O_DATA_OUT0_IDX);
+  route_outputs(I2S0O_DATA_OUT16_IDX);
   uint32_t od, s0, s1, s2;
   uint32_t f = rtc_clk_apll_coeff_calc(90316800, &od, &s0, &s1, &s2);
   Serial.printf("APLL target 90316800 Hz: IDF would pick %u Hz (o_div=%u sdm0=%u sdm1=%u sdm2=%u); we set o_div=0 sdm0=28 sdm1=8 sdm2=5\n",
@@ -169,7 +175,14 @@ void loop() {
     if (c == '0') route_outputs(I2S0O_DATA_OUT0_IDX);
     if (c == '8') route_outputs(I2S0O_DATA_OUT8_IDX);
     if (c == 'g') route_outputs(I2S0O_DATA_OUT16_IDX);
-    if (c == 'm' || c == '0' || c == '8' || c == 'g') report();
+    if (c == 'w') { mclk_from_ws = !mclk_from_ws; route_outputs(sig_base); report(); }
+    // runtime clock experiments: restart I2S with other dividers / sample width
+    if (c == 'a') { cfg_n = 2; cfg_m = 2; cfg_bits = 16; }
+    if (c == 'b') { cfg_n = 1; cfg_m = 2; cfg_bits = 16; }
+    if (c == 'c') { cfg_n = 2; cfg_m = 1; cfg_bits = 16; }
+    if (c == 'd') { cfg_n = 2; cfg_m = 2; cfg_bits = 8; }
+    if (c >= 'a' && c <= 'd') { start_i2s(); route_outputs(sig_base); }
+    if (c == 'm' || c == '0' || c == '8' || c == 'g' || (c >= 'a' && c <= 'd')) report();
   }
   if (millis() - last > 3000) { last = millis(); report(); }
 }
