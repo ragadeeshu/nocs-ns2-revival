@@ -1,0 +1,9 @@
+[   7.86] \x00[   9.94] Power On
+[   9.94] SysCtlResetCauseReason = 0x0
+[   9.94] nocs Firmware Version is vM1.0 
+[   9.94] Update Time is 2011-11-10
+[   9.94] nocs: patched firmware, no module
+[  10.46] MasterVolume=24
+[  10.46] Fullsound Off
+[  10.57] MasterVolume=24
+[  10.57] nocs: audio up, input AUX

@@ -1,6 +1,8 @@
 # Firmware patch: the speaker without its Wi-Fi module
 
-Status: **RAM-tested on the speaker 2026-11-09, every behaviour passed; not yet written to flash.**
+Status: **written to the speaker's flash 2026-11-09** (`flash.py write`: pages `0xd400`, `0xd800`, then `0x9400`, each verified by read-back). First boot from flash: `nocs: audio up, input AUX` 0.6 s after `Power On`. Undo with `flash.py restore`.
+
+The RAM test before that:
 
 | RAM test (`ramtest.py`, module unplugged, Atom clocks) | Result |
 |---|---|

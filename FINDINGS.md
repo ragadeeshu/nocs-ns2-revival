@@ -1663,3 +1663,14 @@ boot. Every behaviour passed:
 Automatic switching was simulated over JTAG: PC5 was turned into an output and driven high
 for 4 s, then low. The log showed `input digital (auto)`, then `input AUX (auto)`. A read-only
 check showed the three target flash pages still holding the original firmware.
+
+## Patch written to flash (2026-11-09)
+`patch/flash.py write`, with the owner's go-ahead, behaves as follows:
+- It halts the CPU and aborts unless it is confirmed halted.
+- It writes the two new-code pages (`0xd400`, `0xd800`) first, then `main`'s page (`0x9400`)
+  last. Each page is verified by read-back, and the run stops on a failed verify, so a partial
+  write leaves the stock code running.
+
+All three were written and verified. After the reset, the speaker's log shows `nocs: patched
+firmware, no module` and `nocs: audio up, input AUX` 0.6 s after `Power On`. Undo with
+`patch/flash.py restore`, which rewrites `main`'s page first.

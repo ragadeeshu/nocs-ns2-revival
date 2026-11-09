@@ -48,9 +48,14 @@ def main():
         files[f"patched_{p:04x}.bin"] = patched[p:p + PAGE]
     if mode in ("write", "restore"):
         which = "patched" if mode == "write" else "orig"
-        for p in pages:
+        tcl += ['halt',
+                'if {[lm3s.cpu curstate] ne "halted"} { echo "RESULT ABORT: CPU not halted, nothing written"; shutdown }']
+        # New-code pages first, main's page (the redirected calls) last: if anything fails
+        # before the last page, the stock code still runs and never reaches the new pages.
+        order = sorted(pages, key=lambda p: p == 0x9400) if mode == "write" else sorted(pages, key=lambda p: p != 0x9400)
+        for p in order:
             tcl += [f"flash write_image erase {which}_{p:04x}.bin {p:#x} bin",
-                    f'if {{[catch {{verify_image {which}_{p:04x}.bin {p:#x} bin}}]}} {{ echo "RESULT {p:#06x} VERIFY FAILED" }} else {{ echo "RESULT {p:#06x} written and verified ({which})" }}']
+                    f'if {{[catch {{verify_image {which}_{p:04x}.bin {p:#x} bin}}]}} {{ echo "RESULT {p:#06x} VERIFY FAILED, stopping"; shutdown }} else {{ echo "RESULT {p:#06x} written and verified ({which})" }}']
     else:
         for p in pages:
             for which in ("orig", "patched"):

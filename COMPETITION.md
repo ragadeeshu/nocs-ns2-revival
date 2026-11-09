@@ -134,8 +134,14 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
   DSP and amp brought up over JTAG with the firmware's own functions: **AUX plays**.
 - **2026-11-09:** the Atom's 441 Hz test tone plays cleanly through `BR_SD`. Both inputs,
   AUX and digital, work.
-- **Next:** make it permanent with a flash patch to the MCU firmware (it currently needs JTAG
-  after every power-up), then a real digital source for the Atom.
+- **2026-11-09: the fix is permanent.**
+  - A 1.3 KB patch to the speaker's own firmware is in flash. It boots straight to audio
+    without the module.
+  - The LED stays off unless starting or failing.
+  - The Setup button picks the input: automatic, AUX or digital.
+  - It was tested from RAM first, then three 1 KB pages were written and verified.
+- **Next:** the fifth wire (`NIR0`) for automatic switching, then a streaming source
+  (`STREAMING.md`).
 
 ## Token log (`./tokens.py`, report the latest GRAND TOTAL)
 | Date | Grand total | Note |
