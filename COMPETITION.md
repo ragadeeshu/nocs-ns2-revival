@@ -90,18 +90,64 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
     the logs against the decompiled code showed 51 complete DSP boots with a dead module.
     The real failure is narrower: the DSP stalls about 5 s after starting, and its
     configuration points to missing audio clocks.
+13. **The amp could not tell us the clock was missing.** The plan for a software-only test was
+    to read the amplifier's clock-error flags over JTAG. They stayed clean with no clock at
+    all, because they only flag clocks that *change*. The detector that did work came out of
+    a side test: the DSP accepts exactly 32 messages and never processes them. That also
+    explained the mysterious 5-second stall to the message.
+14. **My own test tool hung the speaker's processor, twice over.** One run started inside an
+    interrupt handler, where the 1 ms timer cannot tick, so every delay waited forever. A
+    reset recovered it. A malformed command would have run every scan twice and thrown
+    the results away; I caught and stopped it.
+15. **The ESP32 clock generator took four wrong turns.**
+    - The data came out on the wrong output lines.
+    - A hidden divide-by-two halved every frequency.
+    - Doubling the rate starved the DMA and scrambled the pattern.
+    - A "control experiment" turned out to test something else entirely.
+
+    The fix was to use the ESP32's own I2S sample clock as the master clock.
+16. **"Why is the bit clock so far off?" It wasn't.** The 0.025 % error was my
+    measuring window. Proving that took an overhead-cancelling method, then the CPU cycle
+    counter. Then, for fun, calibrating the crystal against the Mac's network-synced clock.
+
+## Milestones so far
+- **2026-11-03:** firmware dumped over JTAG with a Raspberry Pi, nothing bought.
+- **2026-11-04:** firmware fully decompiled and audited three times: 253 functions, every
+  one named.
+- **2026-11-05:**
+  - multimeter tracing proved the dead module was the clock master for the whole audio
+    chain
+  - the DSP boots fine without it (51 boots)
+  - the 5 s stall is explained (full message queue)
+  - the Atom Lite produces the three clocks: 44.100 kHz, locked, independent of CPU or
+    Wi-Fi load, trimmed to +0.47 ppm against the Mac's clock
+- **2026-11-09:** the Atom runs from 3.3 V alone, so it can take power from the speaker's
+  rail.
+- **Next:** solder wires to four pads (`AMP_MCLK`, `BR_BCLK`, `BR_LRCK`, `BR_SD`), patch the
+  MCU firmware past the module wait, first sound through AUX.
+
+## Token log (`./tokens.py`, report the latest GRAND TOTAL)
+| Date | Grand total | Note |
+|---|---|---|
+| 2026-11-09 | 779,494,903 | 709 M of it cache reads; 1,779 assistant turns |
+
+The script reports 0 web searches although several were made, because these logs do not
+record them. Token totals are unaffected.
 
 ## Photo checklist (1–10 images, 5 MB each)
 Take these **as you go** — several cannot be recreated later.
 - [ ] The speaker, intact, before work (the "patient")
-- [ ] Main board overview, silkscreen legible
-- [ ] Close-up of U211 (LM3S800), U210 (CS48520), U201 (TAS571x)
+- [x] Main board overview, silkscreen legible (`images/mainboard-back-01.jpg`)
+- [x] Close-up of U211 (LM3S800), U210 (CS48520), U201 (TAS5710) (crops, `images/annotated/`)
 - [ ] The 4-pin UART service connector on the cabinet back
 - [ ] CP2102 wired to the board — the actual rig, wires and all
 - [ ] **Terminal screenshot of the first boot log** (`Power On` … `Switch to MP3`)
 - [ ] **Terminal screenshot of the `BCO_Init` capture** — the one-in-nineteen event
 - [ ] Meter showing 0 V on the speaker outputs (the shutdown proof)
 - [ ] The 6-pin JTAG header, and the Pi 2 wired to it
+- [ ] The Atom Lite on the Pi's 3.3 V with its green LED (the power test)
+- [ ] The multimeter on the back-side pads during the clock tracing
+- [ ] The four pads with wires soldered on, and the connector
 - [ ] Final working setup / ESP32 feeding I2S, if we get there
 
 ## Note on outcome
