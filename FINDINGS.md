@@ -1600,3 +1600,31 @@ line held low" to a proper audio source.
   - The DSP manual contradicts itself on polarity: its left-justified figure says "left = high",
     its Table 4-4 says "left = low by default".
   - The test tone is identical on both channels, so this only matters for stereo later.
+
+## First sound: AUX plays (2026-11-09)
+Soldered: `AMP_MCLK`, `BR_BCLK`, `BR_LRCK`, `BR_SD` to the Atom (G22, G19, G23, G33). The Atom
+is powered from JTAG P210 pin 1 / pin 6, and the module is unplugged.
+
+| Test (JTAG, `dsplab/dsplab.py`) | Before, no clocks (2026-11-05) | Now, Atom clocks |
+|---|---|---|
+| `flood 60`: back-to-back DSP writes after boot | first handshake timeout at write ~31 (queue full) | **all 60 accepted** |
+| DSP read-back of OS variables 0x0003 / 0x0044 / 0x0001 | no reply within 500 ms | **1 / 0x15 / 1**: 44.1 kHz, PLL setting, PCM input mode, exactly as configured |
+| DSP output-port registers 0x1b / 0x1c / 0x1d / 0x2d | no reply | `1` / `0x72f` / `0x72f` / `0x7703` |
+| amp error register after clearing | 0x01 (reserved bit; meaningless with no clocks) | 0x01: no clock errors with clocks running |
+| amp clock register 0x00 after writing 0 | stays 0 | stays 0: not auto-updated, so it is no detector either way |
+
+**Bring-up without the stock state machine.** Forcing BCO state 7 would let the firmware do it
+all, but with the module unplugged its 200 ms `module_poll` reads a status byte from a floating
+SPI line. The values 0x23/0x26 write settings byte 4 = 1 and enter the bootloader, which would
+make every later boot wait for an XMODEM update from the module. So the new `play` mode runs
+state 7's audio steps through the call-table executor and leaves the CPU parked:
+`dsp_boot` (AUX route, FullSound from settings), `set_master_volume(20)`, `amp_set_unmuted(1)`.
+
+Result:
+- `dsp_boot` returned 0, the amp is out of shutdown (0x05 = 0x20) and unmuted (0x07 = 0x30).
+- The speaker's UART printed `MasterVolume=24`, `Fullsound Off`, `MasterVolume=24`,
+  `MasterVolume=20`.
+- A volume write more than a minute later was accepted. The DSP no longer stalls after 5 s.
+- **The owner hears AUX.** The original DSP tuning, original amp, no module.
+
+`route sd` then switched the DSP input to `BR_SD` for the Atom's test tone.

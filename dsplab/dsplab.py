@@ -19,6 +19,12 @@ Modes:
   scan REG [BITS]      for each bit: boot with extra 'OR REG,1<<bit', check amp status
                        (REG hex, e.g. 1c; BITS like 0-31 or 12,14,15; default 0-31)
   try REG VALUE        one boot with extra 'OR REG,VALUE', amp status + stall profile
+  play aux|sd [VOL]    first sound: state 7's audio steps (dsp_boot, input route, volume,
+                       amp unmute), then the CPU stays parked so the stock firmware never
+                       polls the absent module. VOL = firmware volume index, default 20
+  route aux|sd         switch the DSP input without re-booting it
+  vol N                firmware volume index (0 = silent; the firmware clamps restored values to 19-32)
+  mute                 amp master volume to mute (the firmware's own mute)
 """
 import struct, subprocess, sys, os, re, tempfile
 from capstone import Cs, CS_ARCH_ARM, CS_MODE_THUMB
@@ -31,11 +37,14 @@ OCD_CFG = "~/openocd-pi-lm3s800.cfg"
 F = dict(dsp_boot=0x36a8, dsp_reset_pulse=0x3588, dsp_send_cmd5=0x35bc, dsp_read_status_cmp=0x37dc,
          dsp_upload=0x3500, dsp_write_cmd=0x362c, dsp_wait_handshake=0x388c,
          amp_init=0x2cec, delay_ms=0x3964, GPIOPinWrite=0x4dd0, GPIOPinRead=0x4c88,
-         ssi_read_byte=0x4e24, ssi_write_byte=0x4e32)
+         ssi_read_byte=0x4e24, ssi_write_byte=0x4e32,
+         amp_set_unmuted=0x2c9c, set_master_volume=0x8bc4)
 PORTA, PORTB, PORTC, PORTD = 0x40004000, 0x40005000, 0x40006000, 0x40007000
 ULD1, ULD1_LEN, ULD2, ULD2_LEN = 0x9730, 0x928, 0xa058, 0x2590
 HWCFG, HWCFG_LEN, FWCFG, FWCFG_LEN, KICK, KICK_LEN = 0xcc40, 0x98, 0xc5e8, 0x658, 0xccd8, 8
 AUX_ROUTE = 0xce1c
+SD_ROUTE = 0xce0c                     # module input: pad BR_SD, DSP pin 10 (dsp_boot uses it when source != 0)
+ROUTES = {"aux": AUX_ROUTE, "sd": SD_ROUTE}
 VOL_ADDR = 0xcde4                     # DSP address word used by the firmware's volume check
 
 # ---- RAM layout ----
@@ -259,7 +268,7 @@ def run(mode, phases, data, timeout_ms, extra_tcl="", preload=(), pre_tcl=""):
     for m in re.finditer(r"RES (\d+)\.(\d+) (0x[0-9a-f]+)", out):
         res.setdefault(int(m.group(1)), {})[int(m.group(2))] = int(m.group(3), 16)
     for l in out.splitlines():
-        if re.match(r"(STATE|ERR|AMP|LATCH|Error)", l): print("   ", l)
+        if re.match(r"(STATE|ERR|AMP|LATCH|Error|VOLSTORED)", l): print("   ", l)
     return res, out
 
 def show_boot(res):
@@ -320,6 +329,26 @@ def main():
             print(f"      {k*0.6:4.1f}s  {lines(pd)}  {'ok' if w == 0 else 'TIMEOUT'}")
         if mode == "try":
             e, c = amp_err(out); print(f"    amp clock status: {describe_err(e)}")
+    elif mode == "play":
+        src = a[1] if len(a) > 1 else "aux"
+        vol = int(a[2]) if len(a) > 2 else 20
+        calls = [call("dsp_boot")]                        # source index 0 -> AUX route inside
+        if src == "sd": calls += [call("dsp_upload", SD_ROUTE, 0x10)]
+        calls += [call("set_master_volume", vol), call("amp_set_unmuted", 1), SAMPLE]
+        pre = ("mwb 0x20000060 0\nmwb 0x2000005f 0\nmwb 0x20000061 0\n"   # boot not skipped, source 0, not muted
+               'echo [format "VOLSTORED aux=%d" [expr {[rd32 0x200000e4] >> 16 & 0xff}]]')
+        tcl = "amp_rd 0x07\namp_rd 0x05\namp_status"
+        res, out = run(mode, [(calls, tcl)], data_bin(), 20000, pre_tcl=pre)
+        r = res.get(0, {})
+        print(f"    dsp_boot returned {r.get(0)} (0 = ok); input {src}; volume {vol}; DSP lines after: {lines(r.get(len(calls) - 1, 0xff))}")
+        e, c = amp_err(out); print(f"    amp clock status: {describe_err(e & 0xfe if e is not None else None)}")
+    elif mode in ("route", "vol", "mute"):
+        if mode == "route": calls = [call("dsp_upload", ROUTES[a[1]], 0x10)]
+        elif mode == "vol": calls = [call("set_master_volume", int(a[1]))]
+        else: calls = [call("amp_set_unmuted", 0)]
+        calls += [SAMPLE]
+        res, out = run(mode, [(calls, "")], data_bin(), 10000)
+        print(f"    {mode} {' '.join(a[1:])}: DSP lines after: {lines(res.get(0, {}).get(len(calls) - 1, 0xff))}")
     elif mode == "readmsg":
         res, out = run(mode, [(read_msg_calls(), "")], data_bin(), 5000)
         r = res.get(0, {})

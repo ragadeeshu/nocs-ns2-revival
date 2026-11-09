@@ -130,6 +130,8 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
   rail.
 - **2026-11-09:** the Atom sends real audio data: left-justified 24-bit, silence or a 441 Hz
   test tone from its button, format verified by decoding its own pins.
+- **2026-11-09: first sound.** Four wires soldered, the Atom powered from the JTAG header, the
+  DSP and amp brought up over JTAG with the firmware's own functions: **AUX plays**.
 - **Next:** solder wires to four pads (`AMP_MCLK`, `BR_BCLK`, `BR_LRCK`, `BR_SD`), patch the
   MCU firmware past the module wait, first sound through AUX.
 
