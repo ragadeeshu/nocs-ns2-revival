@@ -5,6 +5,7 @@
 //   G19  bit clock      2.8224 MHz  ( 64 x 44.1 kHz)  -> pad BR_BCLK
 //   G23  word clock       44.1 kHz                    -> pad BR_LRCK
 //   G33  audio data, left-justified 24-bit            -> pad BR_SD (DSP pin 10)
+//   G25  high while sending audio (input select)      -> pad NIR0 (MCU PC5)
 //
 // I2S1 is a standard I2S master: APLL 90.3168 MHz / 8 = 11.2896 MHz, / 4 = bit clock, 2 x 32 bits
 // per frame = word clock. The data is left-justified 24-bit: MSB on the first bit clock after each
@@ -52,6 +53,9 @@
 static const gpio_num_t PIN_MCLK = GPIO_NUM_22, PIN_BCLK = GPIO_NUM_19, PIN_LRCK = GPIO_NUM_23;
 static const gpio_num_t PIN_DATA = GPIO_NUM_33;
 static const gpio_num_t PIN_HEARTBEAT = GPIO_NUM_21;
+// G25 -> pad NIR0 (MCU PC5, which has a pull-down): high while the Atom sends audio, so the
+// patched speaker firmware switches to this input automatically and back to AUX when low.
+static const gpio_num_t PIN_ACTIVE = GPIO_NUM_25;
 static const int PIN_BUTTON = 39;                    // Atom button, external pull-up, low = pressed
 static const int PIN_LED = 27;
 
@@ -409,6 +413,7 @@ static void show_status() {
 static void set_tone(bool on) {
   tone_on = on;
   fill_audio();                                      // rewritten in place; a click at most
+  gpio_set_level(PIN_ACTIVE, on);                    // "digital input active" to the speaker
   show_status();
   Serial.printf("TONE %s, %d dBFS\n", on ? "on" : "off", tone_db);
 }
@@ -428,6 +433,9 @@ void setup() {
   route_all();
   gpio_reset_pin(PIN_HEARTBEAT);
   gpio_set_direction(PIN_HEARTBEAT, GPIO_MODE_OUTPUT);
+  gpio_reset_pin(PIN_ACTIVE);
+  gpio_set_direction(PIN_ACTIVE, GPIO_MODE_OUTPUT);
+  gpio_set_level(PIN_ACTIVE, 0);                     // silence: let the speaker play AUX
   pinMode(PIN_BUTTON, INPUT);
   rgbLedWrite(PIN_LED, 0, 0, 25);                    // blue until the first check
   xTaskCreatePinnedToCore(load_task, "load", 4096, nullptr, 1, nullptr, 0);

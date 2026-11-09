@@ -5,3 +5,4 @@ __pycache__/
 /datasheets/
 /tools/
 /atomclock/.pio/
+/patch/build/
