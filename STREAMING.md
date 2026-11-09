@@ -53,3 +53,14 @@ The links are the sub-agent's sources; nothing here has been tested on the speak
 2. **AirPlay 2 and Spotify Connect together:** Pi Zero 2 W as I2S slave, with the Atom staying
    as clock master. More parts: a 5 V buck converter, no U.FL, and a custom device-tree
    overlay.
+
+## Connectors (owner: no soldering to the board; the Atom's female sockets take the wires)
+- **ESP32-DevKitC-VIE:**
+  - Espressif lists versions with male or female pin headers. Retail units are normally male.
+  - With male pins, female-to-female jumper wires join the existing male-ended cables to the
+    pins.
+  - No antenna is included. The module's IPEX socket takes U.FL/MHF1 plugs.
+- **Seeed XIAO ESP32S3:** also sold pre-soldered (Seeed 102010634, male pins, antenna included,
+  about EUR 7.30 ex VAT at Kiwi Electronics). No APLL.
+- **Atom form factor:** the AtomS3R has the same female sockets and PSRAM, but no U.FL and no
+  APLL. The classic-ESP32 "ATOM PSRAM" kit is discontinued.
