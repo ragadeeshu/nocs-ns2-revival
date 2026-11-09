@@ -88,3 +88,19 @@ no qualifying board there.
 **Still unverified for any board:** the speaker's 3.3 V rail under Wi-Fi load (peaks of
 240-340 mA) and Wi-Fi reception inside the cabinet. The current Atom can test both before
 anything is bought.
+
+## EU-wide, same strict criteria (2026-11-09)
+The project's `wrover`/`squeezeamp` builds set no minimum chip revision, and its supported
+boards include the SqueezeAMP (an original-ESP32 WROVER). So older WROVER-B boards (chip
+revision 1, with the automatic PSRAM workaround) qualify as well as WROVER-E.
+
+| Board | Shop | Clocks | AirPlay 2 | Headers | Note |
+|---|---|---|---|---|---|
+| **LOLIN D32 Pro V2**: original ESP32 (revision 1), 16 MB flash, 8 MB PSRAM | TinyTronics (NL), EUR 13.50, 20+ in stock | yes | yes | "a number of pin headers are included", loose | 65 x 25.4 mm; LiPo charger, SD and TFT sockets unused |
+| LilyGO T7 Mini32 V1.4 (WROVER, 4 MB flash, 8 MB PSRAM) | TinyTronics, EUR 11.50, 6 in stock | yes | yes | not stated on the page | 40 x 31 mm, double pin rows |
+| LilyGO T7 Mini32 V1.5 16MB (WROVER, 8 MB PSRAM) | OpenELAB (EU, duties paid), EUR 11.50; stock of the 16 MB variant unclear, 4 MB sold out | yes | yes | "6 x pin" included | LilyGO's own store: sold out |
+| TinyPICO D | Lectronz (Unexpected Maker), EUR 17.89 | yes | yes | loose | the seller cannot ship to Sweden |
+| Waveshare WROVER-E/IE, no headers | not found at Botland or Welectron; Berrybase and Kamami not checked | yes | yes | loose | Waveshare direct only |
+
+**Pick: LOLIN D32 Pro V2 from TinyTronics**, the only option that is certain on all three and
+in stock.
