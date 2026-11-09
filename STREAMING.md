@@ -1,0 +1,55 @@
+# Streaming source to replace the Atom Lite (research, 2026-11-09)
+
+Web research by a sub-agent, then reviewed against what we already know about this board.
+The links are the sub-agent's sources; nothing here has been tested on the speaker.
+
+## What the speaker needs from any source
+- **Clock master:** MCLK 11.2896 MHz (256 fs), BCLK 64 fs, LRCK 44.1 kHz, running all the time.
+  The AUX converter and the DSP depend on these clocks too.
+- **Data format:** 24-bit left-justified. This is a DSP configuration message, so our firmware
+  patch could also switch the `BR_SD` input to Philips I2S if a source needs it.
+- **"Sending audio" signal:** a line to `NIR0`, for automatic input switching.
+- **Power:** 3.3 V is available, but the rail's spare capacity is unknown. Wi-Fi peaks are
+  240-340 mA, so measure first, or add an 18 V to 5 V buck converter on the amp supply.
+
+## Findings
+- **No ESP32 firmware does both AirPlay 2 and Spotify Connect.**
+  - **[airplay-esp32](https://github.com/rbouteiller/airplay-esp32)** (v0.2.1, Sep 2026):
+    - AirPlay 2 with multiroom, on ESP32/S2/S3/C5. No Spotify Connect; non-commercial licence.
+    - Open dropout issues.
+    - Philips 16-bit by default. Left-justified 32-bit slots (64 fs) are a small source change.
+  - **[squeezelite-esp32](https://github.com/sle118/squeezelite-esp32)**:
+    - AirPlay **1** only, Spotify Connect via cspot, and Bluetooth on classic ESP32 only. Needs
+      PSRAM.
+    - cspot broke at Christmas 2025 and was patched since; usable but fragile, Premium needed.
+    - Philips I2S is hard-coded; one-line change to MSB/left-justified.
+- **The clock source matters.** Classic ESP32 has the audio PLL (APLL) that gives our exact
+  clocks. ESP32-S3 and C5 have no APLL, so they make MCLK with a fractional divider, which
+  adds jitter (about 6 ns steps). That may be heard on the AUX converter. Our I2S0 trick puts
+  MCLK on any GPIO, so the classic ESP32's MCLK-pin restriction does not apply to us.
+- **Boards with U.FL (fits the old antenna if its plug is U.FL / I-PEX MHF1) and PSRAM:**
+  - ESP32-DevKitC-VIE (WROVER-IE, classic ESP32 with APLL and Bluetooth), about EUR 10 at
+    DigiKey/Mouser.
+  - Seeed XIAO ESP32S3, 149 SEK at Electrokit, antenna included, no APLL.
+  - ESP32-S3-DevKitC-1U-N8R8.
+  - No M5Stack Atom variant has U.FL (the AtomS3R has PSRAM but no U.FL).
+- **Raspberry Pi Zero 2 W:**
+  - shairport-sync 5.6 (AirPlay 2) and librespot 0.8 (Spotify Connect) both run.
+  - A Pi cannot output MCLK, so it would be an I2S slave to the Atom. Its left-justified slave
+    mode is flagged unstable in the driver; Philips I2S slave is fine, so our DSP patch would
+    set `BR_SD` to I2S, or the Atom would relay the data.
+  - Needs 5 V at up to 0.6 A, so a buck converter.
+  - No U.FL. A CM4/CM5 with the antenna kit has one, but needs a carrier board.
+- **Arylic Up2Stream Pro v3/V4:** I2S master at exactly 11.288 MHz / 44.1 kHz, but Philips
+  16-bit and AirPlay 1 only. AirPlay 2 needs their bigger HD DAC board.
+
+## Recommendation
+1. **One board, AirPlay 2, original antenna:** ESP32-DevKitC-VIE (classic ESP32, U.FL, PSRAM,
+   APLL) running airplay-esp32, adapted to our clocking: I2S0 MCLK from the APLL, I2S1
+   left-justified, the "active" line. Spotify works from iOS by AirPlay, but not as Spotify
+   Connect.
+   - The same board can run squeezelite-esp32 instead (AirPlay 1 + Spotify Connect +
+     Bluetooth).
+2. **AirPlay 2 and Spotify Connect together:** Pi Zero 2 W as I2S slave, with the Atom staying
+   as clock master. More parts: a 5 V buck converter, no U.FL, and a custom device-tree
+   overlay.
