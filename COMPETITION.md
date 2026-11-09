@@ -132,13 +132,16 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
   test tone from its button, format verified by decoding its own pins.
 - **2026-11-09: first sound.** Four wires soldered, the Atom powered from the JTAG header, the
   DSP and amp brought up over JTAG with the firmware's own functions: **AUX plays**.
-- **Next:** solder wires to four pads (`AMP_MCLK`, `BR_BCLK`, `BR_LRCK`, `BR_SD`), patch the
-  MCU firmware past the module wait, first sound through AUX.
+- **2026-11-09:** the Atom's 441 Hz test tone plays cleanly through `BR_SD`. Both inputs,
+  AUX and digital, work.
+- **Next:** make it permanent with a flash patch to the MCU firmware (it currently needs JTAG
+  after every power-up), then a real digital source for the Atom.
 
 ## Token log (`./tokens.py`, report the latest GRAND TOTAL)
 | Date | Grand total | Note |
 |---|---|---|
 | 2026-11-09 | 779,494,903 | 709 M of it cache reads; 1,779 assistant turns |
+| 2026-11-09 | 813,987,333 | first sound, AUX and the Atom's tone; 740 M cache reads; 1,916 turns |
 
 The script reports 0 web searches although several were made, because these logs do not
 record them. Token totals are unaffected.
@@ -156,7 +159,7 @@ Take these **as you go** — several cannot be recreated later.
 - [ ] The 6-pin JTAG header, and the Pi 2 wired to it
 - [ ] The Atom Lite on the Pi's 3.3 V with its green LED (the power test)
 - [ ] The multimeter on the back-side pads during the clock tracing
-- [ ] The four pads with wires soldered on, and the connector
+- [ ] **Now:** the four pads with wires soldered on, and the Atom wired in (the first-sound rig)
 - [ ] Final working setup / ESP32 feeding I2S, if we get there
 
 ## Note on outcome

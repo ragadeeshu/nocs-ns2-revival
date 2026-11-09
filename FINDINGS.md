@@ -1628,3 +1628,14 @@ Result:
 - **The owner hears AUX.** The original DSP tuning, original amp, no module.
 
 `route sd` then switched the DSP input to `BR_SD` for the Atom's test tone.
+
+**The Atom's test tone plays** (same day). With the input on `BR_SD`, a press on the Atom's
+button gave a **clean, steady 441 Hz tone**, as the owner described it. The left-justified
+24-bit format, the bit alignment and the level are therefore right, and the module's digital
+input path (pad `BR_SD`, DSP pin 10) works. Both inputs are proven: AUX and digital.
+
+Not yet tested:
+- **Channel order.** The tone is the same on both channels. The Atom's first buffer word goes
+  out with the word clock low.
+- **The state after a power cycle.** Everything here is RAM and JTAG: after a power cycle the
+  stock firmware waits for the module again. Making it permanent needs a flash patch.
