@@ -1508,3 +1508,27 @@ master clock runs on. Test, firmware commands `L` (load) / `u` (check) / `X` (co
 Not tested: jitter (needs a scope). Wi-Fi bursts could add supply noise, so the radio stays
 off in the final build. The Atom resets when the Mac closes its serial port, a test-setup
 quirk; the clocks restart about 1 s later.
+
+## Atom Lite runs from 3.3 V into its 3V3 pin (2026-11-09)
+**Setup.** USB unplugged, three wires:
+- Pi pin 1 (3.3 V) to Atom 3V3, feeding past the Atom's own regulator
+- Pi pin 9 to Atom GND
+- Atom G33 (heartbeat) to Pi GPIO17
+
+**Result.**
+- **LED:** blue, then green. So the LED works on this supply, and the Atom's own word-clock
+  check passed: 44.1 kHz +-1 %.
+- **Heartbeat on the Pi:** `gpiomon` recorded 10 edges in 5 s, mean interval 0.501 s. That
+  is the 1 Hz "clocks OK" pattern; the fault pattern would be 0.1 s.
+
+**Conclusion.** The Atom does not need 5 V. What remains is to confirm the speaker's own
+3.3 V rail has the headroom: about 50-80 mA for the Atom without radio.
+
+**Next, no soldering.** The speaker's JTAG header P210 pin 1 (square pad) is its 3.3 V rail.
+- Move the Atom's 3V3 wire from Pi pin 1 to P210 pin 1.
+- Keep the Atom's ground on the Pi, which shares ground with the speaker through the JTAG
+  cable.
+- Power the speaker and read the heartbeat again.
+
+If P210's 3.3 V passes through a series resistor (sometimes done for a JTAG reference pin),
+the Atom would brown out harmlessly and the heartbeat would stop.
