@@ -140,6 +140,7 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
   - The LED stays off unless starting or failing.
   - The Setup button picks the input: automatic, AUX or digital.
   - It was tested from RAM first, then three 1 KB pages were written and verified.
+  - A cold power cycle boots to AUX in about 3 s, with the LED amber, then off.
 - **Next:** the fifth wire (`NIR0`) for automatic switching, then a streaming source
   (`STREAMING.md`).
 

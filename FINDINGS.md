@@ -1674,3 +1674,13 @@ check showed the three target flash pages still holding the original firmware.
 All three were written and verified. After the reset, the speaker's log shows `nocs: patched
 firmware, no module` and `nocs: audio up, input AUX` 0.6 s after `Power On`. Undo with
 `patch/flash.py restore`, which rewrites `main`'s page first.
+
+**Cold boot passed** (same day). With mains unplugged and plugged back in, the Atom (on the
+speaker's 3.3 V) and the speaker started together. The owner saw the LED amber, then off, and
+AUX played. Log:
+- the rail coming up at 408.7 s;
+- `Power On` at 411.0 s;
+- `nocs: audio up, input AUX` at 411.7 s.
+
+That is about 3 s from power to audio, with no JTAG and no module. The speaker now works on
+its own.
