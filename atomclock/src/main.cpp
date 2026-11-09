@@ -30,6 +30,10 @@
 #include <WiFi.h>
 
 static const gpio_num_t PIN_MCLK = GPIO_NUM_22, PIN_BCLK = GPIO_NUM_19, PIN_LRCK = GPIO_NUM_23;
+// Status, independent of USB: G33 heartbeat (toggles every 500 ms when the word clock measures
+// 44.1 kHz +-1 %, every 100 ms when it does not) and the RGB LED on G27 (green ok / red fault).
+static const gpio_num_t PIN_HEARTBEAT = GPIO_NUM_33;
+static const int PIN_LED = 27;
 static const int SAMPLES = 256;          // one word-clock period = 256 master clocks
 static uint16_t *buf;
 static lldesc_t *desc;
@@ -243,6 +247,9 @@ void setup() {
   uint32_t f = rtc_clk_apll_coeff_calc(90316800, &od, &s0, &s1, &s2);
   Serial.printf("APLL target 90316800 Hz: IDF would pick %u Hz (o_div=%u sdm0=%u sdm1=%u sdm2=%u); we set o_div=0 sdm0=28 sdm1=8 sdm2=5\n",
                 (unsigned)f, (unsigned)od, (unsigned)s0, (unsigned)s1, (unsigned)s2);
+  gpio_reset_pin(PIN_HEARTBEAT);
+  gpio_set_direction(PIN_HEARTBEAT, GPIO_MODE_OUTPUT);
+  rgbLedWrite(PIN_LED, 0, 0, 25);                    // blue until the first clock check
   xTaskCreatePinnedToCore(load_task, "load", 4096, nullptr, 1, nullptr, 0);
   Serial.println("expect: MCLK 11.2896 MHz, BCLK 2.8224 MHz, LRCK 44.100 kHz, ratios 256 / 64");
 }
@@ -285,4 +292,16 @@ void loop() {
     if (c == 'm' || c == '0' || c == '8' || c == 'g' || (c >= 'a' && c <= 'd')) report();
   }
   (void)last;   // reports only on request ('m' or 'p'), so 't' answers are never delayed
+  static bool clocks_ok = false;
+  static uint32_t last_check = 0, last_toggle = 0;
+  static int hb = 0;
+  if (millis() - last_check > 2000) {
+    last_check = millis();
+    double fl = measure(PCNT_UNIT_2, 100000);          // ~4410 counts in 100 ms
+    clocks_ok = fl > 43659 && fl < 44541;              // 44.1 kHz +-1 %
+    if (clocks_ok) rgbLedWrite(PIN_LED, 0, 25, 0); else rgbLedWrite(PIN_LED, 25, 0, 0);
+  }
+  if (millis() - last_toggle > (clocks_ok ? 500u : 100u)) {
+    last_toggle = millis(); hb ^= 1; gpio_set_level(PIN_HEARTBEAT, hb);
+  }
 }
