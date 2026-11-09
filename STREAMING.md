@@ -64,3 +64,27 @@ The links are the sub-agent's sources; nothing here has been tested on the speak
   about EUR 7.30 ex VAT at Kiwi Electronics). No APLL.
 - **Atom form factor:** the AtomS3R has the same female sockets and PSRAM, but no U.FL and no
   APLL. The classic-ESP32 "ATOM PSRAM" kit is discontinued.
+
+## Swedish retailers, strict criteria (2026-11-09)
+The owner buys only on certainties, so the criteria were tightened:
+- **Clean clocks:** the original ESP32 only. Our two-I2S clock method is proven on it. The
+  ESP32-S2 and P4 also have the APLL (per ESP-IDF `soc_caps.h`) but are untested by us.
+- **AirPlay 2:** the airplay-esp32 reference memory, at least 4 MB flash and 4-8 MB PSRAM (the
+  `wrover` build). Boards with 2 MB PSRAM are excluded.
+- **Headers:** female sockets fitted, or headers supplied loose.
+
+| Board | Where | Clocks | AirPlay 2 | Headers |
+|---|---|---|---|---|
+| Olimex ESP32-WROVER-DevKit-LiPo (4 MB flash, 8 MB PSRAM) | Electrokit 41020525, 175 SEK, in stock | yes | yes, reference memory | male, soldered, so 75 mm F-F ribbon 41020512 |
+| Espressif ESP32-DevKitC-VE / -VIE (8 MB PSRAM) | DigiKey.se, about 136 SEK | yes | yes | male, almost certainly soldered |
+| ESP32-CAM (4 MB PSRAM) | Electrokit, 179 SEK | yes | yes | male, soldered; no USB; camera uses most pins |
+| LOLIN D32 Pro (WROVER, 8 MB PSRAM) | HiTechChain sold out; R-Pi.se closed | - | - | - |
+| Waveshare ESP32-DEV-KIT-WROVER-E/IE, no headers | Waveshare only (not Swedish) | yes | yes | loose: the only board certain on all three |
+
+Searched with nothing qualifying: OpenELAB (bare modules only). Kjell, Lawicel, Sizable,
+m.nu and Distrelec could not be searched directly (JavaScript pages), and web searches found
+no qualifying board there.
+
+**Still unverified for any board:** the speaker's 3.3 V rail under Wi-Fi load (peaks of
+240-340 mA) and Wi-Fi reception inside the cabinet. The current Atom can test both before
+anything is bought.
