@@ -1550,3 +1550,53 @@ GND.
 **Firmware change for safety:** the test heartbeat moved from G33 to G21. If G33 still
 carried the 1 Hz heartbeat, the DSP would read it as full-scale audio and thump on the
 module input.
+
+## Atom firmware: real audio data on `BR_SD` (2026-11-09)
+While the pads were being soldered, the Atom firmware was reworked from "clocks plus a data
+line held low" to a proper audio source.
+
+**Design.**
+- **I2S1** is a standard I2S master and drives three pins:
+  - bit clock on G19: APLL / 8 / 4 = 2.8224 MHz;
+  - word clock on G23: 2 x 32 bits per frame, so 44.1 kHz;
+  - data on G33: left-justified 24-bit, the format the speaker's firmware sets for the DSP inputs.
+- **I2S0** only makes the master clock on G22. I2S1 cannot route its own master clock to any pin
+  the Atom exposes.
+  - New default: I2S0 in standard mode, whose bit clock (APLL / 4 / 2) is a plain divided
+    11.2896 MHz. Its duty cycle is 50 % by construction, and it needs 1.4 MB/s of DMA.
+  - The parallel-mode clock measured on 2026-11-05 remains as a fallback (serial `k`). It needs
+    22.6 MB/s of DMA.
+- Both blocks divide the same APLL by integers, so the 256 : 64 : 1 ratios are exact.
+- **Audio:** a looping 400-frame DMA buffer.
+  - Silence by default.
+  - The Atom's button (G39) toggles a 441 Hz test tone at -20 dBFS, the same on both channels;
+    serial `+` and `-` change the level in 6 dB steps.
+  - LED: green = silence and all checks ok, cyan = tone, red = fault.
+
+**Self-measurement on USB (no speaker attached):**
+| Check | Result |
+|---|---|
+| precise master clock | 11.28962 MHz, ratios 256.000 / 64.000 across the two I2S blocks |
+| data line, silence / tone | 0 / about 510 000 rising edges per second |
+| DMA underruns, idle, CPU + memory load, Wi-Fi scanning | none, on either block |
+| fallback master clock (`k`) | also locked, ratios 255.9 / 64.0 on the quick meter |
+
+**Format check (serial `F`).**
+- I2S1 is slowed to a 5.6 kHz bit clock and plays two known words; the CPU polls the three pins
+  and decodes the frames.
+- The first run "failed": 17 % of data changes appeared while the bit clock was high.
+  - Cause: my sampling. The bit clock and the data pin are in two different input registers,
+    read about 100 ns apart, so an edge between the two reads was misclassified. The word clock,
+    read from the same register as the bit clock, never showed it.
+  - Fix: read the data register first. A change on the falling edge is then always classified
+    as low, and a change on the rising edge (the real fault) always as high.
+- After the fix, two runs passed:
+  - all 140 data changes and all 10 word-clock changes happen while the bit clock is low, so
+    the data is valid on the rising edge;
+  - 32 bit clocks per half;
+  - each half decodes exactly to `12345600` or `ABCDEF00`, MSB on the first rising edge after
+    the word-clock change (left-justified, not Philips I2S).
+- The first buffer word goes out with the word clock **low**.
+  - The DSP manual contradicts itself on polarity: its left-justified figure says "left = high",
+    its Table 4-4 says "left = low by default".
+  - The test tone is identical on both channels, so this only matters for stereo later.

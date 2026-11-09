@@ -402,6 +402,10 @@ sits in between.
 The module supplied all three clocks. Without it no part of the audio chain is clocked.
 The fix plan is in FINDINGS.md, "Fix plan: replace the module's three clocks".
 
+The replacement source is the Atom Lite (`atomclock/`): G22 to `AMP_MCLK`, G19 to `BR_BCLK`, G23
+to `BR_LRCK`, G33 to `BR_SD`, all four from one audio PLL. It sends left-justified 24-bit data,
+silence by default, and a 441 Hz test tone from its button (FINDINGS.md, "Atom firmware").
+
 ## Open hardware questions (need the board)
 1. What drives **PE2** (forces AUX)? Not on the AUX cable.
 2. What drives **PB6** (module-available gate)?

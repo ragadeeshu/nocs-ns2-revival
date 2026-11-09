@@ -110,6 +110,11 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
     measuring window. Proving that took an overhead-cancelling method, then the CPU cycle
     counter. Then, for fun, calibrating the crystal against the Mac's network-synced clock.
 
+17. **My format test failed, and the fault was in the test.** The Atom checks its own audio
+    output by reading the pins with the CPU. It reported data changing on the wrong clock edge
+    17 % of the time. The two pins sit in different registers read 100 ns apart, so the race was
+    in my sampling. Reading them in the right order made the test unbiased, and it passed.
+
 ## Milestones so far
 - **2026-11-03:** firmware dumped over JTAG with a Raspberry Pi, nothing bought.
 - **2026-11-04:** firmware fully decompiled and audited three times: 253 functions, every
@@ -123,6 +128,8 @@ All of these are evidenced in `logs/` and `FINDINGS.md`:
     Wi-Fi load, trimmed to +0.47 ppm against the Mac's clock
 - **2026-11-09:** the Atom runs from 3.3 V alone, so it can take power from the speaker's
   rail.
+- **2026-11-09:** the Atom sends real audio data: left-justified 24-bit, silence or a 441 Hz
+  test tone from its button, format verified by decoding its own pins.
 - **Next:** solder wires to four pads (`AMP_MCLK`, `BR_BCLK`, `BR_LRCK`, `BR_SD`), patch the
   MCU firmware past the module wait, first sound through AUX.
 
