@@ -1684,3 +1684,9 @@ AUX played. Log:
 
 That is about 3 s from power to audio, with no JTAG and no module. The speaker now works on
 its own.
+
+**Automatic switching works on the real wire** (same day). The fifth wire runs from Atom G25 to
+pad `NIR0`. The Atom firmware drives G25 high while it sends audio. The owner confirmed that
+switching the Atom's tone on moves the speaker to the digital input by itself, and switching
+it off moves it back to AUX. The input design is now complete: AUX, digital, automatic, and
+the manual override on Setup.
