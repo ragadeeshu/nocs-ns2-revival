@@ -1639,3 +1639,27 @@ Not yet tested:
   out with the word clock low.
 - **The state after a power cycle.** Everything here is RAM and JTAG: after a power cycle the
   stock firmware waits for the module again. Making it permanent needs a flash patch.
+
+## Firmware patch, tested from RAM (2026-11-09)
+Design and code: `patch/README.md`, `patch/nocs.c`. Five calls in `main` go to 1.3 KB of new
+code:
+- audio comes up without the module;
+- only the DSP watchdog remains of the module poll;
+- the LED is off except while starting, after a failure, and for input-change flashes;
+- Setup cycles the input: automatic, AUX, digital;
+- automatic mode follows PC5 (pad `NIR0`), which the Atom drives high while it sends audio.
+
+The owner chose: a fifth wire (Atom G25 to `NIR0`) is fine; there is no IR remote, so volume
+is not worth further work; the confirmation flashes are fine.
+
+`patch/ramtest.py` ran the RAM build in place of the stock main loop, after a normal stock
+boot. Every behaviour passed:
+- boot to AUX;
+- the Setup cycle with its flashes;
+- the digital input playing the Atom's tone;
+- standby and wake;
+- no DSP watchdog resets.
+
+Automatic switching was simulated over JTAG: PC5 was turned into an output and driven high
+for 4 s, then low. The log showed `input digital (auto)`, then `input AUX (auto)`. A read-only
+check showed the three target flash pages still holding the original firmware.

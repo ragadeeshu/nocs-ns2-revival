@@ -3,3 +3,41 @@
 [   5.25] MasterVolume=24
 [   5.36] MasterVolume=20
 [  22.65] MasterVolume=20
+[1385.35] \x00[1387.33] P[1387.43] ower On
+[1387.43] SysCtlResetCauseReason = 0x0
+[1387.43] nocs Firmware Version is vM1.0 
+[1387.43] Update Time is 2011-11-10
+[1387.43] MasterVolume=0
+[1387.43] MasterVolume=0
+[1387.53] MasterVolume=24
+[1387.53] Switch to MP3
+[1389.41] nocs: patched firmware, no module
+[1389.93] MasterVolume=24
+[1389.93] Fullsound Off
+[1390.03] MasterVolume=24
+[1390.14] nocs: audio up, input AUX
+[1506.29] MasterVolume=0
+[1506.39] MasterVolume=24
+[1506.39] nocs: input digital (manual)
+[1517.13] MasterVolume=0
+[1517.23] MasterVolume=24
+[1517.23] nocs: input AUX (auto)
+[1524.03] MasterVolume=0
+[1524.03] MasterVolume=24
+[1524.03] nocs: input digital (manual)
+[1526.75] Mast[1526.85] erVolume=0
+[1526.85] MasterVolume=24
+[1526.85] nocs: input AUX (auto)
+[1538.95] Power Down
+[1541.97] \x00[1544.06] Power On
+[1544.06] SysCtlResetCauseReason = 0x0
+[1544.59] MasterVolume=24
+[1544.59] Fullsound Off
+[1544.69] MasterVolume=24
+[1544.69] nocs: audio up, input AUX
+[1590.08] Master[1590.18] Volume=0
+[1590.18] MasterVolume=24
+[1590.18] nocs: input digital (auto)
+[1594.13] MasterVolume=0
+[1594.23] MasterVolume=24
+[1594.23] nocs: input AUX (auto)

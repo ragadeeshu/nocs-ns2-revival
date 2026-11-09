@@ -1,6 +1,14 @@
 # Firmware patch: the speaker without its Wi-Fi module
 
-Status: **designed and built; not yet tested on the board, nothing written to flash.**
+Status: **RAM-tested on the speaker 2026-11-09, every behaviour passed; not yet written to flash.**
+
+| RAM test (`ramtest.py`, module unplugged, Atom clocks) | Result |
+|---|---|
+| boot, no module, no JTAG help | `nocs: audio up, input AUX` about 2.7 s after reset; AUX plays; LED off |
+| Setup x3 | amber x2 (AUX), green x2 (digital, the Atom's tone plays), both x2 (automatic, AUX) |
+| Power: standby, then wake | LED off and silent; on wake steady amber, then off, AUX plays again 0.6 s after `Power On` |
+| automatic switching, simulated over JTAG (PC5 turned into an output, high 4 s, then low) | `input digital (auto)`, then `input AUX (auto)` |
+| DSP watchdog | no resets in about 4 minutes of running |
 
 ## What changes
 The stock firmware brings audio up only after the BridgeCo module reports ready (BCO state
@@ -67,9 +75,11 @@ bootloader, and every later boot would then wait for an update from the module.
     replacements.
 
   This is the full behaviour with **no flash writes**; a power cycle undoes it.
-- Flashing comes only after the RAM test passes and the owner agrees. It writes three
-  pages over JTAG, and restoring means writing the same pages from
-  `firmware/lm3s800-flash.bin`.
+- `python3 patch/flash.py verify | write | restore`. `verify` is read-only (no reset) and
+  compares the three pages on the chip with both images. `write` erases and writes only
+  the three pages, verifies each by reading back, then resets. `restore` writes the
+  original pages from `firmware/lm3s800-flash.bin`. Before writing, `verify` showed all three
+  pages still holding the original.
 
 ## Needs on the hardware side
 - A fifth wire: Atom **G25** to pad **`NIR0`** (same cluster as the `BR_*` pads). Without it,
