@@ -396,7 +396,7 @@ sits in between.
 | input bit clock | module, pad `BR_BCLK` | DSP pin 8, converter pin 8 |
 | input word clock | module, pad `BR_LRCK` | DSP pin 6, converter pin 7 |
 | AUX audio data | converter pin 9 | DSP pin 15 (via 33 Ohm) |
-| AirPlay audio data | module, pad `BR_SD` | presumably DSP pin 10 (not measured) |
+| AirPlay audio data | module, pad `BR_SD` | DSP pin 10, DAI1_DATA0 (bench, 2026-11-09) |
 | amp bit/word clock, data | DSP pins 23/21/20 (output port, DSP is master) | amp pins 21/20/22 (not measured) |
 
 The module supplied all three clocks. Without it no part of the audio chain is clocked.

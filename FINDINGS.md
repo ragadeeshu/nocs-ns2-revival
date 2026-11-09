@@ -1532,3 +1532,21 @@ quirk; the clocks restart about 1 s later.
 
 If P210's 3.3 V passes through a series resistor (sometimes done for a JTAG reference pin),
 the Atom would brown out harmlessly and the heartbeat would stop.
+
+## `BR_SD` confirmed, and the solder plan (2026-11-09)
+Continuity: pad `BR_SD` to U210 DSP pin 10 (DAI1_DATA0). That is the module's audio data
+input, as presumed. The owner will solder cables to four back-side pads:
+
+| Pad | Atom pin | Signal |
+|---|---|---|
+| `AMP_MCLK` | G22 | master clock |
+| `BR_BCLK` | G19 | bit clock |
+| `BR_LRCK` | G23 | word clock |
+| `BR_SD` | G33 | audio data, held low (digital silence) until the data firmware exists |
+
+Power comes from the JTAG header for now: P210 pin 1 (3.3 V) to the Atom's 3V3, and pin 6 to
+GND.
+
+**Firmware change for safety:** the test heartbeat moved from G33 to G21. If G33 still
+carried the 1 Hz heartbeat, the DSP would read it as full-scale audio and thump on the
+module input.

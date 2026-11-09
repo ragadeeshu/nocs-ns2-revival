@@ -6,6 +6,7 @@
 //   G22  master clock  11.2896 MHz  (256 x 44.1 kHz)  -> pad AMP_MCLK
 //   G19  bit clock      2.8224 MHz  ( 64 x 44.1 kHz)  -> pad BR_BCLK
 //   G23  word clock       44.1 kHz                    -> pad BR_LRCK
+//   G33  audio data (held low = silence for now)      -> pad BR_SD
 // The I2S sample clock itself (WS/WR clock in parallel mode) is the master clock: APLL 90.3168 MHz
 // / 2 (clkm) / 2 (bck) / 2 (parallel mode) = 11.2896 MHz. The bit and word clocks are data bits that
 // change once per sample, so they are locked to the master clock by construction.
@@ -30,9 +31,12 @@
 #include <WiFi.h>
 
 static const gpio_num_t PIN_MCLK = GPIO_NUM_22, PIN_BCLK = GPIO_NUM_19, PIN_LRCK = GPIO_NUM_23;
-// Status, independent of USB: G33 heartbeat (toggles every 500 ms when the word clock measures
+// Status, independent of USB: G21 heartbeat (toggles every 500 ms when the word clock measures
 // 44.1 kHz +-1 %, every 100 ms when it does not) and the RGB LED on G27 (green ok / red fault).
-static const gpio_num_t PIN_HEARTBEAT = GPIO_NUM_33;
+static const gpio_num_t PIN_HEARTBEAT = GPIO_NUM_21;
+// G33 -> pad BR_SD (DSP pin 10, the module's audio data input). Held low = digital silence
+// until the audio-data firmware exists; never let a status signal reach this pin.
+static const gpio_num_t PIN_DATA = GPIO_NUM_33;
 static const int PIN_LED = 27;
 static const int SAMPLES = 256;          // one word-clock period = 256 master clocks
 static uint16_t *buf;
@@ -247,6 +251,9 @@ void setup() {
   uint32_t f = rtc_clk_apll_coeff_calc(90316800, &od, &s0, &s1, &s2);
   Serial.printf("APLL target 90316800 Hz: IDF would pick %u Hz (o_div=%u sdm0=%u sdm1=%u sdm2=%u); we set o_div=0 sdm0=28 sdm1=8 sdm2=5\n",
                 (unsigned)f, (unsigned)od, (unsigned)s0, (unsigned)s1, (unsigned)s2);
+  gpio_reset_pin(PIN_DATA);
+  gpio_set_direction(PIN_DATA, GPIO_MODE_OUTPUT);
+  gpio_set_level(PIN_DATA, 0);                       // silence on BR_SD
   gpio_reset_pin(PIN_HEARTBEAT);
   gpio_set_direction(PIN_HEARTBEAT, GPIO_MODE_OUTPUT);
   rgbLedWrite(PIN_LED, 0, 0, 25);                    // blue until the first clock check
