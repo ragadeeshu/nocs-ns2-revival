@@ -4,9 +4,6 @@ A 2011 AirPlay speaker whose network module is dead. The goal: make it play agai
 "dumb" speaker — keeping the original MCU, DSP, amplifier and factory tuning — instead
 of gutting it and dropping in a replacement board.
 
-Entry for the [SweClockers x ASUS](https://projekt.sweclockers.com/asus) contest,
-track **"Rädda något"**. See [COMPETITION.md](COMPETITION.md).
-
 ## The patient
 
 Right/active speaker, mainboard `NOCS NS2 VM1.0 MAINBOARD A16-60201-1` (sticker V1.03).
@@ -59,7 +56,6 @@ Firmware reference: [ARCHITECTURE.md](ARCHITECTURE.md). Per-function table:
 | `fingerprint.py`, `make-map.py` | per-function strings and peripherals; generates `FIRMWARE-MAP.md` |
 | `make-audit.py`, `readcards.py`, `dataflow.py` | audit verdicts (`firmware/audit.tsv`), card reader, data-flow and pin checks |
 | `analyze.py` | finds and disassembles the code that references a string |
-| `tokens.py` | sums Claude Code token usage for the contest form |
 | `logs/` | every capture, including the failures |
 
 ## Method note
