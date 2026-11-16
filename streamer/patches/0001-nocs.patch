@@ -344,7 +344,7 @@ index 33ec4d5..9c4fe5a 100644
 +  #   rules:
 +  #     - if: "idf_version >= 6.0"
 diff --git a/main/main.c b/main/main.c
-index f1c3289..e201232 100644
+index f1c3289..2454a4c 100644
 --- a/main/main.c
 +++ b/main/main.c
 @@ -471,6 +471,17 @@ void app_main(void) {
@@ -365,3 +365,20 @@ index f1c3289..e201232 100644
    // Try ethernet first
    bool eth_available = false;
    err = ethernet_init();
+@@ -501,8 +512,16 @@ void app_main(void) {
+   if (!eth_available) {
+     wifi_init_apsta(NULL, NULL);
+ 
++#ifdef NOCS_DIAG_NO_WIFI
++    // Nocs diagnostic build: radio off, everything else as normal, to tell
++    // whether Wi-Fi transmit bursts are audible on the speaker's AUX input.
++    wifi_stop();
++    ESP_LOGW(TAG, "Nocs diagnostic build: Wi-Fi radio OFF");
++    if (false) {
++#else
+     // Wait for initial WiFi connection if credentials exist
+     if (settings_has_wifi_credentials()) {
++#endif
+       if (!wifi_wait_connected(30000)) {
+         ESP_LOGI(TAG, "Connect to 'ESP32-AirPlay-Setup' -> http://192.168.4.1");
+       }

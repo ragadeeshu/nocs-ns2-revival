@@ -44,6 +44,15 @@ Board configuration: `user_platformio.ini` (env `nocs`, extends `loud-esp32`, 16
 `sdkconfig.user.nocs` (pins, 32-bit words, 44.1 kHz, LED, no Ethernet or display, no
 Bluetooth).
 
+## Bench notes
+- **Ground loop.** AUX buzzed ("brrr") while the board was on the Mac's USB and the AUX
+  source was grounded as well. It was silent with a phone on battery as the source, and silent
+  with the board on the speaker's 3.3 V. The final setup (speaker power, no USB) has no
+  loop. Diagnostic build for such cases: `NOCS_ENV=nocs-nowifi ./build.sh`, the same firmware
+  with the radio switched off after start-up.
+- **Power.** The board has run from the speaker's 3.3 V with Wi-Fi up (setup network).
+- **AirPlay plays.** First stream on 2026-11-16.
+
 ## Build and flash
 ```sh
 ./setup.sh                 # clone at the pinned revision, link the board files, apply patches
