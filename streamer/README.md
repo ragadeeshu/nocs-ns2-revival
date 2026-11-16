@@ -31,6 +31,12 @@ connector (12/14/27/32/33) pins are left alone.
   - MCLK : BCLK : LRCK is exactly 256 : 64 : 1.
 - **Fixed 44.1 kHz.** The firmware no longer retunes the clock to the source rate; other rates
   are resampled.
+- **Clocks from power-on.** The I2S output starts right after board init, not once AirPlay
+  has a network, so AUX works without Wi-Fi.
+- **Clock self-test.** One second after start-up, the pulse counter measures the output
+  pins and logs frequencies and ratios. First run on the board (2026-11-16): MCLK 11.2875 MHz,
+  BCLK 2.8216 MHz, LRCK 44.100 kHz, ratios 255.95 / 63.98 (the residue is the 100 ms gate
+  overhead), no data edges in silence. PSRAM: 8 MB found, 4 MB mapped.
 - **No W5500 Ethernet dependency.** `wiznet_common` 1.1.0 does not compile against
   PlatformIO's ESP-IDF 6.1.0, and this board has no Ethernet.
 
