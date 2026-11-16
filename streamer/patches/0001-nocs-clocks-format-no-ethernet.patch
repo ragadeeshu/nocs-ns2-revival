@@ -1,0 +1,265 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index 2ec3fc0..9e609c8 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -61,6 +61,7 @@ elseif(CONFIG_AUDIO_OUTPUT_USB)
+     list(APPEND SRC_FILES "audio/audio_output_usb.c")
+ else()
+     list(APPEND SRC_FILES "audio/audio_output.c")
++    list(APPEND SRC_FILES "audio/nocs_clock.c")
+     list(APPEND SRC_FILES "audio/audio_delay.c")
+ endif()
+ 
+diff --git a/main/audio/audio_output.c b/main/audio/audio_output.c
+index 9b32ae3..cd180c0 100644
+--- a/main/audio/audio_output.c
++++ b/main/audio/audio_output.c
+@@ -8,6 +8,7 @@
+ #include "audio_resample.h"
+ #include "dac.h"
+ #include "led.h"
++#include "nocs_clock.h"
+ #include "settings.h"
+ #include "driver/i2s_std.h"
+ #include "driver/gpio.h"
+@@ -532,8 +533,9 @@ esp_err_t audio_output_init(void) {
+ 
+   i2s_std_config_t std_cfg = {
+       .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(OUTPUT_RATE),
+-      .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(OUT_WORD_BITS,
+-                                                      I2S_SLOT_MODE_STEREO),
++      // Nocs: the speaker's DSP inputs are configured for left-justified data
++      .slot_cfg = I2S_STD_MSB_SLOT_DEFAULT_CONFIG(OUT_WORD_BITS,
++                                                  I2S_SLOT_MODE_STEREO),
+       .gpio_cfg =
+           {
+               .mclk = I2S_SCK_PIN,
+@@ -554,6 +556,10 @@ esp_err_t audio_output_init(void) {
+   gpio_set_level(I2S_VCC_PIN, 1);
+ #endif
+ 
++  // Nocs: the audio PLL, divided by integers, instead of the default
++  // fractional divider from PLL_F160M (the speaker's whole audio chain runs
++  // from these clocks)
++  std_cfg.clk_cfg.clk_src = I2S_CLK_SRC_APLL;
+   ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(tx_handle, &std_cfg), TAG,
+                       "std mode init failed");
+ 
+@@ -572,6 +578,7 @@ esp_err_t audio_output_init(void) {
+ 
+   ESP_RETURN_ON_ERROR(i2s_channel_enable(tx_handle), TAG,
+                       "channel enable failed");
++  nocs_clock_lock();
+   ESP_LOGI(TAG,
+            "I2S initialized: Rate=%u, %u-bit words, DMA_Desc=%d, "
+            "DMA_Frame=%d",
+@@ -717,6 +724,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
+   dac_on_i2s_stopping();
+   i2s_channel_disable(tx_handle);
+   i2s_std_clk_config_t clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(rate);
++  clk_cfg.clk_src = I2S_CLK_SRC_APLL;
+   i2s_channel_reconfig_std_clock(tx_handle, &clk_cfg);
+   s_output_rate = rate;
+ #ifdef CONFIG_AUDIO_EQ
+@@ -729,6 +737,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
+   audio_delay_set_rate(rate);
+   output_cursor_reset();
+   i2s_channel_enable(tx_handle);
++  nocs_clock_lock();
+   dac_on_i2s_started(rate);
+ }
+ 
+@@ -745,11 +754,9 @@ void audio_output_set_source_rate(int rate) {
+     source_rate = rate;
+     resample_reinit_needed = true;
+   }
+-  // Prefer retuning the clock over resampling: the sinc converter costs more
+-  // CPU than an ESP32 has spare beside AAC decode.
+-  if ((uint32_t)rate != s_output_rate) {
+-    s_pending_output_rate = (uint32_t)rate;
+-  }
++  // Nocs: never retune. The speaker's DSP, amplifier and AUX converter run
++  // from these clocks at a fixed 44.1 kHz; AirPlay is 44.1 kHz anyway, and
++  // any other rate is resampled.
+ }
+ 
+ uint32_t audio_output_get_hardware_latency_us(void) {
+diff --git a/main/audio/nocs_clock.c b/main/audio/nocs_clock.c
+new file mode 100644
+index 0000000..46ae60f
+--- /dev/null
++++ b/main/audio/nocs_clock.c
+@@ -0,0 +1,139 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++/*
++ * Nocs NS2: exact audio clocks for a speaker whose DSP, amplifier and AUX
++ * converter all run from this board's clocks.
++ *
++ * The I2S driver runs the data port (I2S0) from the audio PLL, but it sets the
++ * PLL to 2 x MCLK (22.5792 MHz), too low for a second I2S block to make a
++ * master clock from. This raises the PLL to 8 x MCLK and divides both blocks
++ * from it by integers, so MCLK : BCLK : LRCK is exactly 256 : 64 : 1:
++ *
++ *   APLL 90.3168 MHz -> I2S0 /8 = 11.2896 MHz -> bit clock /4 = 2.8224 MHz
++ *                    -> I2S1 /4, bit clock /2 = 11.2896 MHz on NOCS_MCLK_GPIO
++ *
++ * I2S1 exists only to put the master clock on a free GPIO: the ESP32 routes
++ * I2S0's own MCLK only to GPIO 0/1/3. Same scheme and settings as measured on
++ * the speaker with the earlier clock-only firmware (atomclock).
++ */
++#include "nocs_clock.h"
++
++#include "driver/gpio.h"
++#include "esp32/rom/lldesc.h"
++#include "esp_heap_caps.h"
++#include "esp_log.h"
++#include "esp_private/periph_ctrl.h"
++#include "esp_rom_gpio.h"
++#include "hal/i2s_ll.h"
++#include "soc/gpio_sig_map.h"
++#include "soc/i2s_reg.h"
++#include "soc/i2s_struct.h"
++#include "soc/rtc.h"
++#include <string.h>
++
++#define TAG "nocs_clock"
++
++#ifndef NOCS_MCLK_GPIO
++#define NOCS_MCLK_GPIO 21
++#endif
++
++// f = 40 MHz * (4 + sdm2 + sdm1/2^8 + sdm0/2^16) / (2 * (o_div + 2))
++//   = 40 MHz * 9.031684 / 4 = 90.31684 MHz (-0.3 ppm for an exact crystal)
++#define APLL_ODIV 0
++#define APLL_SDM0 28
++#define APLL_SDM1 8
++#define APLL_SDM2 5
++
++#define MCLK_DMA_BYTES 1024 // content is irrelevant: only I2S1's bit clock is used
++
++static uint8_t *s_dma_buf;
++static lldesc_t *s_dma_desc;
++static bool s_mclk_running;
++
++static void start_mclk_generator(void) {
++  i2s_dev_t *dev = &I2S1;
++  PERIPH_RCC_ATOMIC() {
++    i2s_ll_enable_bus_clock(1, true);
++    i2s_ll_reset_register(1);
++  }
++  dev->conf.tx_reset = 1;
++  dev->conf.tx_reset = 0;
++  dev->conf.tx_fifo_reset = 1;
++  dev->conf.tx_fifo_reset = 0;
++  dev->lc_conf.out_rst = 1;
++  dev->lc_conf.out_rst = 0;
++  dev->lc_conf.ahbm_rst = 1;
++  dev->lc_conf.ahbm_rst = 0;
++  dev->lc_conf.ahbm_fifo_rst = 1;
++  dev->lc_conf.ahbm_fifo_rst = 0;
++
++  dev->conf2.val = 0;
++  dev->conf.tx_slave_mod = 0; // master: drives its bit clock
++  dev->conf.tx_msb_shift = 0;
++  dev->conf.tx_short_sync = 0;
++  dev->conf.tx_mono = 0;
++  dev->sample_rate_conf.val = 0;
++  dev->sample_rate_conf.tx_bits_mod = 32;
++  dev->sample_rate_conf.tx_bck_div_num = 2;
++  dev->clkm_conf.val = 0;
++  dev->clkm_conf.clka_en = 1; // clock source: APLL
++  dev->clkm_conf.clkm_div_a = 1;
++  dev->clkm_conf.clkm_div_b = 0;
++  dev->clkm_conf.clkm_div_num = 4;
++  dev->clkm_conf.clk_en = 1;
++  dev->fifo_conf.val = 0;
++  dev->fifo_conf.tx_fifo_mod_force_en = 1;
++  dev->fifo_conf.tx_fifo_mod = 2; // 32-bit stereo
++  dev->fifo_conf.tx_data_num = 32;
++  dev->fifo_conf.dscr_en = 1;
++  dev->conf1.val = 0;
++  dev->conf1.tx_pcm_bypass = 1;
++  dev->conf_chan.val = 0;
++  dev->timing.val = 0;
++
++  // One DMA descriptor linked to itself keeps I2S1 fed with no CPU involvement.
++  if (!s_dma_buf) {
++    s_dma_buf = heap_caps_calloc(1, MCLK_DMA_BYTES, MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
++  }
++  if (!s_dma_desc) {
++    s_dma_desc = heap_caps_calloc(1, sizeof(lldesc_t), MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
++  }
++  memset(s_dma_desc, 0, sizeof(lldesc_t));
++  s_dma_desc->size = MCLK_DMA_BYTES;
++  s_dma_desc->length = MCLK_DMA_BYTES;
++  s_dma_desc->buf = s_dma_buf;
++  s_dma_desc->owner = 1;
++  s_dma_desc->eof = 0;
++  s_dma_desc->qe.stqe_next = s_dma_desc;
++  dev->lc_conf.val = I2S_OUT_DATA_BURST_EN | I2S_OUTDSCR_BURST_EN;
++  dev->out_link.addr = (uint32_t)s_dma_desc;
++  dev->out_link.start = 1;
++  dev->conf.tx_start = 1;
++
++  esp_rom_gpio_pad_select_gpio(NOCS_MCLK_GPIO);
++  gpio_set_direction(NOCS_MCLK_GPIO, GPIO_MODE_OUTPUT);
++  gpio_pullup_dis(NOCS_MCLK_GPIO);
++  gpio_pulldown_dis(NOCS_MCLK_GPIO);
++  esp_rom_gpio_connect_out_signal(NOCS_MCLK_GPIO, I2S1O_BCK_OUT_IDX, false, false);
++  gpio_set_drive_capability(NOCS_MCLK_GPIO, GPIO_DRIVE_CAP_2);
++  s_mclk_running = true;
++}
++
++void nocs_clock_lock(void) {
++  // Data port: module clock APLL/8, bit clock /4, 32-bit slots (from the driver).
++  // The divider goes first, so the port never runs faster than nominal while
++  // the PLL is raised.
++  I2S0.clkm_conf.clka_en = 1;
++  I2S0.clkm_conf.clkm_div_a = 1;
++  I2S0.clkm_conf.clkm_div_b = 0;
++  I2S0.clkm_conf.clkm_div_num = 8;
++  I2S0.sample_rate_conf.tx_bck_div_num = 4;
++  rtc_clk_apll_coeff_set(APLL_ODIV, APLL_SDM0, APLL_SDM1, APLL_SDM2);
++  if (!s_mclk_running) {
++    start_mclk_generator();
++  }
++  ESP_LOGI(TAG,
++           "clocks locked: APLL 90.3168 MHz, MCLK 11.2896 MHz on GPIO %d, "
++           "BCLK 2.8224 MHz, LRCK 44.1 kHz (I2S0 bits %u, bck div %u)",
++           NOCS_MCLK_GPIO, (unsigned)I2S0.sample_rate_conf.tx_bits_mod,
++           (unsigned)I2S0.sample_rate_conf.tx_bck_div_num);
++}
+diff --git a/main/audio/nocs_clock.h b/main/audio/nocs_clock.h
+new file mode 100644
+index 0000000..6d3a060
+--- /dev/null
++++ b/main/audio/nocs_clock.h
+@@ -0,0 +1,10 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++/**
++ * Nocs NS2: raise the audio PLL to 90.3168 MHz, divide the I2S0 data port
++ * from it (MCLK/BCLK/LRCK 256:64:1 at 44.1 kHz) and start the master-clock
++ * generator on I2S1. Call after the I2S0 channel is enabled, and again after
++ * any clock reconfiguration.
++ */
++void nocs_clock_lock(void);
+diff --git a/main/idf_component.yml b/main/idf_component.yml
+index 33ec4d5..9c4fe5a 100644
+--- a/main/idf_component.yml
++++ b/main/idf_component.yml
+@@ -18,7 +18,9 @@ dependencies:
+       - if: "idf_version >=5.0 && (target in [esp32s2, esp32s3, esp32p4])"
+   # The W5500 driver moved out of esp_eth into its own managed component in
+   # ESP-IDF 6.0; see main/network/ethernet.c.
+-  espressif/w5500:
+-    version: "^2.0.0"
+-    rules:
+-      - if: "idf_version >= 6.0"
++  # Nocs: no Ethernet on this board, and wiznet_common 1.1.0 does not compile
++  # against the esp_eth in PlatformIO's ESP-IDF 6.1.0.
++  # espressif/w5500:
++  #   version: "^2.0.0"
++  #   rules:
++  #     - if: "idf_version >= 6.0"

@@ -1,0 +1,30 @@
+# Nocs NS2 speaker, LOLIN D32 Pro V2. Applied after sdkconfig.defaults.loud-esp32.
+
+# 16 MB flash
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="16MB"
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="components/boards/partitions-16m.csv"
+
+# I2S to the speaker's input pads (wiring in ../README.md)
+CONFIG_I2S_BCK_IO=26
+CONFIG_I2S_WS_IO=25
+CONFIG_I2S_DO_IO=22
+# The master clock comes from the patch's own generator (GPIO 21), not the I2S driver
+CONFIG_I2S_SCK_IO=-1
+# 32-bit slots = 64 bit clocks per frame; fixed 44.1 kHz
+CONFIG_I2S_32BIT_OUTPUT=y
+CONFIG_OUTPUT_SAMPLE_RATE_44100=y
+
+# High while playing: the speaker's firmware switches to this input (pad NIR0)
+CONFIG_DAC_ENABLE_GPIO=13
+
+# The D32 Pro's own LED
+CONFIG_LED_STATUS_GPIO=5
+
+# No Ethernet, no display on this board
+# CONFIG_ETH_W5500_ENABLED is not set
+# CONFIG_ETH_USE_SPI_ETHERNET is not set
+# CONFIG_ETH_SPI_ETHERNET_W5500 is not set
+# CONFIG_DISPLAY_ENABLED is not set
+
+CONFIG_DEFAULT_AP_SSID="Nocs-Setup"

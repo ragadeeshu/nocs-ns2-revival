@@ -1,0 +1,48 @@
+# Streaming source: AirPlay 2 on a LOLIN D32 Pro
+
+[airplay-esp32](https://github.com/rbouteiller/airplay-esp32) (v0.3.0, pinned in `setup.sh`)
+on a LOLIN D32 Pro V2: ESP32-D0WD-V3 (revision 3.1), 16 MB flash, 8 MB PSRAM. The board
+replaces the Atom Lite as the speaker's clock and digital-audio source.
+
+## Wiring
+| D32 Pro | Speaker | Signal |
+|---|---|---|
+| GPIO 21 | `AMP_MCLK` | master clock, 11.2896 MHz |
+| GPIO 26 | `BR_BCLK` | bit clock, 2.8224 MHz |
+| GPIO 25 | `BR_LRCK` | word clock, 44.1 kHz |
+| GPIO 22 | `BR_SD` | audio data, left-justified, 32-bit slots |
+| GPIO 13 | `NIR0` | high while playing: the speaker switches to this input |
+| GND | JTAG P210 pin 6 | ground |
+| 3V3 | JTAG P210 pin 1 | power, **only with USB unplugged** |
+
+The I2S, enable and LED pins are those of the project's Loud-ESP32 profile. GPIO 21 is free
+on the D32 Pro, and GPIO 5 is its LED. The board's SD card (4/18/19/23) and display
+connector (12/14/27/32/33) pins are left alone.
+
+## Changes to airplay-esp32 (`patches/`)
+- **Left-justified data** (`I2S_STD_MSB_SLOT_DEFAULT_CONFIG`) instead of Philips I2S: the
+  format the speaker's firmware configures the DSP inputs for.
+- **Clocks from the audio PLL.**
+  - The driver's default is PLL_F160M with a fractional divider.
+  - `nocs_clock.c` raises the APLL to 90.3168 MHz and divides I2S0 from it (MCLK 11.2896,
+    BCLK 2.8224 MHz).
+  - It runs I2S1 as the master-clock generator, its bit clock on GPIO 21: the scheme proven
+    with `atomclock/`.
+  - MCLK : BCLK : LRCK is exactly 256 : 64 : 1.
+- **Fixed 44.1 kHz.** The firmware no longer retunes the clock to the source rate; other rates
+  are resampled.
+- **No W5500 Ethernet dependency.** `wiznet_common` 1.1.0 does not compile against
+  PlatformIO's ESP-IDF 6.1.0, and this board has no Ethernet.
+
+Board configuration: `user_platformio.ini` (env `nocs`, extends `loud-esp32`, 16 MB) and
+`sdkconfig.user.nocs` (pins, 32-bit words, 44.1 kHz, LED, no Ethernet or display, no
+Bluetooth).
+
+## Build and flash
+```sh
+./setup.sh                 # clone at the pinned revision, link the board files, apply patches
+./build.sh                 # build with the project-local PlatformIO (tools/pio-core)
+./build.sh -t upload       # flash over USB
+./build.sh -t uploadfs     # flash the web UI (SPIFFS)
+```
+On first boot the board opens a Wi-Fi network `Nocs-Setup` for entering the home network.
