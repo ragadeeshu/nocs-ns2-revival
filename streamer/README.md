@@ -37,6 +37,7 @@ connector (12/14/27/32/33) pins are left alone.
   pins and logs frequencies and ratios. First run on the board (2026-11-16): MCLK 11.2875 MHz,
   BCLK 2.8216 MHz, LRCK 44.100 kHz, ratios 255.95 / 63.98 (the residue is the 100 ms gate
   overhead), no data edges in silence. PSRAM: 8 MB found, 4 MB mapped.
+- **Default name "Kontor"** (`settings.h`), so a settings reset keeps the speaker's name.
 - **No W5500 Ethernet dependency.** `wiznet_common` 1.1.0 does not compile against
   PlatformIO's ESP-IDF 6.1.0, and this board has no Ethernet.
 
@@ -61,3 +62,8 @@ Bluetooth).
 ./build.sh -t uploadfs     # flash the web UI (SPIFFS)
 ```
 On first boot the board opens a Wi-Fi network `Nocs-Setup` for entering the home network.
+
+Updates over Wi-Fi, without USB or opening the speaker:
+```sh
+curl -X POST --data-binary @airplay-esp32/.pio/build/nocs/firmware.bin http://kontor.local/api/ota/update
+```

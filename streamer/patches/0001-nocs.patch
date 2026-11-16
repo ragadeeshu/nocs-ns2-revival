@@ -382,3 +382,16 @@ index f1c3289..2454a4c 100644
        if (!wifi_wait_connected(30000)) {
          ESP_LOGI(TAG, "Connect to 'ESP32-AirPlay-Setup' -> http://192.168.4.1");
        }
+diff --git a/main/settings.h b/main/settings.h
+index 2ab526c..5e74452 100644
+--- a/main/settings.h
++++ b/main/settings.h
+@@ -11,7 +11,7 @@
+  */
+ 
+ // Default device name (used if none configured)
+-#define SETTINGS_DEFAULT_DEVICE_NAME "ESP32 AirPlay"
++#define SETTINGS_DEFAULT_DEVICE_NAME "Kontor" // Nocs
+ 
+ /**
+  * Initialize settings module (call once at startup)
