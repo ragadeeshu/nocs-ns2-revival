@@ -20,7 +20,7 @@ index 2ec3fc0..a3d7209 100644
      SRCS ${SRC_FILES}
      INCLUDE_DIRS ${INC_DIRS}
 diff --git a/main/audio/audio_output.c b/main/audio/audio_output.c
-index 9b32ae3..cd180c0 100644
+index 9b32ae3..e70bd6b 100644
 --- a/main/audio/audio_output.c
 +++ b/main/audio/audio_output.c
 @@ -8,6 +8,7 @@
@@ -43,10 +43,14 @@ index 9b32ae3..cd180c0 100644
        .gpio_cfg =
            {
                .mclk = I2S_SCK_PIN,
-@@ -554,6 +556,10 @@ esp_err_t audio_output_init(void) {
+@@ -554,6 +556,14 @@ esp_err_t audio_output_init(void) {
    gpio_set_level(I2S_VCC_PIN, 1);
  #endif
  
++  // Nocs: left while the word clock is high, the convention of the
++  // speaker's DSP inputs (AUX, from its PCM1808, plays the right way round).
++  // On the ESP32, ws_pol sends the right channel first, i.e. while WS is low.
++  std_cfg.slot_cfg.ws_pol = true;
 +  // Nocs: the audio PLL, divided by integers, instead of the default
 +  // fractional divider from PLL_F160M (the speaker's whole audio chain runs
 +  // from these clocks)
@@ -54,7 +58,7 @@ index 9b32ae3..cd180c0 100644
    ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(tx_handle, &std_cfg), TAG,
                        "std mode init failed");
  
-@@ -572,6 +578,7 @@ esp_err_t audio_output_init(void) {
+@@ -572,6 +582,7 @@ esp_err_t audio_output_init(void) {
  
    ESP_RETURN_ON_ERROR(i2s_channel_enable(tx_handle), TAG,
                        "channel enable failed");
@@ -62,7 +66,7 @@ index 9b32ae3..cd180c0 100644
    ESP_LOGI(TAG,
             "I2S initialized: Rate=%u, %u-bit words, DMA_Desc=%d, "
             "DMA_Frame=%d",
-@@ -717,6 +724,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
+@@ -717,6 +728,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
    dac_on_i2s_stopping();
    i2s_channel_disable(tx_handle);
    i2s_std_clk_config_t clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(rate);
@@ -70,7 +74,7 @@ index 9b32ae3..cd180c0 100644
    i2s_channel_reconfig_std_clock(tx_handle, &clk_cfg);
    s_output_rate = rate;
  #ifdef CONFIG_AUDIO_EQ
-@@ -729,6 +737,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
+@@ -729,6 +741,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
    audio_delay_set_rate(rate);
    output_cursor_reset();
    i2s_channel_enable(tx_handle);
@@ -78,7 +82,7 @@ index 9b32ae3..cd180c0 100644
    dac_on_i2s_started(rate);
  }
  
-@@ -745,11 +754,9 @@ void audio_output_set_source_rate(int rate) {
+@@ -745,11 +758,9 @@ void audio_output_set_source_rate(int rate) {
      source_rate = rate;
      resample_reinit_needed = true;
    }
