@@ -22,8 +22,12 @@ connector (12/14/27/32/33) pins are left alone.
 ## Changes to airplay-esp32 (`patches/`)
 - **Left-justified data** (`I2S_STD_MSB_SLOT_DEFAULT_CONFIG`) instead of Philips I2S: the
   format the speaker's firmware configures the DSP inputs for.
-- **Left while the word clock is high** (`ws_pol = true`), the convention of the speaker's
-  inputs (AUX plays the right way round). Without it, AirPlay had left and right swapped.
+- **Left while the word clock is high**, the convention of the speaker's inputs (AUX plays
+  the right way round). Without it, AirPlay had left and right swapped.
+  - The I2S driver's `ws_pol` did not fix it on the ESP32: it only sets `tx_right_first`,
+    which moves the frame start but keeps left on WS low.
+  - `nocs_clock.c` inverts the WS output in the GPIO matrix instead. The edges stay where
+    they are, so the left-justified alignment is unchanged.
 - **Clocks from the audio PLL.**
   - The driver's default is PLL_F160M with a fractional divider.
   - `nocs_clock.c` raises the APLL to 90.3168 MHz and divides I2S0 from it (MCLK 11.2896,

@@ -20,7 +20,7 @@ index 2ec3fc0..a3d7209 100644
      SRCS ${SRC_FILES}
      INCLUDE_DIRS ${INC_DIRS}
 diff --git a/main/audio/audio_output.c b/main/audio/audio_output.c
-index 9b32ae3..e70bd6b 100644
+index 9b32ae3..cd180c0 100644
 --- a/main/audio/audio_output.c
 +++ b/main/audio/audio_output.c
 @@ -8,6 +8,7 @@
@@ -43,14 +43,10 @@ index 9b32ae3..e70bd6b 100644
        .gpio_cfg =
            {
                .mclk = I2S_SCK_PIN,
-@@ -554,6 +556,14 @@ esp_err_t audio_output_init(void) {
+@@ -554,6 +556,10 @@ esp_err_t audio_output_init(void) {
    gpio_set_level(I2S_VCC_PIN, 1);
  #endif
  
-+  // Nocs: left while the word clock is high, the convention of the
-+  // speaker's DSP inputs (AUX, from its PCM1808, plays the right way round).
-+  // On the ESP32, ws_pol sends the right channel first, i.e. while WS is low.
-+  std_cfg.slot_cfg.ws_pol = true;
 +  // Nocs: the audio PLL, divided by integers, instead of the default
 +  // fractional divider from PLL_F160M (the speaker's whole audio chain runs
 +  // from these clocks)
@@ -58,7 +54,7 @@ index 9b32ae3..e70bd6b 100644
    ESP_RETURN_ON_ERROR(i2s_channel_init_std_mode(tx_handle, &std_cfg), TAG,
                        "std mode init failed");
  
-@@ -572,6 +582,7 @@ esp_err_t audio_output_init(void) {
+@@ -572,6 +578,7 @@ esp_err_t audio_output_init(void) {
  
    ESP_RETURN_ON_ERROR(i2s_channel_enable(tx_handle), TAG,
                        "channel enable failed");
@@ -66,7 +62,7 @@ index 9b32ae3..e70bd6b 100644
    ESP_LOGI(TAG,
             "I2S initialized: Rate=%u, %u-bit words, DMA_Desc=%d, "
             "DMA_Frame=%d",
-@@ -717,6 +728,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
+@@ -717,6 +724,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
    dac_on_i2s_stopping();
    i2s_channel_disable(tx_handle);
    i2s_std_clk_config_t clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(rate);
@@ -74,7 +70,7 @@ index 9b32ae3..e70bd6b 100644
    i2s_channel_reconfig_std_clock(tx_handle, &clk_cfg);
    s_output_rate = rate;
  #ifdef CONFIG_AUDIO_EQ
-@@ -729,6 +741,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
+@@ -729,6 +737,7 @@ void audio_output_set_sample_rate(uint32_t rate) {
    audio_delay_set_rate(rate);
    output_cursor_reset();
    i2s_channel_enable(tx_handle);
@@ -82,7 +78,7 @@ index 9b32ae3..e70bd6b 100644
    dac_on_i2s_started(rate);
  }
  
-@@ -745,11 +758,9 @@ void audio_output_set_source_rate(int rate) {
+@@ -745,11 +754,9 @@ void audio_output_set_source_rate(int rate) {
      source_rate = rate;
      resample_reinit_needed = true;
    }
@@ -99,10 +95,10 @@ index 9b32ae3..e70bd6b 100644
  uint32_t audio_output_get_hardware_latency_us(void) {
 diff --git a/main/audio/nocs_clock.c b/main/audio/nocs_clock.c
 new file mode 100644
-index 0000000..edede98
+index 0000000..961ebe8
 --- /dev/null
 +++ b/main/audio/nocs_clock.c
-@@ -0,0 +1,210 @@
+@@ -0,0 +1,220 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +/*
 + * Nocs NS2: exact audio clocks for a speaker whose DSP, amplifier and AUX
@@ -290,6 +286,15 @@ index 0000000..edede98
 +}
 +
 +void nocs_clock_lock(void) {
++  // Left channel while the word clock is HIGH: the convention of the speaker's
++  // DSP inputs (AUX, from its PCM1808, plays the right way round). The ESP32
++  // sends the first (left) word while its WS is low, and its "right first"
++  // option (ws_pol) moves the frame start but not the channel-to-WS relation,
++  // so the WS output is inverted in the GPIO matrix instead. Edges stay where
++  // they are, so the left-justified data alignment is unchanged.
++  esp_rom_gpio_connect_out_signal(CONFIG_I2S_WS_IO, I2S0O_WS_OUT_IDX, true,
++                                  false);
++
 +  // Data port: module clock APLL/8, bit clock /4, 32-bit slots (from the driver).
 +  // The divider goes first, so the port never runs faster than nominal while
 +  // the PLL is raised.
@@ -309,7 +314,8 @@ index 0000000..edede98
 +  }
 +  ESP_LOGI(TAG,
 +           "clocks locked: APLL 90.3168 MHz, MCLK 11.2896 MHz on GPIO %d, "
-+           "BCLK 2.8224 MHz, LRCK 44.1 kHz (I2S0 bits %u, bck div %u)",
++           "BCLK 2.8224 MHz, LRCK 44.1 kHz inverted (left = high) "
++           "(I2S0 bits %u, bck div %u)",
 +           NOCS_MCLK_GPIO, (unsigned)I2S0.sample_rate_conf.tx_bits_mod,
 +           (unsigned)I2S0.sample_rate_conf.tx_bck_div_num);
 +}
