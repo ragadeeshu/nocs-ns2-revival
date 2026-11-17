@@ -60,6 +60,17 @@ bootloader, and every later boot would then wait for an update from the module.
   - **Ignored:** Setup long, Reset short and long, Setup+Power, and the remote's transport
     keys. These were WPS, module reset, factory reset, factory test, telnet and
     play/next/previous, all for the module.
+- **AUX level.**
+  - AUX is fixed at DSP volume step 12 (−17 dB from the stock 24), applied at every start-up.
+  - Line-level sources (a USB DAC at about 2 V) were far too loud at the stock level, and
+    there is no remote.
+  - The step was chosen by ear with a USB DAC and a phone, calling `set_master_volume` live
+    over JTAG.
+  - Rewriting the volume byte alone did not change the level: the watchdog only refreshes
+    one of the three DSP gain parameters (`0x0e`). The volume function writes `0x0d`,
+    `0x0f` and `0x0e`.
+  - Written to flash on 2026-11-17 (three pages, verified). After the reset, it booted to
+    AUX at step 12 by itself.
 - **No clocks.** Without the Atom the DSP stalls about 6 s after each boot, the watchdog
   re-boots it, and the LED blinks amber.
 
