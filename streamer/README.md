@@ -58,7 +58,9 @@ Bluetooth).
   loop. Diagnostic build for such cases: `NOCS_ENV=nocs-nowifi ./build.sh`, the same firmware
   with the radio switched off after start-up.
 - **Power.** The board has run from the speaker's 3.3 V with Wi-Fi up (setup network).
-- **AirPlay plays.** First stream on 2026-11-16.
+- **AirPlay plays.** First stream on 2026-11-16. Left/right confirmed correct by ear on
+  2026-11-17, after the WS inversion. The speaker is closed with the board inside, running
+  from the speaker's 3.3 V.
 
 ## Build and flash
 ```sh

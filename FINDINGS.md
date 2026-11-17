@@ -1690,3 +1690,33 @@ pad `NIR0`. The Atom firmware drives G25 high while it sends audio. The owner co
 switching the Atom's tone on moves the speaker to the digital input by itself, and switching
 it off moves it back to AUX. The input design is now complete: AUX, digital, automatic, and
 the manual override on Setup.
+
+## Streaming source fitted (2026-11-16/17)
+The Atom Lite is replaced by a LOLIN D32 Pro V2 (ESP32-D0WD-V3, 16 MB flash, 8 MB PSRAM)
+running airplay-esp32 v0.3.0 with our patches. Details are in `streamer/README.md`.
+- **Wiring:**
+
+  | D32 Pro | Speaker |
+  |---|---|
+  | 21 | `AMP_MCLK` |
+  | 26 | `BR_BCLK` |
+  | 25 | `BR_LRCK` |
+  | 22 | `BR_SD` |
+  | 13 | `NIR0` |
+  | 3V3, GND | JTAG P210 pins 1 and 6 |
+
+  No change to the speaker firmware patch was needed.
+- **Clocks:** from the audio PLL, with a master-clock generator on I2S1, started at power-on.
+  The pin self-test at every boot reads 44.100 kHz, ratios 256 / 64.
+- **Faults found and fixed on the way:**
+  - The upstream firmware opened its I2S output only once Wi-Fi was up, which would have
+    left AUX dead without a network.
+  - Left and right were swapped on the digital input. The I2S driver's `ws_pol` did not help
+    on the ESP32; inverting the WS output in the GPIO matrix did.
+  - AUX buzzed while the board ran from the Mac's USB with a grounded AUX source: a ground
+    loop. It is absent on the speaker's own 3.3 V.
+- **Result:** AirPlay 2 as "Kontor", AUX, and automatic switching between them; the board
+  has run from the speaker's 3.3 V with Wi-Fi up. The speaker is closed up.
+- **Remaining:** the 18 V adapter (a KingWall AS600-180-AA330, 18 V 3.3 A, 5.5 x 2.1 mm)
+  has coil whine. Replacement candidate: Mean Well GSM60B18-P1J, class II like the
+  original.
