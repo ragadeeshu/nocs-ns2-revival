@@ -71,6 +71,14 @@
 #define ROUTE_DIGITAL  ((const void *)0xce0c)
 #define LED_STATE_OURS 0x0e               // a state the stock LED code has no case for
 
+// AUX input level: DSP volume step for source 0 (24 = stock default, 0 dB). Line-level
+// sources (a USB DAC at about 2 V) were far too loud at 24, and there is no remote to
+// turn it down, so the step is fixed here and applied at every start-up, after the stock
+// code has restored (and clamped to 19-32) the stored volumes.
+#ifndef NOCS_AUX_STEP
+#define NOCS_AUX_STEP 15                  // placeholder, chosen by ear with patch/level.py
+#endif
+
 // key codes produced by the button scanner and ir_code_to_key
 enum { K_MUTE = 1, K_IR_DIGITAL = 2, K_IR_AUX = 3, K_PLAY = 9, K_NEXT = 10, K_PREV = 11,
        K_VOL_UP = 13, K_VOL_DOWN = 14, K_POWER = 15, K_SETUP = 0x10, K_SETUP_LONG = 0x11,
@@ -147,6 +155,7 @@ void nocs_task(void) {
     S->want = wanted_input();
     S->t_want = now;
     g_source_index = S->want;               // dsp_boot routes and sets the volume for it
+    g_volume[0] = NOCS_AUX_STEP;            // AUX level, see NOCS_AUX_STEP
     g_sys_ready = 1;
     g_dsp_boot_skip = 0;
     if (dsp_boot() != 0) {
