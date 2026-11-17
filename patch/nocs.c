@@ -76,7 +76,7 @@
 // turn it down, so the step is fixed here and applied at every start-up, after the stock
 // code has restored (and clamped to 19-32) the stored volumes.
 #ifndef NOCS_AUX_STEP
-#define NOCS_AUX_STEP 12                  // -17 dB, chosen by ear (USB DAC and phone), 2026-11-17
+#define NOCS_AUX_STEP 10                  // -21.5 dB, chosen by ear (USB DAC and phone), 2026-11-17
 #endif
 
 // key codes produced by the button scanner and ir_code_to_key
