@@ -1,66 +1,71 @@
-# Reviving a Nocs NS2 Air Monitor
+# Nocs NS2 Air Monitors: AirPlay 2 and AUX without the BridgeCo module
 
-A 2011 AirPlay speaker whose network module is dead. The goal: make it play again as a
-"dumb" speaker — keeping the original MCU, DSP, amplifier and factory tuning — instead
-of gutting it and dropping in a replacement board.
+The Nocs NS2 Air Monitors (2011) are stereo AirPlay speakers. When their BridgeCo Wi-Fi
+module dies, the whole speaker goes silent, AUX included:
+- the module was the audio clock master for the entire signal chain;
+- the main microcontroller's firmware never brings the audio up until the module reports
+  ready.
 
-## The patient
+This repo replaces the module with a €14 ESP32 board and a small patch to the speaker's
+own firmware. Everything original is kept: the microcontroller, the Cirrus DSP with
+Nocs's factory tuning, the amplifier and the AUX input.
 
-Right/active speaker, mainboard `NOCS NS2 VM1.0 MAINBOARD A16-60201-1` (sticker V1.03).
+![The pair on the desk](images/finished.jpg)
 
-| Ref | Part | Role |
+**You end up with**
+- AirPlay 2 (multi-room, HomeKit pairing) from an ESP32 inside the speaker.
+- AUX working again.
+- Automatic input switching: AirPlay while it plays, AUX otherwise. The Setup button
+  overrides it.
+- A quiet front LED: on while starting, blinking on a fault, off otherwise.
+- The original IR remote, if you have one: volume, mute and source.
+
+## What you need
+
+| Part | Purpose | Approx. cost |
 |---|---|---|
-| U211 | TI Stellaris LM3S800 (Cortex-M3) | system MCU |
-| U210 | Cirrus Logic CS48520 | audio DSP (RAM-based, reloaded every boot) |
-| U201 | TI TAS5710 | class-D amp, I2S in, I2C config, boots muted |
-| U209 | TI PCM1808 | stereo ADC for the AUX path |
-| U207 | TL072 | AUX input buffer |
-| J200 | board-to-board | link to the (dead) AirPlay module |
+| [LOLIN D32 Pro V2](https://www.wemos.cc/en/latest/d32/d32_pro.html): ESP32-WROVER, 16 MB flash, 8 MB PSRAM | AirPlay 2 receiver and the speaker's audio clocks. The plain D32 has no PSRAM and will not do | €14 |
+| 2 × 1×20 female headers, 2.54 mm | solder to the D32 Pro instead of its male pins | €1 |
+| Hookup wire and Dupont jumper wires | five pad wires and two power wires | €3 |
+| Raspberry Pi with a 40-pin header (any model with GPIO), 6 jumper wires | JTAG adapter, to back up and patch the speaker's microcontroller | borrowed or owned |
+| Optional: 3.3 V USB-UART adapter | read the speaker's log on its service connector | €6 |
 
-Signal chain: `module --I2S--> DSP --I2S--> amp --> drivers`, with
-`AUX --> TL072 --> PCM1808 --I2S--> DSP` as the analog path.
+Skills: through-hole soldering on five labelled test pads (no fine-pitch work), and the command
+line. A Mac or Linux machine builds everything; the Pi only runs OpenOCD.
 
-## Where it stands
+## Steps
+1. [Hardware](docs/hardware.md): open the speaker, unplug the dead module, and solder five
+   pad wires.
+2. [Streamer firmware](docs/streamer.md): build and flash AirPlay 2 to the D32 Pro, then
+   wire it in.
+3. [Speaker firmware](docs/speaker-firmware.md): back up the speaker's microcontroller over
+   JTAG, then build and flash the patch.
+4. Close it up. If anything misbehaves, see [Troubleshooting](docs/troubleshooting.md).
 
-**The fault is understood down to the code.** The board is healthy: 18 V and 3.3 V rails
-good, MCU boots cleanly every time, I2C works both ways. But both speaker outputs sit at
-**0 V**. The firmware was dumped over JTAG and fully decompiled (253 functions, all named
-and audited three times). It only loads the DSP and configures the amp after the AirPlay
-module announces itself on its message line. The module is dead, so that never happens.
-The DSP stays empty, the amp stays in reset, and nothing plays from any source, AUX
-included.
+Alternative: [Atom Lite, AUX only](docs/atom-lite.md). A smaller ESP32 without PSRAM
+supplies the clocks, so AUX works, but there is no streaming.
 
-Forcing past that gate over JTAG shows that the DSP boots fine without the module, but it
-stops responding about 5 s later. The DSP configuration in the firmware expects its audio
-master clock and bit/word clocks from outside. The leading hypothesis is that the module
-supplied them. The next bench step is a scope check for those clocks with the module
-unplugged.
+How the speaker works and what exactly the patches change: [Reference](docs/reference.md).
 
-Firmware reference: [ARCHITECTURE.md](ARCHITECTURE.md). Per-function table:
-[FIRMWARE-MAP.md](FIRMWARE-MAP.md). Full evidence and every disproved hypothesis:
-[FINDINGS.md](FINDINGS.md).
+## Repo layout
 
-## Tools in this repo
-
-| File | Purpose |
+| Path | Contents |
 |---|---|
-| `capture.py` | timestamped UART logger (115200 8N1), gated on a control signal |
-| `probe.py` | hunts for an interactive console; inert probes only |
-| `stellaris_bl.py` | hunts for a TI serial bootloader; PING/GET_STATUS only, never erase |
-| `loopback.py` | adapter self-test, to tell "board is silent" from "my rig is broken" |
-| `find-jtag-pins.sh` | brute-forces JTAG signal order in software, no rewiring |
-| `openocd-pi-lm3s800.cfg` | Raspberry Pi as a bit-banged JTAG adapter |
-| `dump-firmware.sh` | read-only flash dump (halt + dump_image, no write/erase/unlock) |
-| `ghidra_scripts/` | Ghidra headless scripts: memory map and names, data cleanup, exports, audit cards, coverage |
-| `rwdata.py` | replicates the Keil decompressor to recover the firmware's RAM start-up values |
-| `fingerprint.py`, `make-map.py` | per-function strings and peripherals; generates `FIRMWARE-MAP.md` |
-| `make-audit.py`, `readcards.py`, `dataflow.py` | audit verdicts (`firmware/audit.tsv`), card reader, data-flow and pin checks |
-| `analyze.py` | finds and disassembles the code that references a string |
-| `logs/` | every capture, including the failures |
+| `speaker-firmware/` | patch for the speaker's LM3S800 (`nocs.c`), build, backup, RAM test and flash tools, OpenOCD config for a Raspberry Pi |
+| `streamer/` | board config and patch for [airplay-esp32](https://github.com/rbouteiller/airplay-esp32), fetched at a pinned revision |
+| `atomclock/` | clock-only firmware for an M5Stack Atom Lite (the AUX-only alternative) |
+| `setup-tools.sh` | project-local toolchain under `tools/`: PlatformIO, ARM GCC, Python packages |
+| `docs/`, `images/` | this guide |
 
-## Method note
+## Safety and scope
+- **Firmware version.** The speaker patch is written for firmware `vM1.0`
+  (2011-11-10). `build.py` checks your backup's fingerprint and refuses any other version.
+- **Undo.** Your backup restores the original firmware: `flash.py restore`.
+- **Power.** Never power the ESP32 from USB and from the speaker's 3.3 V at the same time.
+- No Nocs firmware is included here. You read your own speaker's firmware over JTAG, and
+  that copy is both your backup and the input for the patch.
 
-Early runs produced **fake negatives** — the board was power-cycled outside the listening
-window, and silence got misread as "the board doesn't do that". Every probe since is
-**gated on a control signal**: it waits for proof the trigger actually happened and
-aborts rather than report a negative it cannot back up.
+## Licences
+- `streamer/patches/` modifies airplay-esp32 and is GPL-3.0, like airplay-esp32 itself,
+  with its Espressif linking exception.
+- The airplay-esp32 source is fetched by `streamer/setup.sh` and is not stored here.

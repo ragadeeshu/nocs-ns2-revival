@@ -393,15 +393,19 @@ index f1c3289..2454a4c 100644
          ESP_LOGI(TAG, "Connect to 'ESP32-AirPlay-Setup' -> http://192.168.4.1");
        }
 diff --git a/main/settings.h b/main/settings.h
-index 2ab526c..5e74452 100644
+index 2ab526c..bb7b57e 100644
 --- a/main/settings.h
 +++ b/main/settings.h
-@@ -11,7 +11,7 @@
+@@ -11,7 +11,11 @@
   */
  
  // Default device name (used if none configured)
 -#define SETTINGS_DEFAULT_DEVICE_NAME "ESP32 AirPlay"
-+#define SETTINGS_DEFAULT_DEVICE_NAME "Kontor" // Nocs
++// Nocs: default AirPlay name until it is renamed in the web UI (Configuration)
++#ifndef NOCS_DEVICE_NAME
++#define NOCS_DEVICE_NAME "Nocs NS2"
++#endif
++#define SETTINGS_DEFAULT_DEVICE_NAME NOCS_DEVICE_NAME
  
  /**
   * Initialize settings module (call once at startup)

@@ -5,6 +5,8 @@ __pycache__/
 /datasheets/
 /tools/
 /atomclock/.pio/
-/patch/build/
+/speaker-firmware/build/
 /private/
 /streamer/airplay-esp32/
+/backup/
+/images/PXL_*
