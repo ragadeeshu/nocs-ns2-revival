@@ -21,7 +21,9 @@ JTAG header **P210** is on the back of the mainboard; pin 1 is the square pad.
 | 5 | TDO | GPIO 9 / 21 |
 | 6 | GND | GND, e.g. pin 20, or through a free GND socket on the D32 Pro |
 
-![JTAG on P210](images/jtag-header.jpg) ![...and on the Pi](images/jtag-pi.jpg)
+![JTAG wiring: Raspberry Pi header to P210](../images/jtag-wiring.png)
+
+P210's position on the board is in the [back-side photo](hardware.md#2-solder-five-wires-to-the-test-pads).
 
 - **On the Pi:** install OpenOCD with `sudo apt install openocd`. The Pi must be reachable
   over SSH with a key.

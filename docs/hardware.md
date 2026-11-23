@@ -8,13 +8,13 @@
   - It must stay out: it drives the same clock and data lines as the new board.
   - Its antenna is not used afterwards.
 
-![Mainboard, component side](images/mainboard-front.jpg)
+![Component side: J200 (module connector) and the chips](../images/annotated/top-chips.jpg)
 
 ## 2. Solder five wires to the test pads
 All five pads are labelled test points on the **back** of the mainboard, in one cluster
 near the old module connector. Check each against the silkscreen next to it.
 
-![Back-side pads and the JTAG header](images/annotated/back-pads.jpg)
+![Back side: the five pads with their D32 Pro GPIOs, and the JTAG header P210](../images/annotated/back-pads.jpg)
 
 | Pad | Signal | Goes to |
 |---|---|---|
@@ -33,7 +33,7 @@ with a dead module.
 - **Antenna:** the board's own PCB antenna is used, and it streams fine from inside the
   closed cabinet. Ours read −42 dBm with the cabinet open.
 
-![D32 Pro with female headers](images/d32pro-headers.jpg)
+![D32 Pro with female headers](../images/d32pro-headers.jpg)
 
 ## 4. Wire it
 | D32 Pro | Speaker |
@@ -59,7 +59,7 @@ with a dead module.
 - **JTAG header.** It is used twice: power for the D32 Pro, and JTAG for the speaker
   firmware. Plug the Pi's wires onto pins 2–5 next to the D32 Pro's power wires.
 
-![Board inside the cabinet](images/installed.jpg)
+![Board inside the cabinet](../images/installed.jpg)
 
 ## Optional: speaker log
 The speaker's microcontroller prints a log on the 4-pin service connector at 115200 8N1

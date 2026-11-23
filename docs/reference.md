@@ -13,6 +13,8 @@ Active (right) speaker, mainboard `NOCS NS2 VM1.0 MAINBOARD A16-60201-1`.
 | Y201 | 24.576 MHz crystal | DSP core clock (PLL to 152 MHz) only |
 | J200 | board-to-board | BridgeCo DM-series AirPlay module (`CR870-2N` Wi-Fi card) |
 
+![Component side](../images/annotated/top-chips.jpg)
+
 Supply: 18 V, 3.3 A adapter with a 5.5 × 2.1 mm plug for the amplifier, and an on-board
 3.3 V rail.
 
@@ -32,6 +34,14 @@ Supply: 18 V, 3.3 A adapter with a 5.5 × 2.1 mm plug for the amplifier, and an 
 - **What the DSP's own clock does:** the DSP boots and runs from its own crystal. But
   without input clocks it stops servicing its control port after accepting about 32
   messages, about 5 s after boot.
+
+The traced connections at the chips:
+
+![CS48520 DSP pins](../images/annotated/dsp-u210-pins.jpg)
+
+![PCM1808 AUX converter pins](../images/annotated/adc-u209-pins.jpg)
+
+![TAS5710 amplifier pins](../images/annotated/amp-u201-pins.jpg)
 
 DSP input format, from the firmware's configuration messages:
 - left-justified, 24 bits in 32-bit slots, 64 fs;
